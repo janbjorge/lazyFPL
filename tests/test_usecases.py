@@ -138,3 +138,9 @@ def test_include_takes_players_not_teams() -> None:
     )
     _, included = usecases.lineup_pool([saka, odegaard], ["Arsenal"], [], 3)
     assert included == []
+
+
+def test_name_filters_ignore_case() -> None:
+    saka = dataclasses.replace(player(5, 1), xP=7.0)
+    assert usecases.transfer_pool([saka], [], ["arsenal"], 3) == []
+    assert usecases.lineup_pool([saka], ["saka"], [], 3)[1] == [saka]

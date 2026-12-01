@@ -5,7 +5,7 @@ from __future__ import annotations
 import dataclasses
 import itertools
 import logging
-from typing import Sequence
+from typing import Iterable, Sequence
 
 from lazyfpl.application.ports import Regressor, Repository, Track, untracked
 from lazyfpl.domain import prediction
@@ -212,6 +212,12 @@ def differentials(
     )
 
 
+def _matches(names: Iterable[str], *fields: str) -> bool:
+    """True when any field equals one of the names, ignoring case."""
+    folded = {n.casefold() for n in names}
+    return any(f.casefold() in folded for f in fields)
+
+
 def lineup_pool(
     players: Sequence[Player],
     include: list[str],
@@ -220,17 +226,15 @@ def lineup_pool(
 ) -> tuple[list[Player], list[Player]]:
     """The candidate pool and the players that every squad must include.
     `include` takes webnames or names; `exclude` takes webnames or teams."""
-    left_out = {e.lower() for e in exclude}
     pool = [
         p
         for p in players
         if p.xP is not None
         and p.xP >= MIN_XP
         and p.mtm(backtrace) >= MIN_MTM
-        and p.webname.lower() not in left_out
-        and p.team.lower() not in left_out
+        and not _matches(exclude, p.webname, p.team)
     ]
-    included = list({p for p in players if p.webname in include or p.name in include})
+    included = list({p for p in players if _matches(include, p.webname, p.name)})
     return list(set(pool + included)), included
 
 
@@ -247,10 +251,9 @@ def transfer_pool(
         if p.xP is not None
         and p.xP >= MIN_XP
         and p.mtm(backtrace) >= MIN_MTM
-        and p.webname not in exclude
-        and p.team not in exclude
+        and not _matches(exclude, p.webname, p.team)
     ]
-    return pool + [p for p in players if p.webname in add]
+    return pool + [p for p in players if _matches(add, p.webname)]
 
 
 def best_transfers(
@@ -266,7 +269,7 @@ def best_transfers(
         transfer(
             current=team.players,
             pool=list(set(pool)),
-            add=[p for p in pool if p.webname in add],
+            add=[p for p in pool if _matches(add, p.webname)],
             max_transfers=max_transfers,
             bank=bank,
         ),
