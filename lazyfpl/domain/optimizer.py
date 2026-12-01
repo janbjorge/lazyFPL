@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import heapq
 import itertools
+import math
 from typing import NamedTuple, Protocol
 
 from lazyfpl.domain.models import POSITIONS, Player
@@ -97,6 +98,16 @@ def lineups_xp(
         )
     )
 
+    floor = sum(
+        c[-1].xP
+        for c in (
+            gkp_combinations,
+            def_combinations,
+            mid_combinations,
+            fwd_combinations,
+        )
+    )
+
     min_mid_price = min(price for price, _, _ in mid_combinations)
     max_mid_xp = max(xp for _, xp, _ in mid_combinations)
 
@@ -105,8 +116,11 @@ def lineups_xp(
 
     sequence: int = 0
 
-    while len(best_squads) < min(n_squads, total) and best_squad_xp > 0:
+    while len(best_squads) < min(n_squads, total) and best_squad_xp > -math.inf:
         best_squad_xp *= score_decay
+        if best_squad_xp <= floor:
+            # Nothing lower exists: scan everything once, then stop.
+            best_squad_xp = -math.inf
         progress.reset()
         progress.set_postfix_str(f"Squad xP cutoff: {best_squad_xp:.1f}")
         for gp, gxp, g in gkp_combinations:
