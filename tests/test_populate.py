@@ -178,6 +178,29 @@ def test_populate_builds_denormalized_games() -> None:
     assert upcoming.position == "MID"
 
 
+class TrimmedSource(FakeSource):
+    """Drops columns populate never reads: a vaastav change there must not break it."""
+
+    def historic_games(self, session: str) -> list[dict]:
+        rows = super().historic_games(session)
+        return [{k: v for k, v in r.items() if k != "xP"} for r in rows]
+
+    def historic_teams(self, session: str) -> list[dict]:
+        rows = super().historic_teams(session)
+        return [{k: v for k, v in r.items() if k != "pulse_id"} for r in rows]
+
+    def element_fixtures(self, element_id: int) -> list[dict]:
+        rows = super().element_fixtures(element_id)
+        return [{k: v for k, v in r.items() if k != "difficulty"} for r in rows]
+
+
+def test_populate_ignores_columns_it_does_not_read() -> None:
+    full, trimmed = MemoryRepository(), MemoryRepository()
+    populate(FakeSource(), full)
+    populate(TrimmedSource(), trimmed)
+    assert trimmed.snapshot == full.snapshot
+
+
 OLD = get_args(SESSIONS)[0]
 
 

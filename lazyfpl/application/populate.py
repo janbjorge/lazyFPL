@@ -17,42 +17,16 @@ HISTORIC_POSITIONS = {"GK", *get_args(POSITIONS)}
 
 
 class HistoricGame(pydantic.BaseModel):
-    assists: int
-    bonus: int
-    bps: int
-    clean_sheets: int
-    creativity: float
     element: int
-    fixture: float
-    goals_conceded: float
-    goals_scored: float
     gw: int = pydantic.Field(alias="GW")
-    ict_index: float
-    influence: float
     kickoff_time: datetime.datetime
     minutes: int
-    name: str
     opponent_team: int
-    own_goals: int
-    penalties_missed: int
-    penalties_saved: int
     position: POSITIONS
-    red_cards: int
-    round: int
-    saves: int
     selected: int
-    team_a_score: int
-    team_h_score: int
     team: str
-    threat: float
     total_points: int
-    transfers_balance: int
-    transfers_in: int
-    transfers_out: int
-    value: int
     was_home: bool
-    xP: float
-    yellow_cards: int
 
     @pydantic.field_validator("position", mode="before")
     def gk_to_gkp(cls, value: str) -> str:
@@ -61,35 +35,16 @@ class HistoricGame(pydantic.BaseModel):
 
 class HistoricTeam(pydantic.BaseModel):
     code: int
-    draw: int
     id: int
-    loss: int
     name: str
-    played: int
-    points: int
-    position: int
-    pulse_id: int
     short_name: str
     strength: int
-    unavailable: bool
-    win: int
 
 
 class UpcomingGame(pydantic.BaseModel):
-    code: int
-    difficulty: int
-    event_name: str | None = pydantic.Field(default=None)
-    event: int | None = pydantic.Field(default=None)
-    finished: bool
     gw: int | None = pydantic.Field(alias="event")
-    id: int
-    is_home: bool
     kickoff_time: datetime.datetime | None = pydantic.Field(default=None)
-    minutes: int
-    provisional_start_time: bool
-    team_a_score: int | None = pydantic.Field(default=None)
     team_a: int
-    team_h_score: int | None = pydantic.Field(default=None)
     team_h: int
 
 
