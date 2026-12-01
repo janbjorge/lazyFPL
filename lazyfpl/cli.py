@@ -92,9 +92,7 @@ def players(
 @app.command()
 def squad(
     budget: int = typer.Option(1000, help="Budget in tenths of a million."),
-    include: list[str] = typer.Option(
-        [], help="Players or teams every squad must include."
-    ),
+    include: list[str] = typer.Option([], help="Players every squad must include."),
     exclude: list[str] = typer.Option([], help="Players or teams to leave out."),
     top: int = typer.Option(3, help="Number of squads to show."),
 ) -> None:

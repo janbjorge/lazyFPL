@@ -113,3 +113,12 @@ def test_transfers_never_buy_a_player_already_owned() -> None:
         Squad([owned]), [market, other], [], 1, Price(100)
     )
     assert [p.id for t in transfers for p in t.bought.players] == [2]
+
+
+def test_include_takes_players_not_teams() -> None:
+    saka = player(0, 1)
+    odegaard = dataclasses.replace(
+        saka, id=PlayerId(2), name="Martin Odegaard", webname="Odegaard"
+    )
+    _, included = usecases.lineup_pool([saka, odegaard], ["Arsenal"], [], 3)
+    assert included == []

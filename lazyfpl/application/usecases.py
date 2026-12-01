@@ -214,7 +214,7 @@ def lineup_pool(
     backtrace: int,
 ) -> tuple[list[Player], list[Player]]:
     """The candidate pool and the players that every squad must include.
-    `include` takes webnames, names or teams; `exclude` takes webnames or teams."""
+    `include` takes webnames or names; `exclude` takes webnames or teams."""
     left_out = {e.lower() for e in exclude}
     pool = [
         p
@@ -225,13 +225,7 @@ def lineup_pool(
         and p.webname.lower() not in left_out
         and p.team.lower() not in left_out
     ]
-    included = list(
-        {
-            p
-            for p in players
-            if p.webname in include or p.name in include or p.team in include
-        }
-    )
+    included = list({p for p in players if p.webname in include or p.name in include})
     return list(set(pool + included)), included
 
 
