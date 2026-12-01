@@ -20,3 +20,12 @@ def test_add_that_no_transfer_size_can_hold_is_skipped() -> None:
 
     # salah is already owned, so no buy can hold him
     assert list(transfer.transfer([salah], [salah], [salah], 1, Price(100))) == []
+
+
+def test_a_pricier_buy_over_budget_does_not_hide_a_cheaper_one() -> None:
+    own = dataclasses.replace(player(0, 0), id=PlayerId(1), xP=1.0, price=50)
+    pricey = dataclasses.replace(own, id=PlayerId(2), xP=5.0, price=80)
+    cheap = dataclasses.replace(own, id=PlayerId(3), xP=3.0, price=55)
+    # pricey comes first: without the price sort, the budget stop drops cheap
+    (only,) = transfer.transfer([own], [pricey, cheap], [], 1, Price(10))
+    assert only.bought.players == (cheap,)
