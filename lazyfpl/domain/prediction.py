@@ -11,8 +11,6 @@ import itertools
 import math
 from typing import Callable, Iterator, Sequence
 
-import more_itertools
-
 from lazyfpl.domain.models import Game, Player, Summary
 
 Window = Sequence[Sequence[float]]  # backtrace games x features
@@ -63,7 +61,7 @@ def samples(
     if len(played) < backtrace + 1:
         raise ValueError("Too few samples.")
 
-    for *context, target in more_itertools.sliding_window(played, backtrace + 1):
+    for *context, target in zip(*(played[i:] for i in range(backtrace + 1))):
         assert target.points is not None
         repeat = max(
             math.exp((target.kickoff - min_ko) / (max_ko - min_ko) * 2)
@@ -119,7 +117,7 @@ def backtest(
         (f for f in player.fixtures if not f.upcoming),
         key=lambda x: x.kickoff,
     )[-backstep:]
-    windows = list(more_itertools.sliding_window(played, backtrace + 1))
+    windows = list(zip(*(played[i:] for i in range(backtrace + 1))))
     if not windows:
         return []
     predicted = predict([[featurize(g) for g in w[:-1]] for w in windows])

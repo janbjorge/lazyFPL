@@ -47,7 +47,6 @@ dependencies = [
     "requests",
     "numpy",
     "tabulate",
-    "more-itertools",
     "typer",
     "pydantic-settings>=2.6.1",
     "tinygrad>=0.14.0",
