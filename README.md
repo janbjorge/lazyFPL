@@ -39,7 +39,7 @@ The code follows clean architecture: dependencies point inward only, and `tests/
 Each player gets a small network trained with [tinygrad](https://github.com/tinygrad/tinygrad). Weights are stored as `.npz`, and predictions run in numpy, so read-only commands never start tinygrad.
 
 ## Storage
-`fpl populate` writes a snapshot to `FPL_DATA` (default `~/.cache/lazyfpl`): `games.json` plus one model per player in `models/`. Populating replaces the snapshot and drops all models, so run `fpl train` after it. Data from older versions (`.database.sqlite3`) is not read; run `fpl populate` and `fpl train` once.
+`fpl update` writes a snapshot to `FPL_DATA` (default `~/.cache/lazyfpl`): `games.json` plus one model per player in `models/`. It replaces the snapshot, drops all models and retrains them. Data from older versions (`.database.sqlite3`) is not read; run `fpl update` once.
 
 ## Command Line Interface (CLI) Usage
 ```bash

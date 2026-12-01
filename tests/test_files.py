@@ -27,6 +27,6 @@ def test_replace_drops_models(tmp_path: pathlib.Path) -> None:
     assert repo.load_model(1) is None
 
 
-def test_missing_snapshot_says_populate(tmp_path: pathlib.Path) -> None:
-    with pytest.raises(FileNotFoundError, match="fpl populate"):
+def test_missing_snapshot_says_update(tmp_path: pathlib.Path) -> None:
+    with pytest.raises(FileNotFoundError, match="fpl update"):
         FileRepository(tmp_path).games()

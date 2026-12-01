@@ -38,7 +38,7 @@ class FileRepository:
         if self._snapshot is None:
             if not self._games_file.exists():
                 raise FileNotFoundError(
-                    f"No data in {self.root}; run `fpl populate` first."
+                    f"No data in {self.root}; run `fpl update` first."
                 )
             self._snapshot = _Snapshot.model_validate_json(
                 self._games_file.read_bytes()
