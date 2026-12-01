@@ -11,7 +11,7 @@ import pydantic
 
 from lazyfpl.domain.ids import PlayerCode, PlayerId, Price
 
-SESSIONS = Literal["2021-22", "2022-23", "2023-24", "2024-25"]
+SESSIONS = Literal["2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27"]
 CURRENT_SESSION: SESSIONS = get_args(SESSIONS)[-1]
 POSITIONS = Literal["GKP", "DEF", "MID", "FWD"]
 

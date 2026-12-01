@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import get_args
 
+import pytest
+
 from lazyfpl.application.populate import populate
 from lazyfpl.domain.models import CURRENT_SESSION, SESSIONS, Game
 
@@ -9,6 +11,7 @@ from lazyfpl.domain.models import CURRENT_SESSION, SESSIONS, Game
 class FakeSource:
     def bootstrap(self) -> dict:
         return {
+            "events": [{"deadline_time": f"{CURRENT_SESSION[:4]}-08-14T17:30:00Z"}],
             "element_types": [
                 {"id": 3, "singular_name_short": "MID"},
                 {"id": 5, "singular_name_short": "MNG"},
@@ -204,3 +207,16 @@ def test_populate_joins_each_season_on_its_own_element_ids() -> None:
     assert repo.snapshot is not None
     games, _ = repo.snapshot
     assert [(g.player_id, g.points) for g in games if g.session == OLD] == [(7, 9)]
+
+
+def test_populate_refuses_a_season_lazyfpl_does_not_know() -> None:
+    class NextSeasonSource(FakeSource):
+        def bootstrap(self) -> dict:
+            year = int(CURRENT_SESSION[:4]) + 1
+            events = [{"deadline_time": f"{year}-08-14T17:30:00Z"}]
+            return super().bootstrap() | {"events": events}
+
+    repo = MemoryRepository()
+    with pytest.raises(RuntimeError, match="SESSIONS"):
+        populate(NextSeasonSource(), repo)
+    assert repo.snapshot is None

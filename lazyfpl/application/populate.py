@@ -105,6 +105,12 @@ def populate(
     """Fetches everything first, then swaps the snapshot: a failed download
     leaves the previous data in place."""
     bootstrap = source.bootstrap()
+    if (year := bootstrap["events"][0]["deadline_time"][:4]) != CURRENT_SESSION[:4]:
+        msg = (
+            f"FPL is in {year}, lazyfpl knows up to {CURRENT_SESSION}:"
+            " add the season to SESSIONS in lazyfpl/domain/models.py."
+        )
+        raise RuntimeError(msg)
     kinds = {t["id"]: t["singular_name_short"] for t in bootstrap["element_types"]}
     elements = {
         e["id"]: e
