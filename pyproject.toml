@@ -46,13 +46,11 @@ dependencies = [
     "tqdm",
     "requests",
     "numpy",
-    "python-dateutil",
-    "pytz",
-    "torch",
     "tabulate",
     "more-itertools",
     "typer",
     "pydantic-settings>=2.6.1",
+    "tinygrad>=0.14.0",
 ]
 
 
@@ -62,10 +60,8 @@ dev = [
     "pytest",
     "ruff",
     "tqdm-stubs",
-    "types-python-dateutil",
-    "types-pytz",
     "types-requests",
-    "types-tabulate"
+    "types-tabulate",
 ]
 
 [project.scripts]
@@ -96,6 +92,9 @@ select = [
     "PD",
     "PL",
 ]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["PLR2004"]
 
 [tool.ruff.lint.isort]
 combine-as-imports = true

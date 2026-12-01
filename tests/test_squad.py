@@ -1,10 +1,12 @@
 import pytest
 
-from lazyfpl import helpers, structures
+from lazyfpl.domain import squad as helpers
+from lazyfpl.domain.models import Player
 
 # Sample Player instances for testing with necessary attributes
-player1 = structures.Player(
-    fixutres=[],
+player1 = Player(
+    id=1,
+    fixtures=[],
     name="Player1",
     news="",
     position="GKP",
@@ -15,8 +17,9 @@ player1 = structures.Player(
     webname="Player1",
     xP=1.0,
 )
-player2 = structures.Player(
-    fixutres=[],
+player2 = Player(
+    id=2,
+    fixtures=[],
     name="Player2",
     news="",
     position="DEF",
@@ -27,8 +30,9 @@ player2 = structures.Player(
     webname="Player2",
     xP=2.0,
 )
-player3 = structures.Player(
-    fixutres=[],
+player3 = Player(
+    id=3,
+    fixtures=[],
     name="Player3",
     news="",
     position="MID",
@@ -39,8 +43,9 @@ player3 = structures.Player(
     webname="Player3",
     xP=3.0,
 )
-player4 = structures.Player(
-    fixutres=[],
+player4 = Player(
+    id=4,
+    fixtures=[],
     name="Player4",
     news="",
     position="FWD",
@@ -62,7 +67,7 @@ lineup = [player1, player2, player3, player4]
     ],
 )
 def test_squad_price(
-    lineup: list[structures.Player],
+    lineup: list[Player],
     expected_price: int,
 ) -> None:
     assert helpers.squad_price(lineup) == expected_price
@@ -76,7 +81,7 @@ def test_squad_price(
     ],
 )
 def test_squad_xP(
-    lineup: list[structures.Player],
+    lineup: list[Player],
     expected_xp: float,
 ) -> None:
     assert helpers.squad_xP(lineup) == expected_xp
@@ -90,7 +95,7 @@ def test_squad_xP(
     ],
 )
 def test_overall_xP(
-    lineup: list[structures.Player],
+    lineup: list[Player],
     expected_overall_xp: float,
 ) -> None:
     assert pytest.approx(helpers.overall_xP(lineup)) == expected_overall_xp

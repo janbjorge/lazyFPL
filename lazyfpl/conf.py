@@ -14,10 +14,9 @@ class _Env(BaseSettings):
         default=3,
         gt=0,
     )
-    db: pathlib.Path = Field(
-        alias="FPL_DATABASE",
-        default=pathlib.Path(__file__).parent.parent
-        / pathlib.Path(".database.sqlite3"),
+    data: pathlib.Path = Field(
+        alias="FPL_DATA",
+        default=pathlib.Path.home() / ".cache" / "lazyfpl",
     )
     debug: bool = Field(
         alias="FPL_DEBUG",
@@ -47,7 +46,7 @@ class _Env(BaseSettings):
 
 
 backtrace: typing.Final = _Env().backtrace
-db: typing.Final = _Env().db
+data: typing.Final = _Env().data
 debug: typing.Final = _Env().debug
 lookahead: typing.Final = _Env().lookahead
 profile: typing.Final = _Env().profile

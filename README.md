@@ -27,74 +27,43 @@ The _Fantasy Premier League Team Optimizer_ employs data-driven methods for anal
 ## Why Model Training is Essential
 In this application, training a machine learning model is critical as it allows for nuanced understanding and prediction of FPL player performances. By analyzing historical data, the model identifies patterns and trends, offering forecasts about future player performances. These predictions are invaluable for strategic team selection and transfer decisions, providing users with a significant edge in the game.
 
-# Modules Overview
-Each module in this application contributes a specific functionality to the overall performance of the Fantasy Premier League Team Optimizer, ensuring a comprehensive and efficient experience for users.
+# Architecture
+The code follows clean architecture: dependencies point inward only, and `tests/test_architecture.py` enforces it.
 
-## `backevel`
-The `backevel` module is designed to validate the accuracy of the model's predictions against real-world player performances. It serves as a critical tool for assessing the model's effectiveness, enabling users to understand and improve the predictive capability of the system. This module is especially useful for refining the model's algorithms to enhance its future forecasting accuracy.
+- `lazyfpl/domain`: entities (`Game`, `Player`, `Squad`) and pure logic: scoring, features and the xP rollout (`prediction`), squad search (`optimizer`) and transfer search (`transfer`). No I/O.
+- `lazyfpl/application`: the use cases (`usecases`, `populate`) and the ports they need (`ports`): `Repository`, `FplSource` and `Regressor`.
+- `lazyfpl/adapters`: the port implementations. `files` stores data, `fpl_api` talks to the FPL API and vaastav's history, `tinygrad_regressor` is the ML backend, `console` renders text.
+- `lazyfpl/cli.py`: the composition root. It wires adapters into use cases.
 
-## `conf`
-The `conf` module is where users can customize the application's settings and parameters. This flexibility allows for personalization according to individual strategies and preferences. It's crucial for users who want to adapt the application's functionality to their unique play style or specific requirements in the FPL.
+## ML backend
+Each player gets a small network trained with [tinygrad](https://github.com/tinygrad/tinygrad). Weights are stored as `.npz`, and predictions run in numpy, so read-only commands never start tinygrad.
 
-## `ml_model`
-The `ml_model` module is at the core of the application. It uses machine learning algorithms to analyze historical data and predict future player performances. This predictive capability is what makes the application so powerful for FPL players, offering insights that can inform strategic decisions for team selections and transfers.
-
-## `optimizer`
-The `optimizer` module combines the insights from the `ml_model` with the constraints defined by the user to suggest the best possible team setups. It is a sophisticated tool that leverages both data-driven predictions and user-defined strategies to maximize the performance of an FPL team.
-
-## `populator`
-The `populator` module is responsible for filling the database with data from external sources. This module ensures that the database has comprehensive and up-to-date information, which is crucial for the accuracy of the model's predictions and the effectiveness of the optimizer.
-
-## `transfer`
-In the `transfer` module, users receive guidance on managing player transfers, influenced by the model's predictions and optimization algorithms. This module helps users make informed decisions about player transfers, combining data-driven insights with strategic planning for improved team performance.
-
-## `differentials`
-The `differentials` module is a specialized tool designed for the Fantasy Premier League Team Optimizer. It offers analytics to identify potential differential picks in your fantasy football team. Differential picks are players who are not widely selected by other managers but have the potential to score high points, thereby giving you an edge in the competition.
+## Storage
+`fpl populate` writes a snapshot to `FPL_DATA` (default `~/.cache/lazyfpl`): `games.json` plus one model per player in `models/`. Populating replaces the snapshot and drops all models, so run `fpl train` after it. Data from older versions (`.database.sqlite3`) is not read; run `fpl populate` and `fpl train` once.
 
 ## Command Line Interface (CLI) Usage
-The application features a CLI implemented via `typer`, allowing for a more intuitive and flexible interaction. Below are command examples for key operations:
-
 ```bash
-# Populate the database with team data.
-fpl populate
+# Fetch the latest data, retrain the models and print their accuracy.
+# Run it once per gameweek.
+fpl update
 
-# Train the ML model on the populated data with default training parameters.
-fpl train
+# Players by expected points (xP): top 5 per position, without news.
+fpl players --top 5 --no-news
 
-# Train the ML model with custom parameters.
-fpl train --epochs 10 --lr 0.005 --min-mtm 70 --upsample 20 --batch-size 32
+# Differentials: players few managers own, ranked by xP per owner.
+fpl players --differential --top 3
 
-# Show the player database.
-fpl show --top 5 --no-news
+# The 3 best squads within 100.0m that include Haaland and leave out Arsenal.
+fpl squad --budget 1000 --include Haaland --exclude Arsenal
 
-# Pick transfer options based on specified constraints.
-fpl transfer 2 --add Salah Haaland --exclude Alexander-Arnold --min-mtm 65 --min-xp 7.0
-
-# Optimize the best possible lineup based on given constraints.
-fpl lineup --budget-lower 950 --include Haaland --max-players-per-team 2 --min-xp 6.5
-
-# Show differentials based on specified criteria.
-fpl differential --min-mtm 70 --min-selected 500 --min-xp 6.5 --top 3
-
-# Validate the accuracy of the model's predictions.
-fpl backeval
-
-# Show the current team.
-fpl team
+# Your current team, plus the best transfers of up to 2 players.
+fpl team --transfers 2 --add Salah --exclude Alexander-Arnold
 ```
 
-Obs! Ensure to run the `populate` and `train` commands each gameweek to update the data and train the model on the latest statistics.
+`fpl team` reads your team from the FPL API: set `FPL_TEAMID`, `FPL_PROFILE` and `FPL_SESSIONID`.
 
-## optimizer
-### Summary of `fpl lineup` Command Output
-The `fpl lineup` command allows users to optimize their Fantasy Premier League lineup based on specified criteria. The output provides several optimized team combinations, considering key parameters such as budget, selected players, and expected points.
-
-Key features:
-- **Player Selection**: Specific players like Salah, Haaland, or Alexander-Arnold can be explicitly included or excluded based on the user's preferences.
-- **Team Metrics**: The output contains analytics on each player, including expected points (xP), price, upcoming matches, and additional news like injuries or suspensions.
-- **Optimization Scores**: Metrics like Likely points (LxP), Scheduled points (SxP), Combined points (CxP), and Schedule score indicate the potential performance of the chosen lineup.
-
-This summary captures the key metrics and potential lineups, showcasing the power of the optimizer in assessing player performances and building optimal team configurations.
+### Squad output
+Each squad shows its price and scores. SxP is the xP of the whole squad, LxP the xP of its best starting eleven (marked BIS), and CxP combines both. The schedule score counts players who meet in the same match. The team score counts players who share a team.
 
 ## Acknowledgments
 Special thanks to the maintainers of the [Fantasy-Premier-League](https://github.com/vaastav/Fantasy-Premier-League) library. This invaluable resource has been instrumental in providing comprehensive and up-to-date FPL player statistics, game-week specific data, and historical performance records. Their dedication to maintaining and updating this library plays a crucial role in enhancing the capabilities of our "Fantasy Premier League Team Optimizer" and the FPL community at large. Your efforts are greatly appreciated!

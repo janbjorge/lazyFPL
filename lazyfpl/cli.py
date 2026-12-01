@@ -1,241 +1,133 @@
+"""Command line: the composition root. Builds the adapters, runs the use cases,
+prints the results."""
+
+from __future__ import annotations
+
+import logging
+import math
+from typing import Iterable, TypeVar
+
 import typer
+from tqdm.std import tqdm
 
-app = typer.Typer(
-    help="Tool for managing LazyFPL.",
-    no_args_is_help=True,
-)
+from lazyfpl import conf
+from lazyfpl.adapters.console import Console
+from lazyfpl.adapters.files import FileRepository
+from lazyfpl.adapters.fpl_api import FplApi
+from lazyfpl.adapters.tinygrad_regressor import TinygradRegressor
+from lazyfpl.application import usecases
+from lazyfpl.application.populate import populate
+from lazyfpl.domain import optimizer
+from lazyfpl.domain.models import Player
+from lazyfpl.domain.squad import Squad
+
+T = TypeVar("T")
+
+app = typer.Typer(help="Fantasy Premier League team optimizer.", no_args_is_help=True)
+out = Console(conf.tabulate_format, conf.lookahead)
 
 
-@app.command()
-def populate() -> None:
-    """Populate the database with team data."""
-    from lazyfpl import populator
-
-    populator.main()
+@app.callback()
+def _setup() -> None:
+    logging.basicConfig(format="%(levelname)s %(name)s: %(message)s")
+    logging.getLogger("lazyfpl").setLevel(logging.DEBUG if conf.debug else logging.INFO)
 
 
-@app.command()
-def train(
-    epochs: int = typer.Option(
-        5,
-        help="Number of training epochs.",
-    ),
-    lr: float = typer.Option(
-        0.01,
-        help="Learning rate for the optimizer.",
-    ),
-    min_mtm: int = typer.Option(
-        60,
-        help="Minimum mean time metric for filtering players.",
-    ),
-    upsample: int = typer.Option(
-        16,
-        help="Factor for upsampling the training data.",
-    ),
-    batch_size: int = typer.Option(
-        16,
-        help="Batch size for training.",
-    ),
-    no_news: bool = typer.Option(
-        False,
-        help="Exclude players with news attached to them.",
-    ),
-) -> None:
-    """Train the ML model on the populated data."""
-    from lazyfpl import ml_model
+def _bar(
+    items: Iterable[T] | None = None,
+    desc: str | None = None,
+    total: int | None = None,
+) -> tqdm:
+    return tqdm(items, desc=desc, total=total, ascii=True, ncols=80, unit_scale=True)
 
-    ml_model.main(
-        epochs=epochs,
-        lr=lr,
-        min_mtm=min_mtm,
-        upsample=upsample,
-        batch_size=batch_size,
-        no_news=no_news,
+
+def _fpl() -> FplApi:
+    return FplApi(conf.teamid, conf.profile, conf.sessionid)
+
+
+def _players() -> list[Player]:
+    """Every player, with xP from their trained model."""
+    repo = FileRepository(conf.data)
+    players, featurize = usecases.load_players(repo)
+    return usecases.with_xp(
+        players, repo, TinygradRegressor(), featurize, conf.lookahead, conf.backtrace
     )
 
 
 @app.command()
-def show(
-    top: int = typer.Option(
-        None,
-        help="Top N players per position.",
-    ),
-    no_news: bool = typer.Option(
-        False,
-        help="Drop players with news attached to them.",
-    ),
-) -> None:
-    """Show player database"""
-    from lazyfpl import show
-
-    show.main(top, no_news)
-
-
-@app.command()
-def transfer(
-    max_transfers: int = typer.Argument(
-        ...,
-        help="Maximum number of transfers allowed.",
-    ),
-    add: list[str] = typer.Option(
-        [],
-        help="Players to add.",
-    ),
-    exclude: list[str] = typer.Option(
-        [],
-        help="Players to exclude.",
-    ),
-    min_mtm: float = typer.Option(
-        60.0,
-        help="Minimum mean time metric.",
-    ),
-    min_xp: float = typer.Option(
-        6.0,
-        help="Minimum expected points.",
-    ),
-    no_news: bool = typer.Option(
-        False,
-        help="Exclude players with news attached to them.",
-    ),
-    remove: list[str] = typer.Option(
-        [],
-        help="Players to remove.",
-    ),
-) -> None:
-    """Pick transfer options based on specified constraints."""
-    from lazyfpl import transfer
-
-    transfer.main(
-        add,
-        exclude,
-        max_transfers,
-        min_mtm,
-        min_xp,
-        no_news,
-        remove,
+def update() -> None:
+    """Fetch the latest FPL data, retrain the models and report their accuracy.
+    Run it once per gameweek."""
+    repo, regressor = FileRepository(conf.data), TinygradRegressor()
+    populate(_fpl(), repo, track=_bar)
+    players, featurize = usecases.load_players(repo)
+    usecases.train(
+        players, repo, regressor, featurize, backtrace=conf.backtrace, track=_bar
+    )
+    print(
+        out.backeval(
+            usecases.backeval(players, repo, regressor, featurize, conf.backtrace)
+        )
     )
 
 
-@app.command(name="lineup")
-def lineup_optimizer(
-    budget_lower: int = typer.Option(
-        900,
-        help="Lower budget limit.",
+@app.command()
+def players(
+    top: int = typer.Option(None, "--top", "-t", help="Top N players per position."),
+    differential: bool = typer.Option(
+        False, help="Favour players few managers own: rank by xP per owner."
     ),
-    budget_upper: int = typer.Option(
-        1000,
-        help="Upper budget limit.",
-    ),
-    gkp_def_not_same_team: bool = typer.Option(
-        False,
-        help="Goalkeeper and defenders should not be from the same team.",
-    ),
+    no_news: bool = typer.Option(False, help="Drop players with news attached."),
+) -> None:
+    """List players by expected points (xP)."""
+    if differential:
+        ranked = usecases.differentials(_players(), top, no_news, conf.backtrace)
+        print(out.table([out.row(p) for p in ranked]))
+    else:
+        ranked = usecases.show(_players(), top, no_news)
+        print(out.players(ranked, Squad(ranked).best_lineup()))
+
+
+@app.command()
+def squad(
+    budget: int = typer.Option(1000, help="Budget in tenths of a million."),
     include: list[str] = typer.Option(
-        [],
-        help="Players to include in the lineup.",
+        [], help="Players or teams every squad must include."
     ),
-    keep_squad: int = typer.Option(
-        1000,
-        help="Number of lineups to keep.",
-    ),
-    max_def_per_team: int = typer.Option(
-        3,
-        help="Maximum number of defenders per team.",
-    ),
-    max_players_per_team: int = typer.Option(
-        3,
-        help="Maximum number of players per team.",
-    ),
-    min_mtm: float = typer.Option(
-        60.0,
-        help="Minimum mean time metric.",
-    ),
-    min_xp: float = typer.Option(
-        6.0,
-        help="Minimum expected points.",
-    ),
-    no_news: bool = typer.Option(
-        False,
-        help="Exclude players with news attached to them.",
-    ),
-    remove: list[str] = typer.Option(
-        [],
-        help="Players to remove from consideration.",
-    ),
-    top_position_price: int = typer.Option(
-        0,
-        help="Top players per position by price.",
-    ),
+    exclude: list[str] = typer.Option([], help="Players or teams to leave out."),
+    top: int = typer.Option(3, help="Number of squads to show."),
 ) -> None:
-    """Optimize the best possible lineup within given constraints."""
-    from lazyfpl import optimizer
-
-    optimizer.main(
-        budget_lower,
-        budget_upper,
-        gkp_def_not_same_team,
-        include,
-        keep_squad,
-        max_def_per_team,
-        max_players_per_team,
-        min_mtm,
-        min_xp,
-        no_news,
-        remove,
-        top_position_price,
-    )
+    """Build the squads with the highest expected points (xP). Best squad last."""
+    pool, included = usecases.lineup_pool(_players(), include, exclude, conf.backtrace)
+    combinations = optimizer.squad_combinations(pool, included)
+    with _bar(total=math.prod(len(c) for c in combinations.values())) as bar:
+        squads = optimizer.lineups_xp(
+            gkp_combinations=combinations["GKP"],
+            def_combinations=combinations["DEF"],
+            mid_combinations=combinations["MID"],
+            fwd_combinations=combinations["FWD"],
+            budget=budget,
+            n_squads=top,
+            progress=bar,
+        )
+    print("\n\n".join(out.squad(s) for s in squads) or "No squad fits the budget.")
 
 
 @app.command()
-def differential(
-    min_mtm: float = typer.Option(
-        60.0,
-        help="Minimum mean time metric.",
-    ),
-    min_selected: int = typer.Option(
-        1000,
-        "-mc",
-        help="Player must be selected by at least this amount of managers.",
-    ),
-    min_xp: float = typer.Option(
-        6.0,
-        help="Minimum expected points.",
-    ),
-    no_news: bool = typer.Option(
-        False,
-        help="Exclude players with news attached to them.",
-    ),
-    top: int = typer.Option(
-        None,
-        "-t",
-        help="Top N players per position.",
-    ),
+def team(
+    transfers: int = typer.Option(0, help="Suggest swaps of up to N players."),
+    add: list[str] = typer.Option([], help="Players every transfer must bring in."),
+    exclude: list[str] = typer.Option([], help="Players or teams not to bring in."),
 ) -> None:
-    """Show differentials based on specified criteria."""
-    from lazyfpl import differentials
-
-    differentials.main(
-        min_mtm,
-        min_selected,
-        min_xp,
-        no_news,
-        top,
-    )
-
-
-@app.command()
-def backeval() -> None:
-    """Validate the accuracy of the models predictions"""
-    from lazyfpl import backevel
-
-    backevel.main()
-
-
-@app.command()
-def team() -> None:
-    from lazyfpl import fetch
-
-    print(fetch.my_team())
+    """Show your current team and, with --transfers, the best transfers.
+    Best transfer last."""
+    everyone = _players()
+    current = usecases.my_team(_fpl(), everyone)
+    print(out.squad(current))
+    if transfers:
+        pool = usecases.transfer_pool(everyone, add, exclude, conf.backtrace)
+        for trans in usecases.best_transfers(current, pool, add, transfers):
+            print(out.transfer(trans))
 
 
 if __name__ == "__main__":

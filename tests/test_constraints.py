@@ -2,11 +2,13 @@ from __future__ import annotations
 
 import pytest
 
-from lazyfpl import constraints, structures
+from lazyfpl.domain import squad as constraints
+from lazyfpl.domain.models import Player
 
 # Sample Player instances for testing
-player1 = structures.Player(
-    fixutres=[],
+player1 = Player(
+    id=1,
+    fixtures=[],
     name="Player1",
     news="",
     position="GKP",
@@ -17,8 +19,9 @@ player1 = structures.Player(
     webname="Player1",
     xP=None,
 )
-player2 = structures.Player(
-    fixutres=[],
+player2 = Player(
+    id=2,
+    fixtures=[],
     name="Player2",
     news="",
     position="DEF",
@@ -29,8 +32,9 @@ player2 = structures.Player(
     webname="Player2",
     xP=None,
 )
-player3 = structures.Player(
-    fixutres=[],
+player3 = Player(
+    id=3,
+    fixtures=[],
     name="Player3",
     news="",
     position="MID",
@@ -41,8 +45,9 @@ player3 = structures.Player(
     webname="Player3",
     xP=None,
 )
-player4 = structures.Player(
-    fixutres=[],
+player4 = Player(
+    id=4,
+    fixtures=[],
     name="Player4",
     news="",
     position="FWD",
@@ -63,28 +68,8 @@ player4 = structures.Player(
     ],
 )
 def test_team_constraint(
-    lineup: list[structures.Player],
+    lineup: list[Player],
     n: int,
     expected: bool,
 ) -> None:
     assert constraints.team_constraint(lineup, n) == expected
-
-
-@pytest.mark.parametrize(
-    "lineup, expected",
-    [
-        (
-            [player1, player2, player3],
-            True,
-        ),
-        (
-            [player1, player3, player4],
-            False,
-        ),
-    ],
-)
-def test_gkp_def_same_team(
-    lineup: list[structures.Player],
-    expected: bool,
-) -> None:
-    assert constraints.gkp_def_same_team(lineup) == expected
