@@ -4,8 +4,7 @@ from __future__ import annotations
 
 import concurrent.futures
 import datetime
-import functools
-from typing import Callable, get_args
+from typing import get_args
 
 import pydantic
 
@@ -98,25 +97,6 @@ def full_name(element: dict) -> str:
     return f"{element['first_name']} {element['second_name']}"
 
 
-def name_matcher(ids: dict[str, int]) -> Callable[[str], int | None]:
-    """Maps a historic player name onto a current id, tolerating name variations."""
-
-    @functools.cache
-    def find(name: str) -> int | None:
-        wanted = name.casefold()
-        for dname, pid in ids.items():
-            have = dname.casefold()
-            if (
-                have == wanted
-                or all(n in have for n in wanted.split())
-                or all(n in wanted for n in have.split())
-            ):
-                return pid
-        return None
-
-    return find
-
-
 def populate(
     source: FplSource,
     repo: Repository,
@@ -131,7 +111,6 @@ def populate(
         for e in bootstrap["elements"]
         if kinds[e["element_type"]] in get_args(POSITIONS)
     }
-    live_teams = {t["id"]: t["name"] for t in bootstrap["teams"]}
 
     teams = {
         session: [
@@ -141,16 +120,19 @@ def populate(
     }
     by_name = {(s, t.name): t for s, ts in teams.items() for t in ts}
     by_id = {(s, t.id): t for s, ts in teams.items() for t in ts}
+    # Live team id to vaastav's team, by code: names can differ ("Ipswich Town").
+    current = {t.code: t for t in teams[CURRENT_SESSION]}
+    live_teams = {
+        t["id"]: current[t["code"]] for t in bootstrap["teams"] if t["code"] in current
+    }
 
     def game(
         element: dict,
         session: str,
-        team: HistoricTeam | None,
-        opponent: HistoricTeam | None,
+        team: HistoricTeam,
+        opponent: HistoricTeam,
         **fields: object,
-    ) -> Game | None:
-        if team is None or opponent is None:
-            return None
+    ) -> Game:
         return Game.model_validate(
             {
                 "news": element["news"],
@@ -158,6 +140,7 @@ def populate(
                 "opponent_short": opponent.short_name,
                 "opponent_strength": opponent.strength,
                 "player_id": element["id"],
+                "player_code": element["code"],
                 "player": full_name(element),
                 "session": session,
                 "team": team.name,
@@ -168,22 +151,33 @@ def populate(
             }
         )
 
-    games = list[Game | None]()
-    find = name_matcher({full_name(e): pid for pid, e in elements.items()})
+    games = list[Game]()
+    # Element ids change every season and names are not unique; codes are both.
+    live = {e["code"]: e for e in elements.values()}
     for session in get_args(SESSIONS):
+        # This season's element id to the live element.
+        players = {
+            int(p["id"]): live[int(p["code"])]
+            for p in source.historic_players(session)
+            if int(p["code"]) in live
+        }
         rows = source.historic_games(session)
         for row in track(rows, f"Populate games: {session}", len(rows)):
             if row.get("position") not in HISTORIC_POSITIONS:
                 continue
             historic = HistoricGame.model_validate(row)
-            if (pid := find(historic.name)) is None:
+            if (
+                historic.element not in players
+                or (session, historic.team) not in by_name
+                or (session, historic.opponent_team) not in by_id
+            ):
                 continue
             games.append(
                 game(
-                    elements[pid],
+                    players[historic.element],
                     session,
-                    by_name.get((session, historic.team)),
-                    by_id.get((session, historic.opponent_team)),
+                    by_name[session, historic.team],
+                    by_id[session, historic.opponent_team],
                     gw=historic.gw,
                     is_home=historic.was_home,
                     kickoff=historic.kickoff_time,
@@ -205,21 +199,23 @@ def populate(
         )
 
     for element, element_fixtures in zip(elements.values(), fixtures):
-        team = live_teams[element["team"]]
+        team = element["team"]
         for row in element_fixtures:
             upcoming = UpcomingGame.model_validate(row)
             if upcoming.gw is None or upcoming.kickoff_time is None:
                 continue  # Postponed.
-            home = live_teams[upcoming.team_h]
-            away = live_teams[upcoming.team_a]
+            home = team == upcoming.team_h
+            opponent = upcoming.team_a if home else upcoming.team_h
+            if team not in live_teams or opponent not in live_teams:
+                continue
             games.append(
                 game(
                     element,
                     CURRENT_SESSION,
-                    by_name.get((CURRENT_SESSION, team)),
-                    by_name.get((CURRENT_SESSION, away if team == home else home)),
+                    live_teams[team],
+                    live_teams[opponent],
                     gw=upcoming.gw,
-                    is_home=team == home,
+                    is_home=home,
                     kickoff=upcoming.kickoff_time,
                     minutes=None,
                     points=None,
@@ -230,6 +226,6 @@ def populate(
             )
 
     repo.replace(
-        [g for g in games if g is not None],
+        games,
         {pid: e["now_cost"] for pid, e in elements.items()},
     )

@@ -3,12 +3,13 @@ from __future__ import annotations
 import pytest
 
 from lazyfpl.domain import squad as constraints
-from lazyfpl.domain.ids import PlayerId
+from lazyfpl.domain.ids import PlayerCode, PlayerId
 from lazyfpl.domain.models import Player
 
 # Sample Player instances for testing
 player1 = Player(
     id=PlayerId(1),
+    code=PlayerCode(1),
     fixtures=[],
     name="Player1",
     news="",
@@ -22,6 +23,7 @@ player1 = Player(
 )
 player2 = Player(
     id=PlayerId(2),
+    code=PlayerCode(2),
     fixtures=[],
     name="Player2",
     news="",
@@ -35,6 +37,7 @@ player2 = Player(
 )
 player3 = Player(
     id=PlayerId(3),
+    code=PlayerCode(3),
     fixtures=[],
     name="Player3",
     news="",
@@ -48,6 +51,7 @@ player3 = Player(
 )
 player4 = Player(
     id=PlayerId(4),
+    code=PlayerCode(4),
     fixtures=[],
     name="Player4",
     news="",

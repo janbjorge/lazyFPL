@@ -59,7 +59,7 @@ def test_trained_models_give_xp() -> None:
     repo = MemoryRepository(games)
 
     players, featurize = usecases.load_players(repo)
-    assert [p.id for p in players] == [1]
+    assert [(p.id, p.code) for p in players] == [(1, 223340)]
     assert players[0].price == 100
 
     usecases.train(players, repo, ConstantRegressor(), featurize, backtrace=3)
@@ -103,3 +103,14 @@ def test_transfers_cost_at_most_the_bank_plus_what_selling_raises() -> None:
     assert usecases.best_transfers(squad, [into], [], 1, Price(9)) == []
     (best,) = usecases.best_transfers(squad, [into], [], 1, Price(10))
     assert best.bought.players == (into,)
+
+
+def test_transfers_never_buy_a_player_already_owned() -> None:
+    # The squad holds the selling price; the pool holds the market price and a new xP.
+    owned = dataclasses.replace(player(3, 1), price=50, xP=1.0)
+    market = dataclasses.replace(owned, price=55, xP=2.0)
+    other = dataclasses.replace(owned, id=PlayerId(2), xP=1.5)
+    transfers = usecases.best_transfers(
+        Squad([owned]), [market, other], [], 1, Price(100)
+    )
+    assert [p.id for t in transfers for p in t.bought.players] == [2]

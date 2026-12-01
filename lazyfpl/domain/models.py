@@ -9,7 +9,7 @@ from typing import Iterable, Literal, get_args
 
 import pydantic
 
-from lazyfpl.domain.ids import EntryId, PlayerId, Price
+from lazyfpl.domain.ids import EntryId, PlayerCode, PlayerId, Price
 
 SESSIONS = Literal["2021-22", "2022-23", "2023-24", "2024-25"]
 CURRENT_SESSION: SESSIONS = get_args(SESSIONS)[-1]
@@ -54,6 +54,7 @@ class Game(pydantic.BaseModel):
     opponent_short: str
     opponent_strength: int
     player_id: PlayerId
+    player_code: PlayerCode
     player: str
     points: int | None
     position: POSITIONS
@@ -68,17 +69,19 @@ class Game(pydantic.BaseModel):
 
 @dataclasses.dataclass(eq=True, unsafe_hash=True)
 class Player:
-    id: PlayerId = dataclasses.field(compare=False)
+    # Equal by id only: names repeat (two Ben Davies in 2021-22), ids do not.
+    id: PlayerId = dataclasses.field(compare=True)
+    code: PlayerCode = dataclasses.field(compare=False)
     fixtures: list[Game] = dataclasses.field(compare=False, repr=False)
-    name: str = dataclasses.field(compare=True)
-    news: str = dataclasses.field(compare=True)
+    name: str = dataclasses.field(compare=False)
+    news: str = dataclasses.field(compare=False)
     position: POSITIONS = dataclasses.field(compare=False)
     price: int = dataclasses.field(compare=False)
     selected: int = dataclasses.field(compare=False)
     team: str = dataclasses.field(compare=False)
     team_short: str = dataclasses.field(compare=False)
-    webname: str = dataclasses.field(compare=True)
-    xP: float | None
+    webname: str = dataclasses.field(compare=False)
+    xP: float | None = dataclasses.field(compare=False)
 
     def tp(self, session: SESSIONS = CURRENT_SESSION) -> int:
         return sum(f.points or 0 for f in self.fixtures if f.session == session)

@@ -13,10 +13,16 @@ class FakeSource:
                 {"id": 3, "singular_name_short": "MID"},
                 {"id": 5, "singular_name_short": "MNG"},
             ],
-            "teams": [{"id": 1, "name": "Arsenal"}, {"id": 2, "name": "Chelsea"}],
+            # Live team names can differ from vaastav's; the codes are the same.
+            "teams": [
+                {"id": 1, "name": "Arsenal", "code": 3},
+                {"id": 2, "name": "Chelsea FC", "code": 8},
+                {"id": 3, "name": "Sunderland", "code": 56},  # vaastav lacks it
+            ],
             "elements": [
                 {
                     "id": 7,
+                    "code": 223340,
                     "element_type": 3,
                     "first_name": "Bukayo",
                     "second_name": "Saka",
@@ -27,6 +33,7 @@ class FakeSource:
                 },
                 {  # An assistant manager: an element, but not a player.
                     "id": 8,
+                    "code": 37605,
                     "element_type": 5,
                     "first_name": "Mikel",
                     "second_name": "Arteta",
@@ -54,6 +61,8 @@ class FakeSource:
         return [
             upcoming | {"event": 20, "kickoff_time": "2025-01-04T15:00:00Z"},
             upcoming | {"event": None},  # Postponed.
+            upcoming
+            | {"event": 21, "kickoff_time": "2025-01-11T15:00:00Z", "team_h": 3},
         ]
 
     def historic_teams(self, session: str) -> list[dict]:
@@ -61,10 +70,16 @@ class FakeSource:
             return []
         team = {"code": 0, "draw": 0, "loss": 0, "played": 0, "points": 0}
         team |= {"position": 0, "pulse_id": 0, "unavailable": False, "win": 0}
-        return [
-            team | {"id": 1, "name": "Arsenal", "short_name": "ARS", "strength": 4},
-            team | {"id": 2, "name": "Chelsea", "short_name": "CHE", "strength": 5},
-        ]
+        # vaastav's team ids need not be the live ones; the codes are the same.
+        arsenal = {"id": 11, "code": 3, "name": "Arsenal", "short_name": "ARS"}
+        chelsea = {"id": 12, "code": 8, "name": "Chelsea", "short_name": "CHE"}
+        return [team | arsenal | {"strength": 4}, team | chelsea | {"strength": 5}]
+
+    def historic_players(self, session: str) -> list[dict]:
+        if session != CURRENT_SESSION:
+            return []
+        # vaastav's players_raw.csv: this season's element id to the lasting code.
+        return [{"id": "1", "code": "223340"}, {"id": "2", "code": "999"}]
 
     def historic_games(self, session: str) -> list[dict]:
         if session != CURRENT_SESSION:
@@ -84,8 +99,8 @@ class FakeSource:
             "influence": 0,
             "kickoff_time": "2024-08-17T11:30:00Z",
             "minutes": 90,
-            "name": "Bukayo Saka",
-            "opponent_team": 2,
+            "name": "B. Saka",  # names do not join; codes do
+            "opponent_team": 12,
             "own_goals": 0,
             "penalties_missed": 0,
             "penalties_saved": 0,
@@ -110,7 +125,8 @@ class FakeSource:
         return [
             row,
             row | {"name": "Mikel Arteta", "position": "AM"},
-            row | {"name": "Nobody Known"},
+            row | {"element": 2, "name": "Bukayo Saka"},  # a namesake who left
+            row | {"element": 3, "name": "Nobody Known"},  # no players_raw row
         ]
 
 
@@ -145,9 +161,10 @@ def test_populate_builds_denormalized_games() -> None:
 
     played, upcoming = games
     assert played.model_dump(
-        include={"player_id", "points", "opponent", "upcoming"}
+        include={"player_id", "player_code", "points", "opponent", "upcoming"}
     ) == {
         "player_id": 7,
+        "player_code": 223340,
         "points": 9,
         "opponent": "Chelsea",
         "upcoming": False,
@@ -156,3 +173,34 @@ def test_populate_builds_denormalized_games() -> None:
     assert upcoming.upcoming and upcoming.points is None
     assert (upcoming.is_home, upcoming.opponent, upcoming.gw) == (False, "Chelsea", 20)
     assert upcoming.position == "MID"
+
+
+OLD = get_args(SESSIONS)[0]
+
+
+class TwoSeasonSource(FakeSource):
+    """Adds an older season. Element 7 is another player then; Saka is element 5."""
+
+    def historic_teams(self, session: str) -> list[dict]:
+        return super().historic_teams(CURRENT_SESSION if session == OLD else session)
+
+    def historic_players(self, session: str) -> list[dict]:
+        if session != OLD:
+            return super().historic_players(session)
+        return [{"id": "5", "code": "223340"}, {"id": "7", "code": "999"}]
+
+    def historic_games(self, session: str) -> list[dict]:
+        if session != OLD:
+            return super().historic_games(session)
+        row = super().historic_games(CURRENT_SESSION)[0]
+        return [row | {"element": 5}, row | {"element": 7, "total_points": 1}]
+
+
+def test_populate_joins_each_season_on_its_own_element_ids() -> None:
+    assert OLD != CURRENT_SESSION
+    repo = MemoryRepository()
+    populate(TwoSeasonSource(), repo)
+
+    assert repo.snapshot is not None
+    games, _ = repo.snapshot
+    assert [(g.player_id, g.points) for g in games if g.session == OLD] == [(7, 9)]

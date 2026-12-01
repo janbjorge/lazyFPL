@@ -41,6 +41,7 @@ def load_players(repo: Repository) -> tuple[list[Player], prediction.Featurizer]
         pool.append(
             Player(
                 id=pid,
+                code=fixtures[-1].player_code,
                 fixtures=fixtures,
                 name=fixtures[-1].player,
                 news=fixtures[-1].news,

@@ -34,3 +34,6 @@ class FplApi:
 
     def historic_games(self, session: str) -> list[dict]:
         return _csv(f"{HISTORY}/{session}/gws/merged_gw.csv")
+
+    def historic_players(self, session: str) -> list[dict]:
+        return _csv(f"{HISTORY}/{session}/players_raw.csv")
