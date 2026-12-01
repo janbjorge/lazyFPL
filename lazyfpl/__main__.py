@@ -1,6 +1,7 @@
-def main() -> None:
-    from lazyfpl import cli
+from lazyfpl import cli
 
+
+def main() -> None:
     cli.app()
 
 
