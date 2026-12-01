@@ -56,6 +56,7 @@ def transfer(
             bought[n] = tuple(
                 c for c in combinations if all(a in c.players for a in add)
             )
+    bought = {n: c for n, c in bought.items() if c}
 
     min_bought_price = {
         n: min(c.price for c in combinations) for n, combinations in bought.items()
