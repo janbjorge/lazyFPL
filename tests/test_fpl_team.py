@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import pathlib
+import sys
 import time
 
 import pytest
@@ -44,7 +45,9 @@ def logged_in(tmp_path: pathlib.Path, expires_at: float) -> pathlib.Path:
 
 def test_login_keeps_only_the_tokens_owner_only(tmp_path: pathlib.Path) -> None:
     path = logged_in(tmp_path, expires_at=0)
-    assert path.stat().st_mode & 0o777 == 0o600
+    # Windows has no POSIX modes; the user profile's folder permissions guard it.
+    if sys.platform != "win32":
+        assert path.stat().st_mode & 0o777 == 0o600
     assert set(json.loads(path.read_text())) == {
         "refresh_token",
         "access_token",
