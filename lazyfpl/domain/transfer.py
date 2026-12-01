@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import collections
 import itertools
-from typing import Callable, Generator, NamedTuple, Sequence
+from typing import Generator, NamedTuple, Sequence
 
 from lazyfpl.domain.models import Player
 from lazyfpl.domain.optimizer import PositionCombination
@@ -20,11 +20,9 @@ def transfer(
     current: Sequence[Player],
     pool: Sequence[Player],
     add: Sequence[Player],
-    remove: Sequence[Player],
     max_transfers: int,
     max_budget: int = 1000,
     max_players_per_team: int = 3,
-    log: Callable[[str], object] = lambda _: None,
 ) -> Generator[Transfer, None, None]:
     """Generates transfer options for a given squad within specified
     constraints and preferences."""
@@ -39,12 +37,6 @@ def transfer(
         )
         for n in range(1, max_transfers + 1)
     }
-
-    if remove:
-        for n, combinations in sold.items():
-            sold[n] = tuple(
-                c for c in combinations if all(r in c.players for r in remove)
-            )
 
     pool = [p for p in pool if p not in current]
     bought = {
@@ -66,12 +58,6 @@ def transfer(
     min_bought_price = {
         n: min(c.price for c in combinations) for n, combinations in bought.items()
     }
-
-    for n, combinations in sold.items():
-        log(f"Sell combinations:   {n} - {len(combinations)}")
-
-    for n, combinations in bought.items():
-        log(f"Bought combinations: {n} - {len(combinations)}")
 
     current_squad_price = squad_price(current)
     current_team_tally = collections.Counter(p.team for p in current)

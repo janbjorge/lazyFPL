@@ -2,10 +2,18 @@
 
 from __future__ import annotations
 
-from typing import Protocol, Sequence
+from typing import Callable, Iterable, Protocol, Sequence, TypeVar
 
 from lazyfpl.domain.models import Game
 from lazyfpl.domain.prediction import Predict, Window
+
+T = TypeVar("T")
+# Progress reporting: wraps an iterable, given a label and its length.
+Track = Callable[[Iterable[T], str, int], Iterable[T]]
+
+
+def untracked(items: Iterable[T], desc: str, total: int) -> Iterable[T]:
+    return items
 
 
 class Repository(Protocol):

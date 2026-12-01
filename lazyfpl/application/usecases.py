@@ -2,19 +2,23 @@
 
 from __future__ import annotations
 
-import collections
 import dataclasses
 import itertools
 import logging
-from typing import Callable, Iterator, Sequence
+from typing import Sequence
 
-from lazyfpl.application.ports import FplSource, Regressor, Repository
-from lazyfpl.domain import optimizer, prediction
+from lazyfpl.application.ports import FplSource, Regressor, Repository, Track, untracked
+from lazyfpl.domain import prediction
 from lazyfpl.domain.models import Player, position_order
-from lazyfpl.domain.squad import Squad, gkp_def_same_team
+from lazyfpl.domain.squad import Squad
 from lazyfpl.domain.transfer import Transfer, transfer
 
 log = logging.getLogger(__name__)
+
+# Candidate filters shared by every command.
+MIN_MTM = 60.0  # mean minutes over the last `backtrace` games
+MIN_XP = 6.0
+MIN_SELECTED = 1000  # differentials: owned by at least this many managers
 
 
 def load_players(repo: Repository) -> tuple[list[Player], prediction.Featurizer]:
@@ -94,16 +98,16 @@ def train(
     regressor: Regressor,
     featurize: prediction.Featurizer,
     *,
-    epochs: int,
-    lr: float,
-    upsample: int,
-    batch_size: int,
-    lookahead: int,
     backtrace: int,
-) -> Iterator[Player | None]:
-    """Fits and stores one model per player. Yields the player with fresh xP,
-    or None when it was skipped."""
-    for player in players:
+    track: Track = untracked,
+    epochs: int = 5,
+    lr: float = 0.01,
+    upsample: int = 16,
+    batch_size: int = 16,
+) -> None:
+    """Fits and stores one model per player who plays at least MIN_MTM minutes."""
+    regulars = [p for p in players if p.mtm(backtrace) >= MIN_MTM]
+    for player in track(regulars, "Train", len(regulars)):
         try:
             x, y = zip(
                 *prediction.samples(player.fixtures, featurize, upsample, backtrace)
@@ -111,13 +115,10 @@ def train(
             model = regressor.fit(x, y, epochs=epochs, lr=lr, batch_size=batch_size)
         except (IndexError, ValueError):
             log.debug("Not training %s.", player.name, exc_info=True)
-            yield None
         except Exception:
             log.exception("Training %s failed.", player.name)
-            yield None
         else:
             repo.save_model(player.id, model)
-            yield with_xp([player], repo, regressor, featurize, lookahead, backtrace)[0]
 
 
 def backeval(
@@ -172,21 +173,19 @@ def show(players: Sequence[Player], top: int | None, no_news: bool) -> list[Play
 
 def differentials(
     players: Sequence[Player],
-    min_mtm: float,
-    min_selected: int,
-    min_xp: float,
-    no_news: bool,
     top: int | None,
+    no_news: bool,
     backtrace: int,
 ) -> list[Player]:
+    """Players few managers own, ranked by xP per owner within each position."""
     pool = sorted(
         [
             p
             for p in players
             if not (no_news and p.news)
-            and p.selected > min_selected
-            and (p.xP or 0) > min_xp
-            and p.mtm(backtrace) > min_mtm
+            and p.selected > MIN_SELECTED
+            and (p.xP or 0) > MIN_XP
+            and p.mtm(backtrace) > MIN_MTM
         ],
         key=lambda x: (
             -position_order(x.position),
@@ -202,35 +201,21 @@ def differentials(
 def lineup_pool(
     players: Sequence[Player],
     include: list[str],
-    min_mtm: float,
-    min_xp: float,
-    no_news: bool,
-    remove: list[str],
-    top_position_price: int,
+    exclude: list[str],
     backtrace: int,
 ) -> tuple[list[Player], list[Player]]:
     """The candidate pool and the players that every squad must include.
-    `remove` takes webnames or team names."""
+    `include` takes webnames, names or teams; `exclude` takes webnames or teams."""
+    left_out = {e.lower() for e in exclude}
     pool = [
         p
         for p in players
-        if p.xP is not None and p.mtm(backtrace) >= min_mtm and p.xP >= min_xp
+        if p.xP is not None
+        and p.xP >= MIN_XP
+        and p.mtm(backtrace) >= MIN_MTM
+        and p.webname.lower() not in left_out
+        and p.team.lower() not in left_out
     ]
-
-    if no_news:
-        pool = [p for p in pool if not p.news]
-
-    player_names = {p.webname.lower() for p in pool}
-    removed = {r.lower() for r in remove if r.lower() in player_names}
-    pool = [p for p in pool if p.webname.lower() not in removed]
-
-    team_names = {p.team.lower() for p in pool}
-    removed_teams = {r.lower() for r in remove if r.lower() in team_names}
-    pool = [p for p in pool if p.team.lower() not in removed_teams]
-
-    if top_position_price:
-        pool = list(set(optimizer.position_price_candidates(pool, top_position_price)))
-
     included = list(
         {
             p
@@ -241,35 +226,10 @@ def lineup_pool(
     return list(set(pool + included)), included
 
 
-def rank_squads(
-    squads: Sequence[Squad],
-    gkp_def_not_same_team: bool,
-    max_def_per_team: int,
-    lookahead: int,
-) -> list[Squad]:
-    if gkp_def_not_same_team:
-        squads = [s for s in squads if not gkp_def_same_team(s.players)]
-
-    if max_def_per_team:
-        squads = [
-            s
-            for s in squads
-            if max(
-                collections.Counter(p.team for p in s if p.position == "DEF").values()
-            )
-            <= max_def_per_team
-        ]
-
-    return sorted(squads, key=lambda x: -x.tsscore(lookahead))
-
-
 def transfer_pool(
     players: Sequence[Player],
     add: list[str],
     exclude: list[str],
-    min_mtm: float,
-    min_xp: float,
-    no_news: bool,
     backtrace: int,
 ) -> list[Player]:
     """Transfer candidates; `exclude` takes webnames or team names."""
@@ -277,11 +237,10 @@ def transfer_pool(
         p
         for p in players
         if p.xP is not None
+        and p.xP >= MIN_XP
+        and p.mtm(backtrace) >= MIN_MTM
         and p.webname not in exclude
         and p.team not in exclude
-        and (not min_xp or p.xP >= min_xp)
-        and (not min_mtm or p.mtm(backtrace) >= min_mtm)
-        and not (no_news and p.news)
     ]
     return pool + [p for p in players if p.webname in add]
 
@@ -290,9 +249,7 @@ def best_transfers(
     team: Squad,
     pool: Sequence[Player],
     add: list[str],
-    remove: list[str],
     max_transfers: int,
-    log: Callable[[str], object],
 ) -> list[Transfer]:
     """The 100 transfers with the highest xP gain, best last."""
     return sorted(
@@ -300,9 +257,7 @@ def best_transfers(
             current=team.players,
             pool=list(set(pool)),
             add=[p for p in pool if p.webname in add],
-            remove=[p for p in team.players if p.webname in remove],
             max_transfers=max_transfers,
-            log=log,
         ),
         key=lambda x: x.bought.xP - x.sold.xP,
     )[-100:]

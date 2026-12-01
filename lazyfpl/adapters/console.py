@@ -96,27 +96,17 @@ class Console:
 
     @staticmethod
     def backeval(results: Sequence[tuple[Player, Sequence[PredictionOutcome]]]) -> str:
+        """Accuracy of the models on each player's latest played games."""
         outcomes = [o for _, values in results for o in values]
         if not outcomes:
-            return "No trained models to evaluate; run `fpl train` first."
-
-        lines = list[str]()
-        for player, values in results:
-            lines.append(
-                f"\n{player.name}({player.webname}) - {player.position} - {player.team}"
-            )
-            for e in sorted(values, key=lambda x: x.kickoff):
-                lines.append(
-                    f"  When: {e.kickoff.date()} xP: {e.predicted:<6.1f} "
-                    f"TP: {e.target:<6.1f} Err: {abs(e.predicted - e.target):<6.1f}"
-                )
+            return "No trained models to evaluate."
 
         rms = statistics.mean((o.predicted - o.target) ** 2 for o in outcomes) ** 0.5
-        lines += ["", f"RMS: {rms:.1f}"]
+        lines = [f"RMS: {rms:.1f}"]
         for n in range(1, 6):
             rc = statistics.mean(
                 1 if abs(o.predicted - o.target) <= n else 0 for o in outcomes
             )
             lines.append(f"RC{n}: {rc * 100:.1f}")
-        lines += ["", f"Num selected for backeval: {len(results)}"]
+        lines.append(f"Num selected for backeval: {len(results)}")
         return "\n".join(lines)

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import heapq
 import itertools
-from typing import Generator, NamedTuple, Protocol
+from typing import NamedTuple, Protocol
 
 from lazyfpl.domain.models import POSITIONS, Player
 from lazyfpl.domain.squad import (
@@ -48,25 +48,6 @@ def position_combinations(
     )
 
 
-def position_price_candidates(
-    pool: list[Player],
-    topn: int,
-) -> Generator[Player, None, None]:
-    """Iterates over players in a pool, returning the top
-    players based on position and price."""
-    for _, players in itertools.groupby(
-        sorted(pool, key=lambda x: (x.position, x.price)),
-        key=lambda x: (x.position, x.price),
-    ):
-        toadd = []
-        team = set[str]()
-        for player in sorted(players, key=lambda x: x.xP or 0, reverse=True):
-            if player.team not in team:
-                toadd.append(player)
-                team.add(player.team)
-        yield from toadd[:topn]
-
-
 def must_include(
     combinations: list[PositionCombination],
     include: list[Player],
@@ -84,15 +65,15 @@ def lineups_xp(
     def_combinations: list[PositionCombination],
     mid_combinations: list[PositionCombination],
     fwd_combinations: list[PositionCombination],
-    budget_lower: int = 900,
-    budget_upper: int = 1_000,
+    budget: int = 1_000,
     n_squads: int = 1_000,
     max_players_per_team: int = 3,
     score_decay: float = 0.995,
     *,
     progress: Progress,
 ) -> list[Squad]:
-    """Generates the best possible lineups within given constraints."""
+    """The `n_squads` squads with the highest overall xP within `budget`,
+    worst first."""
     # All combinations sorted from higest -> lowest xP.
     assert 0 < score_decay < 1
 
@@ -116,11 +97,9 @@ def lineups_xp(
         )
     )
 
-    max_mid_price = max(price for price, _, _ in mid_combinations)
     min_mid_price = min(price for price, _, _ in mid_combinations)
     max_mid_xp = max(xp for _, xp, _ in mid_combinations)
 
-    max_def_price = max(price for price, _, _ in def_combinations)
     min_def_price = min(price for price, _, _ in def_combinations)
     max_def_xp = max(xp for _, xp, _ in def_combinations)
 
@@ -138,10 +117,7 @@ def lineups_xp(
                     # Could use break, but messes up tqdm.
                     continue
 
-                if gp + fp + min_def_price + min_mid_price > budget_upper:
-                    continue
-
-                if gp + fp + max_def_price + max_mid_price < budget_lower:
+                if gp + fp + min_def_price + min_mid_price > budget:
                     continue
 
                 if not team_constraint(g + f, max_players_per_team):
@@ -151,10 +127,7 @@ def lineups_xp(
                     if gxp + fxp + dxp + max_mid_xp < best_squad_xp:
                         break
 
-                    if gp + fp + dp + min_mid_price > budget_upper:
-                        continue
-
-                    if gp + fp + dp + max_mid_price < budget_lower:
+                    if gp + fp + dp + min_mid_price > budget:
                         continue
 
                     if not team_constraint(g + f + d, max_players_per_team):
@@ -165,7 +138,7 @@ def lineups_xp(
                             break
 
                         if (
-                            budget_lower <= (price := mp + dp + fp + gp) <= budget_upper
+                            (price := mp + dp + fp + gp) <= budget
                             and team_constraint(
                                 squad := g + f + d + m,
                                 n=max_players_per_team,

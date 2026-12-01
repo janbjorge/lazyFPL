@@ -5,15 +5,12 @@ from __future__ import annotations
 import concurrent.futures
 import datetime
 import functools
-from typing import Callable, Iterable, TypeVar, get_args
+from typing import Callable, get_args
 
 import pydantic
 
-from lazyfpl.application.ports import FplSource, Repository
+from lazyfpl.application.ports import FplSource, Repository, Track, untracked
 from lazyfpl.domain.models import CURRENT_SESSION, POSITIONS, SESSIONS, Game
-
-T = TypeVar("T")
-Track = Callable[[Iterable[T], str, int], Iterable[T]]
 
 # vaastav writes goalkeepers as "GK"; anything else (e.g. assistant managers) is
 # not a player.
@@ -97,10 +94,6 @@ class UpcomingGame(pydantic.BaseModel):
     team_h: int
 
 
-def _untracked(items: Iterable[T], desc: str, total: int) -> Iterable[T]:
-    return items
-
-
 def full_name(element: dict) -> str:
     return f"{element['first_name']} {element['second_name']}"
 
@@ -127,7 +120,7 @@ def name_matcher(ids: dict[str, int]) -> Callable[[str], int | None]:
 def populate(
     source: FplSource,
     repo: Repository,
-    track: Track = _untracked,
+    track: Track = untracked,
 ) -> None:
     """Fetches everything first, then swaps the snapshot: a failed download
     leaves the previous data in place."""

@@ -90,18 +90,6 @@ def team_constraint(lineup: Sequence[Player], n: int) -> bool:
     return max(collections.Counter(p.team for p in lineup).values()) <= n
 
 
-def gkp_def_same_team(lineup: Sequence[Player]) -> bool:
-    """
-    Determines if any goalkeepers (GKP) and defenders (DEF) in the
-    lineup are from the same team.
-    Returns True if there is at least one common team between
-    goalkeepers and defenders.
-    """
-    gkps = {p.team for p in lineup if p.position == "GKP"}
-    defs = {p.team for p in lineup if p.position == "DEF"}
-    return bool(gkps.intersection(defs))
-
-
 class Squad:
     def __init__(self, players: Sequence[Player]):
         self.players = players

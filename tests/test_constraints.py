@@ -73,23 +73,3 @@ def test_team_constraint(
     expected: bool,
 ) -> None:
     assert constraints.team_constraint(lineup, n) == expected
-
-
-@pytest.mark.parametrize(
-    "lineup, expected",
-    [
-        (
-            [player1, player2, player3],
-            True,
-        ),
-        (
-            [player1, player3, player4],
-            False,
-        ),
-    ],
-)
-def test_gkp_def_same_team(
-    lineup: list[Player],
-    expected: bool,
-) -> None:
-    assert constraints.gkp_def_same_team(lineup) == expected

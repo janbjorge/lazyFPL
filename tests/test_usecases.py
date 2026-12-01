@@ -46,7 +46,7 @@ class ConstantRegressor:
         return lambda windows: [float(model)] * len(windows)
 
 
-def test_train_saves_models_and_reports_xp() -> None:
+def test_trained_models_give_xp() -> None:
     games = [game(i) for i in range(8)] + [game(8 + i, upcoming=True) for i in range(3)]
     # Player 2 has only played: no upcoming game, so not a candidate at all.
     games += [
@@ -59,22 +59,11 @@ def test_train_saves_models_and_reports_xp() -> None:
     assert [p.id for p in players] == [1]
     assert players[0].price == 100
 
-    (trained,) = usecases.train(
-        players,
-        repo,
-        ConstantRegressor(),
-        featurize,
-        epochs=1,
-        lr=0.1,
-        upsample=1,
-        batch_size=1,
-        lookahead=2,
-        backtrace=3,
-    )
-    assert trained is not None
-    assert 1 in repo.models
-    mean = float(repo.models[1])
-    assert trained.xP == round(2 * mean, 1)
+    usecases.train(players, repo, ConstantRegressor(), featurize, backtrace=3)
+    assert set(repo.models) == {1}
+
+    (player,) = usecases.with_xp(players, repo, ConstantRegressor(), featurize, 2, 3)
+    assert player.xP == round(2 * float(repo.models[1]), 1)
 
 
 def test_players_without_model_get_no_xp() -> None:

@@ -42,49 +42,28 @@ Each player gets a small network trained with [tinygrad](https://github.com/tiny
 `fpl populate` writes a snapshot to `FPL_DATA` (default `~/.cache/lazyfpl`): `games.json` plus one model per player in `models/`. Populating replaces the snapshot and drops all models, so run `fpl train` after it. Data from older versions (`.database.sqlite3`) is not read; run `fpl populate` and `fpl train` once.
 
 ## Command Line Interface (CLI) Usage
-The application features a CLI implemented via `typer`, allowing for a more intuitive and flexible interaction. Below are command examples for key operations:
-
 ```bash
-# Populate the database with team data.
-fpl populate
+# Fetch the latest data, retrain the models and print their accuracy.
+# Run it once per gameweek.
+fpl update
 
-# Train the ML model on the populated data with default training parameters.
-fpl train
+# Players by expected points (xP): top 5 per position, without news.
+fpl players --top 5 --no-news
 
-# Train the ML model with custom parameters.
-fpl train --epochs 10 --lr 0.005 --min-mtm 70 --upsample 20 --batch-size 32
+# Differentials: players few managers own, ranked by xP per owner.
+fpl players --differential --top 3
 
-# Show the player database.
-fpl show --top 5 --no-news
+# The 3 best squads within 100.0m that include Haaland and leave out Arsenal.
+fpl squad --budget 1000 --include Haaland --exclude Arsenal
 
-# Pick transfer options based on specified constraints.
-fpl transfer 2 --add Salah Haaland --exclude Alexander-Arnold --min-mtm 65 --min-xp 7.0
-
-# Optimize the best possible lineup based on given constraints.
-fpl lineup --budget-lower 950 --include Haaland --max-players-per-team 2 --min-xp 6.5
-
-# Show differentials based on specified criteria.
-fpl differential --min-mtm 70 --min-selected 500 --min-xp 6.5 --top 3
-
-# Validate the accuracy of the model's predictions.
-fpl backeval
-
-# Show the current team.
-fpl team
+# Your current team, plus the best transfers of up to 2 players.
+fpl team --transfers 2 --add Salah --exclude Alexander-Arnold
 ```
 
-Obs! Ensure to run the `populate` and `train` commands each gameweek to update the data and train the model on the latest statistics.
+`fpl team` reads your team from the FPL API: set `FPL_TEAMID`, `FPL_PROFILE` and `FPL_SESSIONID`.
 
-## optimizer
-### Summary of `fpl lineup` Command Output
-The `fpl lineup` command allows users to optimize their Fantasy Premier League lineup based on specified criteria. The output provides several optimized team combinations, considering key parameters such as budget, selected players, and expected points.
-
-Key features:
-- **Player Selection**: Specific players like Salah, Haaland, or Alexander-Arnold can be explicitly included or excluded based on the user's preferences.
-- **Team Metrics**: The output contains analytics on each player, including expected points (xP), price, upcoming matches, and additional news like injuries or suspensions.
-- **Optimization Scores**: Metrics like Likely points (LxP), Scheduled points (SxP), Combined points (CxP), and Schedule score indicate the potential performance of the chosen lineup.
-
-This summary captures the key metrics and potential lineups, showcasing the power of the optimizer in assessing player performances and building optimal team configurations.
+### Squad output
+Each squad shows its price and scores. SxP is the xP of the whole squad, LxP the xP of its best starting eleven (marked BIS), and CxP combines both. The schedule score counts players who meet in the same match. The team score counts players who share a team.
 
 ## Acknowledgments
 Special thanks to the maintainers of the [Fantasy-Premier-League](https://github.com/vaastav/Fantasy-Premier-League) library. This invaluable resource has been instrumental in providing comprehensive and up-to-date FPL player statistics, game-week specific data, and historical performance records. Their dedication to maintaining and updating this library plays a crucial role in enhancing the capabilities of our "Fantasy Premier League Team Optimizer" and the FPL community at large. Your efforts are greatly appreciated!
