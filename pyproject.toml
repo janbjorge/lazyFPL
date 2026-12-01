@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-requires-python = ">= 3.11"
+requires-python = ">= 3.13"
 name = "lazyfpl"
 version = "0.5.0"
 description = "Fantasy Premier League Team Optimizer - Win at FPL with lazines"
@@ -31,9 +31,9 @@ classifiers = [
     "Operating System :: MacOS",
     "Operating System :: Microsoft :: Windows",
     "Operating System :: POSIX :: Linux",
-    "Programming Language :: Python :: 3.11",
-    "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
     "Programming Language :: Python",
     "Topic :: Games/Entertainment",
     "Topic :: Scientific/Engineering :: Information Analysis",
