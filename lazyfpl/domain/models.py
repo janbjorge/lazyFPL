@@ -9,6 +9,8 @@ from typing import Iterable, Literal, get_args
 
 import pydantic
 
+from lazyfpl.domain.ids import EntryId, PlayerId, Price
+
 SESSIONS = Literal["2021-22", "2022-23", "2023-24", "2024-25"]
 CURRENT_SESSION: SESSIONS = get_args(SESSIONS)[-1]
 POSITIONS = Literal["GKP", "DEF", "MID", "FWD"]
@@ -51,7 +53,7 @@ class Game(pydantic.BaseModel):
     opponent: str
     opponent_short: str
     opponent_strength: int
-    player_id: int
+    player_id: PlayerId
     player: str
     points: int | None
     position: POSITIONS
@@ -66,7 +68,7 @@ class Game(pydantic.BaseModel):
 
 @dataclasses.dataclass(eq=True, unsafe_hash=True)
 class Player:
-    id: int = dataclasses.field(compare=False)
+    id: PlayerId = dataclasses.field(compare=False)
     fixtures: list[Game] = dataclasses.field(compare=False, repr=False)
     name: str = dataclasses.field(compare=True)
     news: str = dataclasses.field(compare=True)
@@ -107,3 +109,20 @@ class Player:
                 key=lambda f: f.kickoff,
             )
         ]
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class Pick:
+    player: PlayerId
+    selling_price: Price | None  # None: the source does not know it
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class CurrentTeam:
+    """A manager's squad, as far as one source can see it."""
+
+    entry: EntryId
+    picks: tuple[Pick, ...]
+    bank: Price
+    free_transfers: int | None  # None: the source does not know it
+    pending_included: bool  # False: the squad at the last deadline, not later transfers

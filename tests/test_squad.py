@@ -1,11 +1,12 @@
 import pytest
 
 from lazyfpl.domain import squad as helpers
+from lazyfpl.domain.ids import PlayerId
 from lazyfpl.domain.models import Player
 
 # Sample Player instances for testing with necessary attributes
 player1 = Player(
-    id=1,
+    id=PlayerId(1),
     fixtures=[],
     name="Player1",
     news="",
@@ -18,7 +19,7 @@ player1 = Player(
     xP=1.0,
 )
 player2 = Player(
-    id=2,
+    id=PlayerId(2),
     fixtures=[],
     name="Player2",
     news="",
@@ -31,7 +32,7 @@ player2 = Player(
     xP=2.0,
 )
 player3 = Player(
-    id=3,
+    id=PlayerId(3),
     fixtures=[],
     name="Player3",
     news="",
@@ -44,7 +45,7 @@ player3 = Player(
     xP=3.0,
 )
 player4 = Player(
-    id=4,
+    id=PlayerId(4),
     fixtures=[],
     name="Player4",
     news="",

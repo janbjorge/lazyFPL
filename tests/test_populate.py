@@ -113,9 +113,6 @@ class FakeSource:
             row | {"name": "Nobody Known"},
         ]
 
-    def picks(self) -> list[int]:
-        return []
-
 
 class MemoryRepository:
     def __init__(self) -> None:

@@ -7,7 +7,7 @@ from typing import Sequence
 
 from tabulate import tabulate
 
-from lazyfpl.domain.models import Player, position_order
+from lazyfpl.domain.models import CurrentTeam, Player, position_order
 from lazyfpl.domain.prediction import PredictionOutcome
 from lazyfpl.domain.squad import Squad
 from lazyfpl.domain.transfer import Transfer
@@ -70,6 +70,17 @@ class Console:
                 ),
             )
         )
+
+    @staticmethod
+    def current_team(team: CurrentTeam) -> str:
+        free = "unknown" if team.free_transfers is None else team.free_transfers
+        lines = [f"Bank: {team.bank / 10} Free transfers: {free}"]
+        if not team.pending_included:
+            lines.append(
+                "No login: this is your team at the last deadline, at today's prices. "
+                "Run `fpl login` to see transfers made since."
+            )
+        return "\n".join(lines)
 
     @staticmethod
     def transfer(trans: Transfer) -> str:

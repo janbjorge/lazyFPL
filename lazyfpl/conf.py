@@ -8,7 +8,13 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class _Env(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
+    # extra="ignore": older .env files still set FPL_PROFILE and FPL_SESSIONID.
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        env_ignore_empty=True,
+        extra="ignore",
+    )
     backtrace: int = Field(
         alias="FPL_BACKTRACE",
         default=3,
@@ -27,21 +33,13 @@ class _Env(BaseSettings):
         default=3,
         gt=0,
     )
-    profile: str = Field(
-        alias="FPL_PROFILE",
-        default="",
-    )
-    sessionid: str = Field(
-        alias="FPL_SESSIONID",
-        default="",
-    )
     tabulate_format: str = Field(
         alias="FPL_TABULATE_FORMAT",
         default="tsv",
     )
-    teamid: str = Field(
+    teamid: int | None = Field(
         alias="FPL_TEAMID",
-        default="",
+        default=None,
     )
 
 
@@ -49,7 +47,5 @@ backtrace: typing.Final = _Env().backtrace
 data: typing.Final = _Env().data
 debug: typing.Final = _Env().debug
 lookahead: typing.Final = _Env().lookahead
-profile: typing.Final = _Env().profile
-sessionid: typing.Final = _Env().sessionid
 tabulate_format: typing.Final = _Env().tabulate_format
 teamid: typing.Final = _Env().teamid
