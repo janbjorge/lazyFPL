@@ -269,7 +269,7 @@ def best_transfers(
             pool=list(set(pool)),
             add=[p for p in pool if p.webname in add],
             max_transfers=max_transfers,
-            max_budget=team.price() + bank,
+            bank=bank,
         ),
         key=lambda x: x.bought.xP - x.sold.xP,
     )[-100:]

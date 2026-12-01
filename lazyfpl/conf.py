@@ -43,9 +43,10 @@ class _Env(BaseSettings):
     )
 
 
-backtrace: typing.Final = _Env().backtrace
-data: typing.Final = _Env().data
-debug: typing.Final = _Env().debug
-lookahead: typing.Final = _Env().lookahead
-tabulate_format: typing.Final = _Env().tabulate_format
-teamid: typing.Final = _Env().teamid
+_env = _Env()
+backtrace: typing.Final = _env.backtrace
+data: typing.Final = _env.data
+debug: typing.Final = _env.debug
+lookahead: typing.Final = _env.lookahead
+tabulate_format: typing.Final = _env.tabulate_format
+teamid: typing.Final = _env.teamid

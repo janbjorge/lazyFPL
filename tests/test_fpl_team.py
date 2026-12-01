@@ -69,7 +69,6 @@ def test_private_team_reuses_a_fresh_token(
     monkeypatch.setattr(fpl_team.requests, "post", post)
 
     assert fpl_team.FplPrivateTeam(path).current_team(EntryId(5)) == CurrentTeam(
-        entry=EntryId(5),
         picks=(Pick(PlayerId(7), Price(101)), Pick(PlayerId(9), Price(45))),
         bank=Price(12),
         free_transfers=1,
@@ -142,7 +141,6 @@ def test_public_team_is_the_squad_at_the_last_deadline(
     monkeypatch.setattr(fpl_team.requests, "get", get)
 
     assert fpl_team.FplPublicTeam().current_team(EntryId(5)) == CurrentTeam(
-        entry=EntryId(5),
         picks=(Pick(PlayerId(7), None),),
         bank=Price(3),
         free_transfers=None,

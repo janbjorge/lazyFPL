@@ -19,6 +19,7 @@ from lazyfpl.adapters.fpl_team import FplPrivateTeam, FplPublicTeam, save_login
 from lazyfpl.adapters.tinygrad_regressor import TinygradRegressor
 from lazyfpl.application import usecases
 from lazyfpl.application.populate import populate
+from lazyfpl.application.ports import TeamSource
 from lazyfpl.domain import optimizer
 from lazyfpl.domain.ids import EntryId
 from lazyfpl.domain.models import Player
@@ -126,7 +127,7 @@ def team(
     Best transfer last. Without `fpl login`: your team at the last deadline."""
     if team_id is None:
         raise typer.BadParameter("Give --team-id or set FPL_TEAMID.")
-    source = FplPrivateTeam(LOGIN) if LOGIN.exists() else FplPublicTeam()
+    source: TeamSource = FplPrivateTeam(LOGIN) if LOGIN.exists() else FplPublicTeam()
     current = source.current_team(EntryId(team_id))
     everyone = _players()
     squad = usecases.my_team(current, everyone)

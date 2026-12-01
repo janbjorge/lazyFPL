@@ -9,7 +9,7 @@ from typing import Iterable, Literal, get_args
 
 import pydantic
 
-from lazyfpl.domain.ids import EntryId, PlayerCode, PlayerId, Price
+from lazyfpl.domain.ids import PlayerCode, PlayerId, Price
 
 SESSIONS = Literal["2021-22", "2022-23", "2023-24", "2024-25"]
 CURRENT_SESSION: SESSIONS = get_args(SESSIONS)[-1]
@@ -124,7 +124,6 @@ class Pick:
 class CurrentTeam:
     """A manager's squad, as far as one source can see it."""
 
-    entry: EntryId
     picks: tuple[Pick, ...]
     bank: Price
     free_transfers: int | None  # None: the source does not know it

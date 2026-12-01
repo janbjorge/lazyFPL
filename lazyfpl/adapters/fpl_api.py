@@ -12,22 +12,27 @@ HISTORY = "https://raw.githubusercontent.com/vaastav/Fantasy-Premier-League/mast
 TIMEOUT = 30
 
 
-def _get(url: str) -> requests.Response:
-    response = requests.get(url, timeout=TIMEOUT)
+def get(url: str, headers: dict[str, str] | None = None) -> requests.Response:
+    # A followed redirect would carry the headers (a login token) to wherever it points.
+    response = requests.get(
+        url, headers=headers, timeout=TIMEOUT, allow_redirects=headers is None
+    )
     response.raise_for_status()
+    if response.is_redirect:
+        raise RuntimeError(f"Not following the redirect from {url}.")
     return response
 
 
 def _csv(url: str) -> list[dict]:
-    return list(csv.DictReader(io.StringIO(_get(url).text)))
+    return list(csv.DictReader(io.StringIO(get(url).text)))
 
 
 class FplApi:
     def bootstrap(self) -> dict:
-        return _get(f"{API}/bootstrap-static/").json()
+        return get(f"{API}/bootstrap-static/").json()
 
     def element_fixtures(self, element_id: int) -> list[dict]:
-        return _get(f"{API}/element-summary/{element_id}/").json()["fixtures"]
+        return get(f"{API}/element-summary/{element_id}/").json()["fixtures"]
 
     def historic_teams(self, session: str) -> list[dict]:
         return _csv(f"{HISTORY}/{session}/teams.csv")

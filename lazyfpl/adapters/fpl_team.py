@@ -14,7 +14,7 @@ import time
 import pydantic
 import requests
 
-from lazyfpl.adapters.fpl_api import API, TIMEOUT, _get
+from lazyfpl.adapters.fpl_api import API, TIMEOUT, get
 from lazyfpl.domain.ids import EntryId, PlayerId, Price
 from lazyfpl.domain.models import CurrentTeam, Pick
 
@@ -122,20 +122,10 @@ class FplPrivateTeam:
         return token.access_token
 
     def current_team(self, entry: EntryId) -> CurrentTeam:
-        response = requests.get(
-            f"{API}/my-team/{entry}/",
-            headers={"X-API-Authorization": f"Bearer {self._access_token()}"},
-            timeout=TIMEOUT,
-            # A followed redirect would carry the token header to wherever it points.
-            allow_redirects=False,
-        )
-        response.raise_for_status()
-        if response.is_redirect:
-            raise RuntimeError(f"FPL redirected /my-team/{entry}/; not following.")
-        team = _MyTeam.model_validate_json(response.text)
+        headers = {"X-API-Authorization": f"Bearer {self._access_token()}"}
+        team = _MyTeam.model_validate_json(get(f"{API}/my-team/{entry}/", headers).text)
         limit, made = team.transfers.limit, team.transfers.made
         return CurrentTeam(
-            entry=entry,
             picks=tuple(
                 Pick(PlayerId(p.element), Price(p.selling_price)) for p in team.picks
             ),
@@ -147,15 +137,14 @@ class FplPrivateTeam:
 
 class FplPublicTeam:
     def current_team(self, entry: EntryId) -> CurrentTeam:
-        entry_page = _Entry.model_validate_json(_get(f"{API}/entry/{entry}/").text)
+        entry_page = _Entry.model_validate_json(get(f"{API}/entry/{entry}/").text)
         gw = entry_page.current_event
         if gw is None:
             raise RuntimeError(f"Team {entry} has no picks yet this season.")
         picks = _PublicPicks.model_validate_json(
-            _get(f"{API}/entry/{entry}/event/{gw}/picks/").text
+            get(f"{API}/entry/{entry}/event/{gw}/picks/").text
         )
         return CurrentTeam(
-            entry=entry,
             picks=tuple(Pick(PlayerId(p.element), None) for p in picks.picks),
             bank=Price(picks.entry_history.bank),
             free_transfers=None,

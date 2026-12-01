@@ -4,7 +4,7 @@ import dataclasses
 from typing import Sequence
 
 from lazyfpl.application import usecases
-from lazyfpl.domain.ids import EntryId, PlayerId, Price
+from lazyfpl.domain.ids import PlayerId, Price
 from lazyfpl.domain.models import CurrentTeam, Game, Pick
 from lazyfpl.domain.prediction import Predict, Window
 from lazyfpl.domain.squad import Squad
@@ -84,7 +84,6 @@ def test_my_team_prices_players_at_their_selling_price() -> None:
     )
     benched = dataclasses.replace(saka, id=PlayerId(3), name="Other", webname="Other")
     team = CurrentTeam(
-        entry=EntryId(5),
         picks=(Pick(PlayerId(1), Price(95)), Pick(PlayerId(2), None)),
         bank=Price(0),
         free_transfers=1,
