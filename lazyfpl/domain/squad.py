@@ -1,37 +1,36 @@
+"""Squad scoring and selection constraints."""
+
 from __future__ import annotations
 
 import collections
-import functools
-from typing import Sequence, get_args
+from typing import Generator, Sequence
 
-from tabulate import tabulate
-
-from lazyfpl import conf, structures
+from lazyfpl.domain.models import Player
 
 
-def squad_price(lineup: Sequence[structures.Player]) -> int:
+def squad_price(lineup: Sequence[Player]) -> int:
     """Calculates and returns the total price of a football squad."""
     return sum(p.price for p in lineup)
 
 
-def squad_xP(lineup: Sequence[structures.Player]) -> float:
+def squad_xP(lineup: Sequence[Player]) -> float:
     """Calculates and returns the total expected points (xP) of a football squad."""
     return sum(p.xP or 0 for p in lineup)
 
 
-def overall_xP(lineup: Sequence[structures.Player]) -> float:
+def overall_xP(lineup: Sequence[Player]) -> float:
     """Calculates and returns the overall expected points (xP) for a lineup."""
     return (squad_xP(lineup) ** 2 + best_lineup_xP(lineup) ** 2) ** 0.5
 
 
 def best_lineup(
-    team: Sequence[structures.Player],
+    team: Sequence[Player],
     min_gkp: int = 1,
     min_def: int = 3,
     min_mid: int = 2,
     min_fwd: int = 1,
     size: int = 11,
-) -> list[structures.Player]:
+) -> list[Player]:
     """Determines the best lineup based on expected points,
     respecting position constraints.
     """
@@ -49,29 +48,12 @@ def best_lineup(
     return best + remainder[: (size - len(best))]
 
 
-def best_lineup_xP(lineup: Sequence[structures.Player]) -> float:
+def best_lineup_xP(lineup: Sequence[Player]) -> float:
     """Calculates and returns the expected points of the best possible lineup."""
     return squad_xP(best_lineup(lineup))
 
 
-def valid_squad(
-    squad: Sequence[structures.Player],
-    gkps: int = 2,
-    defs: int = 5,
-    mids: int = 5,
-    fwds: int = 3,
-) -> bool:
-    """Checks if a squad meets the specified position requirements."""
-    tally = collections.Counter(p.position for p in squad)
-    return (
-        tally["GKP"] == gkps
-        and tally["DEF"] == defs
-        and tally["MID"] == mids
-        and tally["FWD"] == fwds
-    )
-
-
-def sscore(lineup: Sequence[structures.Player], n: int = conf.lookahead) -> int:
+def sscore(lineup: Sequence[Player], n: int) -> int:
     """Calculates and returns the 'schedule score' based on players
     playing in the same match."""
     # "sscore -> "schedule score"
@@ -88,27 +70,72 @@ def sscore(lineup: Sequence[structures.Player], n: int = conf.lookahead) -> int:
     return sum(sum(vs.count(x[::-1]) for x in set(vs)) for vs in per_gw.values())
 
 
-def tcnt(lineup: Sequence[structures.Player]) -> int:
+def tcnt(lineup: Sequence[Player]) -> int:
     """Counts and returns the total number of team constraints in a lineup."""
     return sum(v - 1 for v in collections.Counter(p.team for p in lineup).values()) * 2
 
 
-def tsscore(lineup: Sequence[structures.Player], n: int = conf.lookahead) -> float:
+def tsscore(lineup: Sequence[Player], n: int) -> float:
     """Calculates and returns the total 'team schedule score' for a lineup."""
     return (tcnt(lineup) ** 2 + sscore(lineup, n=n) ** 2) ** 0.5
 
 
-@functools.cache
-def position_order(position: structures.POSITIONS) -> int:
-    return {p: n for n, p in enumerate(get_args(structures.POSITIONS))}[position]
+def team_constraint(lineup: Sequence[Player], n: int) -> bool:
+    """
+    Checks if any team is over-represented in the lineup.
+
+    Returns True if the maximum number of players from any
+    single team in the lineup does not exceed 'n'.
+    """
+    return max(collections.Counter(p.team for p in lineup).values()) <= n
 
 
-def tabulater(tabular_data: list[dict[str, str | float | None]]) -> str:
-    return tabulate(
-        tabular_data,
-        tablefmt=conf.tabulate_format,
-        headers={},
-        numalign="left",
-        rowalign="left",
-        stralign="left",
-    )
+def gkp_def_same_team(lineup: Sequence[Player]) -> bool:
+    """
+    Determines if any goalkeepers (GKP) and defenders (DEF) in the
+    lineup are from the same team.
+    Returns True if there is at least one common team between
+    goalkeepers and defenders.
+    """
+    gkps = {p.team for p in lineup if p.position == "GKP"}
+    defs = {p.team for p in lineup if p.position == "DEF"}
+    return bool(gkps.intersection(defs))
+
+
+class Squad:
+    def __init__(self, players: Sequence[Player]):
+        self.players = players
+
+    def price(self) -> int:
+        return squad_price(self.players)
+
+    def best_lineup(self) -> list[Player]:
+        return best_lineup(self.players)
+
+    def SxP(self) -> float:
+        # Squad xP
+        return squad_xP(self.players)
+
+    def LxP(self) -> float:
+        # Lineup xP
+        return squad_xP(self.best_lineup())
+
+    def CxP(self) -> float:
+        # Combined xP
+        return (self.SxP() ** 2 + self.LxP() ** 2) ** 0.5
+
+    def tscore(self) -> int:
+        return tcnt(self.players)
+
+    def sscore(self, n: int) -> int:
+        # "sscore -> "schedule score"
+        return sscore(self.players, n=n)
+
+    def tsscore(self, n: int) -> float:
+        return tsscore(self.players, n=n)
+
+    def __iter__(self) -> Generator[Player, None, None]:
+        yield from self.players
+
+    def __len__(self) -> int:
+        return len(self.players)

@@ -27,29 +27,19 @@ The _Fantasy Premier League Team Optimizer_ employs data-driven methods for anal
 ## Why Model Training is Essential
 In this application, training a machine learning model is critical as it allows for nuanced understanding and prediction of FPL player performances. By analyzing historical data, the model identifies patterns and trends, offering forecasts about future player performances. These predictions are invaluable for strategic team selection and transfer decisions, providing users with a significant edge in the game.
 
-# Modules Overview
-Each module in this application contributes a specific functionality to the overall performance of the Fantasy Premier League Team Optimizer, ensuring a comprehensive and efficient experience for users.
+# Architecture
+The code follows clean architecture: dependencies point inward only, and `tests/test_architecture.py` enforces it.
 
-## `backevel`
-The `backevel` module is designed to validate the accuracy of the model's predictions against real-world player performances. It serves as a critical tool for assessing the model's effectiveness, enabling users to understand and improve the predictive capability of the system. This module is especially useful for refining the model's algorithms to enhance its future forecasting accuracy.
+- `lazyfpl/domain`: entities (`Game`, `Player`, `Squad`) and pure logic: scoring, features and the xP rollout (`prediction`), squad search (`optimizer`) and transfer search (`transfer`). No I/O.
+- `lazyfpl/application`: the use cases (`usecases`, `populate`) and the ports they need (`ports`): `Repository`, `FplSource` and `Regressor`.
+- `lazyfpl/adapters`: the port implementations. `files` stores data, `fpl_api` talks to the FPL API and vaastav's history, `tinygrad_regressor` is the ML backend, `console` renders text.
+- `lazyfpl/cli.py`: the composition root. It wires adapters into use cases.
 
-## `conf`
-The `conf` module is where users can customize the application's settings and parameters. This flexibility allows for personalization according to individual strategies and preferences. It's crucial for users who want to adapt the application's functionality to their unique play style or specific requirements in the FPL.
+## ML backend
+Each player gets a small network trained with [tinygrad](https://github.com/tinygrad/tinygrad). Weights are stored as `.npz`, and predictions run in numpy, so read-only commands never start tinygrad.
 
-## `ml_model`
-The `ml_model` module is at the core of the application. It uses machine learning algorithms to analyze historical data and predict future player performances. This predictive capability is what makes the application so powerful for FPL players, offering insights that can inform strategic decisions for team selections and transfers.
-
-## `optimizer`
-The `optimizer` module combines the insights from the `ml_model` with the constraints defined by the user to suggest the best possible team setups. It is a sophisticated tool that leverages both data-driven predictions and user-defined strategies to maximize the performance of an FPL team.
-
-## `populator`
-The `populator` module is responsible for filling the database with data from external sources. This module ensures that the database has comprehensive and up-to-date information, which is crucial for the accuracy of the model's predictions and the effectiveness of the optimizer.
-
-## `transfer`
-In the `transfer` module, users receive guidance on managing player transfers, influenced by the model's predictions and optimization algorithms. This module helps users make informed decisions about player transfers, combining data-driven insights with strategic planning for improved team performance.
-
-## `differentials`
-The `differentials` module is a specialized tool designed for the Fantasy Premier League Team Optimizer. It offers analytics to identify potential differential picks in your fantasy football team. Differential picks are players who are not widely selected by other managers but have the potential to score high points, thereby giving you an edge in the competition.
+## Storage
+`fpl populate` writes a snapshot to `FPL_DATA` (default `~/.cache/lazyfpl`): `games.json` plus one model per player in `models/`. Populating replaces the snapshot and drops all models, so run `fpl train` after it. Data from older versions (`.database.sqlite3`) is not read; run `fpl populate` and `fpl train` once.
 
 ## Command Line Interface (CLI) Usage
 The application features a CLI implemented via `typer`, allowing for a more intuitive and flexible interaction. Below are command examples for key operations:
