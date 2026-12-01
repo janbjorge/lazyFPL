@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import datetime
 
+from lazyfpl.domain.ids import PlayerCode, PlayerId
 from lazyfpl.domain.models import Game, Player
 
 KICKOFF = datetime.datetime(2024, 8, 17, 15, tzinfo=datetime.timezone.utc)
@@ -19,6 +20,7 @@ def game(n: int, **overrides: object) -> Game:
         "opponent_short": "CHE",
         "opponent_strength": 4,
         "player_id": 1,
+        "player_code": 223340,
         "player": "Bukayo Saka",
         "points": n % 5,
         "position": "MID",
@@ -40,7 +42,8 @@ def player(played: int, upcoming: int) -> Player:
         game(played + i, upcoming=True) for i in range(upcoming)
     ]
     return Player(
-        id=1,
+        id=PlayerId(1),
+        code=PlayerCode(223340),
         fixtures=fixtures,
         name="Bukayo Saka",
         news="",

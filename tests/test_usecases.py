@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+import dataclasses
 from typing import Sequence
 
 from lazyfpl.application import usecases
-from lazyfpl.domain.models import Game
+from lazyfpl.domain.ids import EntryId, PlayerId, Price
+from lazyfpl.domain.models import CurrentTeam, Game, Pick
 from lazyfpl.domain.prediction import Predict, Window
-from tests.factories import game
+from lazyfpl.domain.squad import Squad
+from tests.factories import game, player
 
 
 class MemoryRepository:
@@ -56,7 +59,7 @@ def test_trained_models_give_xp() -> None:
     repo = MemoryRepository(games)
 
     players, featurize = usecases.load_players(repo)
-    assert [p.id for p in players] == [1]
+    assert [(p.id, p.code) for p in players] == [(1, 223340)]
     assert players[0].price == 100
 
     usecases.train(players, repo, ConstantRegressor(), featurize, backtrace=3)
@@ -72,3 +75,42 @@ def test_players_without_model_get_no_xp() -> None:
     players, featurize = usecases.load_players(repo)
     (player,) = usecases.with_xp(players, repo, ConstantRegressor(), featurize, 3, 3)
     assert player.xP is None
+
+
+def test_my_team_prices_players_at_their_selling_price() -> None:
+    saka = player(3, 1)
+    palmer = dataclasses.replace(
+        saka, id=PlayerId(2), name="Cole Palmer", webname="Palmer"
+    )
+    benched = dataclasses.replace(saka, id=PlayerId(3), name="Other", webname="Other")
+    team = CurrentTeam(
+        entry=EntryId(5),
+        picks=(Pick(PlayerId(1), Price(95)), Pick(PlayerId(2), None)),
+        bank=Price(0),
+        free_transfers=1,
+        pending_included=True,
+    )
+    squad = usecases.my_team(team, [saka, palmer, benched])
+    assert [(p.id, p.price) for p in squad] == [(1, 95), (2, 100)]
+
+
+def test_transfers_cost_at_most_the_bank_plus_what_selling_raises() -> None:
+    out = dataclasses.replace(player(3, 1), price=50, xP=1.0)
+    into = dataclasses.replace(
+        out, id=PlayerId(2), name="Cole Palmer", webname="Palmer", price=60, xP=5.0
+    )
+    squad = Squad([out])
+    assert usecases.best_transfers(squad, [into], [], 1, Price(9)) == []
+    (best,) = usecases.best_transfers(squad, [into], [], 1, Price(10))
+    assert best.bought.players == (into,)
+
+
+def test_transfers_never_buy_a_player_already_owned() -> None:
+    # The squad holds the selling price; the pool holds the market price and a new xP.
+    owned = dataclasses.replace(player(3, 1), price=50, xP=1.0)
+    market = dataclasses.replace(owned, price=55, xP=2.0)
+    other = dataclasses.replace(owned, id=PlayerId(2), xP=1.5)
+    transfers = usecases.best_transfers(
+        Squad([owned]), [market, other], [], 1, Price(100)
+    )
+    assert [p.id for t in transfers for p in t.bought.players] == [2]

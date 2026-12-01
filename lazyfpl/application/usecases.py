@@ -7,9 +7,10 @@ import itertools
 import logging
 from typing import Sequence
 
-from lazyfpl.application.ports import FplSource, Regressor, Repository, Track, untracked
+from lazyfpl.application.ports import Regressor, Repository, Track, untracked
 from lazyfpl.domain import prediction
-from lazyfpl.domain.models import Player, position_order
+from lazyfpl.domain.ids import Price
+from lazyfpl.domain.models import CurrentTeam, Player, position_order
 from lazyfpl.domain.squad import Squad
 from lazyfpl.domain.transfer import Transfer, transfer
 
@@ -40,6 +41,7 @@ def load_players(repo: Repository) -> tuple[list[Player], prediction.Featurizer]
         pool.append(
             Player(
                 id=pid,
+                code=fixtures[-1].player_code,
                 fixtures=fixtures,
                 name=fixtures[-1].player,
                 news=fixtures[-1].news,
@@ -146,9 +148,16 @@ def backeval(
     return results
 
 
-def my_team(source: FplSource, players: Sequence[Player]) -> Squad:
-    picks = set(source.picks())
-    return Squad([p for p in players if p.id in picks])
+def my_team(team: CurrentTeam, players: Sequence[Player]) -> Squad:
+    """The team's players, priced at what selling each raises when that is known."""
+    selling = {pick.player: pick.selling_price for pick in team.picks}
+    return Squad(
+        [
+            p if (sell := selling[p.id]) is None else dataclasses.replace(p, price=sell)
+            for p in players
+            if p.id in selling
+        ]
+    )
 
 
 def _top_per_position(players: Sequence[Player], top: int | None) -> list[Player]:
@@ -250,14 +259,17 @@ def best_transfers(
     pool: Sequence[Player],
     add: list[str],
     max_transfers: int,
+    bank: Price,
 ) -> list[Transfer]:
-    """The 100 transfers with the highest xP gain, best last."""
+    """The 100 transfers with the highest xP gain, best last. Each costs at most
+    the bank plus what the sold players raise."""
     return sorted(
         transfer(
             current=team.players,
             pool=list(set(pool)),
             add=[p for p in pool if p.webname in add],
             max_transfers=max_transfers,
+            max_budget=team.price() + bank,
         ),
         key=lambda x: x.bought.xP - x.sold.xP,
     )[-100:]

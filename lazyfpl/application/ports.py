@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from typing import Callable, Iterable, Protocol, Sequence, TypeVar
 
-from lazyfpl.domain.models import Game
+from lazyfpl.domain.ids import EntryId
+from lazyfpl.domain.models import CurrentTeam, Game
 from lazyfpl.domain.prediction import Predict, Window
 
 T = TypeVar("T")
@@ -36,7 +37,13 @@ class FplSource(Protocol):
     def element_fixtures(self, element_id: int) -> list[dict]: ...
     def historic_teams(self, session: str) -> list[dict]: ...
     def historic_games(self, session: str) -> list[dict]: ...
-    def picks(self) -> list[int]: ...
+    def historic_players(self, session: str) -> list[dict]: ...
+
+
+class TeamSource(Protocol):
+    """A manager's FPL squad."""
+
+    def current_team(self, entry: EntryId) -> CurrentTeam: ...
 
 
 class Regressor(Protocol):

@@ -1,11 +1,15 @@
+import dataclasses
+
 import pytest
 
 from lazyfpl.domain import squad as helpers
+from lazyfpl.domain.ids import PlayerCode, PlayerId
 from lazyfpl.domain.models import Player
 
 # Sample Player instances for testing with necessary attributes
 player1 = Player(
-    id=1,
+    id=PlayerId(1),
+    code=PlayerCode(1),
     fixtures=[],
     name="Player1",
     news="",
@@ -18,7 +22,8 @@ player1 = Player(
     xP=1.0,
 )
 player2 = Player(
-    id=2,
+    id=PlayerId(2),
+    code=PlayerCode(2),
     fixtures=[],
     name="Player2",
     news="",
@@ -31,7 +36,8 @@ player2 = Player(
     xP=2.0,
 )
 player3 = Player(
-    id=3,
+    id=PlayerId(3),
+    code=PlayerCode(3),
     fixtures=[],
     name="Player3",
     news="",
@@ -44,7 +50,8 @@ player3 = Player(
     xP=3.0,
 )
 player4 = Player(
-    id=4,
+    id=PlayerId(4),
+    code=PlayerCode(4),
     fixtures=[],
     name="Player4",
     news="",
@@ -99,3 +106,9 @@ def test_overall_xP(
     expected_overall_xp: float,
 ) -> None:
     assert pytest.approx(helpers.overall_xP(lineup)) == expected_overall_xp
+
+
+def test_namesakes_are_different_players() -> None:
+    namesake = dataclasses.replace(player1, id=PlayerId(99))
+    assert namesake != player1
+    assert len({player1, namesake}) == 2

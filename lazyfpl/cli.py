@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import logging
 import math
+import sys
 from typing import Iterable, TypeVar
 
 import typer
@@ -14,10 +15,12 @@ from lazyfpl import conf
 from lazyfpl.adapters.console import Console
 from lazyfpl.adapters.files import FileRepository
 from lazyfpl.adapters.fpl_api import FplApi
+from lazyfpl.adapters.fpl_team import FplPrivateTeam, FplPublicTeam, save_login
 from lazyfpl.adapters.tinygrad_regressor import TinygradRegressor
 from lazyfpl.application import usecases
 from lazyfpl.application.populate import populate
 from lazyfpl.domain import optimizer
+from lazyfpl.domain.ids import EntryId
 from lazyfpl.domain.models import Player
 from lazyfpl.domain.squad import Squad
 
@@ -25,6 +28,7 @@ T = TypeVar("T")
 
 app = typer.Typer(help="Fantasy Premier League team optimizer.", no_args_is_help=True)
 out = Console(conf.tabulate_format, conf.lookahead)
+LOGIN = conf.data / "fpl-login.json"  # FPL tokens, written by `fpl login`
 
 
 @app.callback()
@@ -41,10 +45,6 @@ def _bar(
     return tqdm(items, desc=desc, total=total, ascii=True, ncols=80, unit_scale=True)
 
 
-def _fpl() -> FplApi:
-    return FplApi(conf.teamid, conf.profile, conf.sessionid)
-
-
 def _players() -> list[Player]:
     """Every player, with xP from their trained model."""
     repo = FileRepository(conf.data)
@@ -59,7 +59,7 @@ def update() -> None:
     """Fetch the latest FPL data, retrain the models and report their accuracy.
     Run it once per gameweek."""
     repo, regressor = FileRepository(conf.data), TinygradRegressor()
-    populate(_fpl(), repo, track=_bar)
+    populate(FplApi(), repo, track=_bar)
     players, featurize = usecases.load_players(repo)
     usecases.train(
         players, repo, regressor, featurize, backtrace=conf.backtrace, track=_bar
@@ -115,19 +115,36 @@ def squad(
 
 @app.command()
 def team(
+    team_id: int | None = typer.Option(
+        conf.teamid, help="Your FPL team id, from its URL. Defaults to FPL_TEAMID."
+    ),
     transfers: int = typer.Option(0, help="Suggest swaps of up to N players."),
     add: list[str] = typer.Option([], help="Players every transfer must bring in."),
     exclude: list[str] = typer.Option([], help="Players or teams not to bring in."),
 ) -> None:
     """Show your current team and, with --transfers, the best transfers.
-    Best transfer last."""
+    Best transfer last. Without `fpl login`: your team at the last deadline."""
+    if team_id is None:
+        raise typer.BadParameter("Give --team-id or set FPL_TEAMID.")
+    source = FplPrivateTeam(LOGIN) if LOGIN.exists() else FplPublicTeam()
+    current = source.current_team(EntryId(team_id))
     everyone = _players()
-    current = usecases.my_team(_fpl(), everyone)
-    print(out.squad(current))
+    squad = usecases.my_team(current, everyone)
+    print(out.current_team(current))
+    print(out.squad(squad))
     if transfers:
         pool = usecases.transfer_pool(everyone, add, exclude, conf.backtrace)
-        for trans in usecases.best_transfers(current, pool, add, transfers):
+        for trans in usecases.best_transfers(squad, pool, add, transfers, current.bank):
             print(out.transfer(trans))
+
+
+@app.command()
+def login() -> None:
+    """Save your FPL login from stdin, so `fpl team` sees transfers made since
+    the deadline. The README says how to copy it from the browser. The saved token
+    can act on your FPL account: it is kept in FPL_DATA, readable only by you."""
+    save_login(LOGIN, sys.stdin.read())
+    print(f"Saved to {LOGIN}.")
 
 
 if __name__ == "__main__":
