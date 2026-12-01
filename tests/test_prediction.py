@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import itertools
+import statistics
 from typing import Sequence
 
 import pytest
 
 from lazyfpl.domain import prediction
+from lazyfpl.domain.models import Summary
 from lazyfpl.domain.prediction import Window
 from tests.factories import game, player
 
@@ -64,3 +66,10 @@ def test_backtest_windows_the_last_played_games() -> None:
 
     outcomes = prediction.backtest(player(12, 1), predict, featurizer(), 3)
     assert [o.target for o in outcomes] == [float(n % 5) for n in range(5, 12)]
+
+
+def test_unit_variance_normalization_scales_by_std() -> None:
+    values = [0, 90, 90, 45, 0]
+    s = Summary.fromiter(values)
+    normalized = [s.unit_variance_normalization(v) for v in values]
+    assert statistics.stdev(normalized) == pytest.approx(1.0)
