@@ -151,6 +151,11 @@ def backeval(
 def my_team(team: CurrentTeam, players: Sequence[Player]) -> Squad:
     """The team's players, priced at what selling each raises when that is known."""
     selling = {pick.player: pick.selling_price for pick in team.picks}
+    missing = selling.keys() - {p.id for p in players}
+    if missing:
+        log.warning(
+            "Picks not in the data, left out of your squad: %s.", sorted(missing)
+        )
     return Squad(
         [
             p if (sell := selling[p.id]) is None else dataclasses.replace(p, price=sell)

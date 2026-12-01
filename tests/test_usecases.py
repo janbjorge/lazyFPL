@@ -3,6 +3,8 @@ from __future__ import annotations
 import dataclasses
 from typing import Sequence
 
+import pytest
+
 from lazyfpl.application import usecases
 from lazyfpl.domain.ids import PlayerId, Price
 from lazyfpl.domain.models import CurrentTeam, Game, Pick
@@ -91,6 +93,20 @@ def test_my_team_prices_players_at_their_selling_price() -> None:
     )
     squad = usecases.my_team(team, [saka, palmer, benched])
     assert [(p.id, p.price) for p in squad] == [(1, 95), (2, 100)]
+
+
+def test_my_team_warns_about_picks_missing_from_the_data(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    team = CurrentTeam(
+        picks=(Pick(PlayerId(1), None), Pick(PlayerId(7), None)),
+        bank=Price(0),
+        free_transfers=1,
+        pending_included=True,
+    )
+    usecases.my_team(team, [player(3, 1)])
+    (record,) = [r for r in caplog.records if r.levelname == "WARNING"]
+    assert "7" in record.getMessage()
 
 
 def test_transfers_cost_at_most_the_bank_plus_what_selling_raises() -> None:
