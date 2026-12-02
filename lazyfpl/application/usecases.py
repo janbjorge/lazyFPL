@@ -37,10 +37,11 @@ def load_players(
     prices = repo.prices()
     pool = list[Player]()
     # By code: a departed player's games keep an old id that a live player may have.
-    for _, group in itertools.groupby(
+    for _, rows in itertools.groupby(
         sorted(games, key=lambda g: (g.player_code, g.kickoff)),
         key=lambda g: g.player_code,
     ):
+        group = list(rows)
         fixtures = [
             g
             for g in group
@@ -50,7 +51,7 @@ def load_players(
         played = [g for g in fixtures if not g.upcoming]
         if not upcoming or not played:
             log.debug(
-                "Skipping %s: no played or no open upcoming game.", fixtures[0].player
+                "Skipping %s: no played or no open upcoming game.", group[0].player
             )
             continue
         live = upcoming[0]

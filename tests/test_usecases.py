@@ -10,7 +10,7 @@ from lazyfpl.domain.ids import PlayerId, Price
 from lazyfpl.domain.models import CurrentTeam, Game, Pick
 from lazyfpl.domain.prediction import BackEval, Predict
 from lazyfpl.domain.squad import Squad
-from tests.factories import KICKOFF, league, player
+from tests.factories import KICKOFF, game, league, player
 
 NOW = KICKOFF  # factory upcoming games have no deadline: always open
 
@@ -111,6 +111,18 @@ def test_a_locked_gameweek_is_no_longer_upcoming() -> None:
     ]
     players, _ = usecases.load_players(MemoryRepository(games), deadline)
     assert {g.gw for p in players for g in p.fixtures if g.upcoming} == {5}
+
+
+def test_a_never_played_player_with_only_locked_games_is_skipped() -> None:
+    games = league(3, upcoming=(1, 1))
+    deadline = min(g.kickoff for g in games if g.gw == 4)
+    games = [
+        g.model_copy(update={"deadline": deadline}) if g.gw == 4 else g for g in games
+    ]
+    rookie = game(3, upcoming=True, deadline=deadline, player_id=99, player_code=999)
+    players, _ = usecases.load_players(MemoryRepository([*games, rookie]), deadline)
+    assert players
+    assert 99 not in {p.id for p in players}
 
 
 def test_train_checks_the_last_finished_gameweeks() -> None:
