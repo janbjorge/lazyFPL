@@ -222,14 +222,14 @@ def test_name_filters_ignore_case() -> None:
 
 
 def test_the_xp_floor_scales_with_the_lookahead() -> None:
-    saka = dataclasses.replace(player(5, 1), xP=5.0)  # 2.0 per gameweek
+    saka = dataclasses.replace(player(5, 3), xP=5.0)  # 2.0 per gameweek
     assert usecases.transfer_pool([saka], [], [], 3, 2) == [saka]
     assert usecases.transfer_pool([saka], [], [], 3, 3) == []
 
 
 def test_a_player_on_the_floors_is_a_candidate_everywhere() -> None:
     lookahead = 3
-    saka = player(3, 1)
+    saka = player(3, 3)
     saka = dataclasses.replace(
         saka,
         fixtures=[
@@ -243,6 +243,36 @@ def test_a_player_on_the_floors_is_a_candidate_everywhere() -> None:
     assert usecases.differentials([saka], None, False, 3, lookahead) == [saka]
     assert saka in usecases.lineup_pool([saka], [], [], 3, lookahead)[0]
     assert usecases.transfer_pool([saka], [], [], 3, lookahead) == [saka]
+
+
+def test_the_xp_floor_follows_the_gameweeks_left() -> None:
+    saka = player(3, 1)  # one open gameweek, lookahead 3
+    saka = dataclasses.replace(
+        saka,
+        fixtures=[
+            f if f.upcoming else f.model_copy(update={"minutes": 60})
+            for f in saka.fixtures
+        ],
+        selected=usecases.MIN_SELECTED + 1,
+        xP=usecases.MIN_XP_PER_GW,
+    )
+    assert usecases.differentials([saka], None, False, 3, 3) == [saka]
+    assert saka in usecases.lineup_pool([saka], [], [], 3, 3)[0]
+    assert usecases.transfer_pool([saka], [], [], 3, 3) == [saka]
+
+
+def test_a_blank_does_not_shrink_the_gameweeks_xp_covers() -> None:
+    both = dataclasses.replace(player(3, 2), xP=3.0)
+    blank = dataclasses.replace(
+        both,
+        id=PlayerId(2),
+        webname="Blank",
+        name="Blank",
+        fixtures=[f for f in both.fixtures if f.gw != 4],  # no game in gw 4
+    )
+    # Two gameweeks open for the league, so the floor is 4.0 for him too.
+    assert usecases.transfer_pool([both, blank], [], [], 3, 2) == []
+    assert usecases.transfer_pool([blank], [], [], 3, 2) == [blank]
 
 
 def test_the_squad_search_takes_the_best_per_position_and_the_included() -> None:

@@ -22,7 +22,7 @@ log = logging.getLogger(__name__)
 
 # Candidate filters shared by every command.
 MIN_MTM = 60.0  # mean minutes over the last `backtrace` games
-MIN_XP_PER_GW = 2.0  # times the lookahead
+MIN_XP_PER_GW = 2.0  # times the gameweeks xP covers
 # The squad search tries every combination: only the best by xP per position.
 CANDIDATES: dict[POSITIONS, int] = {"GKP": 6, "DEF": 15, "MID": 15, "FWD": 8}
 HIT = 4  # points per transfer beyond the free ones
@@ -153,10 +153,17 @@ def show(players: Sequence[Player], top: int | None, no_news: bool) -> list[Play
     return _top_per_position([p for p in ranked if not (no_news and p.news)], top)
 
 
-def _candidate(p: Player, backtrace: int, lookahead: int) -> bool:
+def _open_gameweeks(players: Sequence[Player], lookahead: int) -> int:
+    """The gameweeks xP covers: those of the upcoming fixtures that
+    prediction.expected_points sums, its window of `lookahead` from the first."""
+    gws = {g.gw for p in players for g in p.fixtures if g.upcoming}
+    return sum(gw < min(gws) + lookahead for gw in gws)
+
+
+def _candidate(p: Player, backtrace: int, gameweeks: int) -> bool:
     return (
         p.xP is not None
-        and p.xP >= MIN_XP_PER_GW * lookahead
+        and p.xP >= MIN_XP_PER_GW * gameweeks
         and p.mtm(backtrace) >= MIN_MTM
     )
 
@@ -169,13 +176,14 @@ def differentials(
     lookahead: int,
 ) -> list[Player]:
     """Players few managers own, ranked by xP per owner within each position."""
+    gameweeks = _open_gameweeks(players, lookahead)
     pool = sorted(
         [
             p
             for p in players
             if not (no_news and p.news)
             and p.selected > MIN_SELECTED
-            and _candidate(p, backtrace, lookahead)
+            and _candidate(p, backtrace, gameweeks)
         ],
         key=lambda x: (
             -position_order(x.position),
@@ -205,11 +213,12 @@ def lineup_pool(
     """The candidate pool, the best `candidates` per position by xP, and the
     players that every squad must include. `include` takes webnames or names;
     `exclude` takes webnames or teams."""
+    gameweeks = _open_gameweeks(players, lookahead)
     eligible = sorted(
         (
             p
             for p in players
-            if _candidate(p, backtrace, lookahead)
+            if _candidate(p, backtrace, gameweeks)
             and not _matches(exclude, p.webname, p.team)
         ),
         key=lambda p: p.xP or 0,
@@ -232,10 +241,11 @@ def transfer_pool(
     lookahead: int,
 ) -> list[Player]:
     """Transfer candidates; `exclude` takes webnames or team names."""
+    gameweeks = _open_gameweeks(players, lookahead)
     pool = [
         p
         for p in players
-        if _candidate(p, backtrace, lookahead)
+        if _candidate(p, backtrace, gameweeks)
         and not _matches(exclude, p.webname, p.team)
     ]
     return pool + [p for p in players if _matches(add, p.webname)]
