@@ -8,6 +8,9 @@ jobs:
   release:
     name: Release
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -17,15 +20,11 @@ jobs:
         with:
           python-version: "3.13"
 
-      - name: Install Poetry
-        run: |
-          curl -LsSf https://astral.sh/uv/install.sh | sh
+      - name: Install uv
+        run: pip install uv
 
       - name: Build project for distribution
         run: uv build
 
       - name: Publish to PyPI
-        env:
-          TWINE_USERNAME: __token__
-          TWINE_PASSWORD: ${{ secrets.PYPI_TOKEN }}
-        run: uvx twine upload dist/*
+        run: uv publish --trusted-publishing always
