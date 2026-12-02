@@ -1,9 +1,14 @@
 from __future__ import annotations
 
+import collections
 import dataclasses
+import itertools
+import random
 
 from lazyfpl.domain import optimizer
 from lazyfpl.domain.ids import PlayerId
+from lazyfpl.domain.models import POSITIONS, Player
+from lazyfpl.domain.squad import Squad
 from tests.factories import player
 
 
@@ -43,3 +48,60 @@ def test_search_ends_when_fewer_squads_fit_than_asked() -> None:
 
     assert len(search(900)) == 1
     assert search(800) == []
+
+
+def test_squad_search_obeys_the_limits_and_matches_brute_force() -> None:
+    # Low-numbered clubs have the best, dearest players: both limits bind.
+    rng = random.Random(3)
+    sizes: dict[POSITIONS, int] = {"GKP": 3, "DEF": 6, "MID": 6, "FWD": 4}
+    pool = [
+        dataclasses.replace(
+            player(0, 0),
+            id=PlayerId(i),
+            position=position,
+            team=f"T{(team := rng.randrange(7))}",
+            price=rng.randrange(40, 70) + 7 - 2 * team,
+            xP=(10 - team) + rng.randrange(0, 30) / 10,
+        )
+        for i, position in enumerate(p for p, n in sizes.items() for _ in range(n))
+    ]
+    shapes = [
+        itertools.combinations([p for p in pool if p.position == pos], n)
+        for pos, n in optimizer.SQUAD_SHAPE.items()
+    ]
+    squads = [sum(parts, ()) for parts in itertools.product(*shapes)]
+    budget, n_squads = 900, 5
+
+    def within_budget(s: tuple[Player, ...]) -> bool:
+        return sum(p.price for p in s) <= budget
+
+    def within_clubs(s: tuple[Player, ...]) -> bool:
+        return max(collections.Counter(p.team for p in s).values()) <= 3
+
+    feasible = [s for s in squads if within_budget(s) and within_clubs(s)]
+    # Each limit rules squads out that the other lets through.
+    assert len(feasible) < len([s for s in squads if within_budget(s)])
+    assert len(feasible) < len([s for s in squads if within_clubs(s)])
+    assert len(feasible) > n_squads
+
+    combos = optimizer.squad_combinations(pool, [])
+    got = optimizer.lineups_xp(
+        combos["GKP"],
+        combos["DEF"],
+        combos["MID"],
+        combos["FWD"],
+        budget=budget,
+        n_squads=n_squads,
+        progress=CountingProgress(),
+    )
+
+    returned = [frozenset(p.id for p in s) for s in got]
+    feasible_ids = {frozenset(p.id for p in s) for s in feasible}
+    assert len(returned) == n_squads
+    assert len(set(returned)) == n_squads
+    assert set(returned) <= feasible_ids
+    cutoff = min(s.SxP() for s in got)
+    worst = min(round(s.CxP(), 1) for s in got)
+    for s in map(Squad, feasible):
+        if s.SxP() >= cutoff:
+            assert round(s.CxP(), 1) <= worst or frozenset(p.id for p in s) in returned
