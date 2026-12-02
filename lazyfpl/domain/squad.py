@@ -7,6 +7,10 @@ from typing import Generator, Sequence
 
 from lazyfpl.domain.models import Player
 
+MAX_PER_TEAM = 3  # FPL's limit of players from one club
+MIN_GKP, MIN_DEF, MIN_MID, MIN_FWD = 1, 3, 2, 1
+LINEUP_SIZE = 11
+
 
 def squad_price(lineup: Sequence[Player]) -> int:
     """Calculates and returns the total price of a football squad."""
@@ -23,14 +27,7 @@ def overall_xP(lineup: Sequence[Player]) -> float:
     return (squad_xP(lineup) ** 2 + best_lineup_xP(lineup) ** 2) ** 0.5
 
 
-def best_lineup(
-    team: Sequence[Player],
-    min_gkp: int = 1,
-    min_def: int = 3,
-    min_mid: int = 2,
-    min_fwd: int = 1,
-    size: int = 11,
-) -> list[Player]:
+def best_lineup(team: Sequence[Player]) -> list[Player]:
     """Determines the best lineup based on expected points,
     respecting position constraints.
     """
@@ -39,13 +36,13 @@ def best_lineup(
     defs = [p for p in team if p.position == "DEF"]
     mids = [p for p in team if p.position == "MID"]
     fwds = [p for p in team if p.position == "FWD"]
-    best = gkps[:min_gkp] + defs[:min_def] + mids[:min_mid] + fwds[:min_fwd]
+    best = gkps[:MIN_GKP] + defs[:MIN_DEF] + mids[:MIN_MID] + fwds[:MIN_FWD]
     remainder = sorted(
-        defs[min_def:] + mids[min_mid:] + fwds[min_fwd:],
+        defs[MIN_DEF:] + mids[MIN_MID:] + fwds[MIN_FWD:],
         key=lambda x: x.xP or 0,
         reverse=True,
     )
-    return best + remainder[: (size - len(best))]
+    return best + remainder[: (LINEUP_SIZE - len(best))]
 
 
 def best_lineup_xP(lineup: Sequence[Player]) -> float:

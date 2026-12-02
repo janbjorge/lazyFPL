@@ -9,7 +9,7 @@ from typing import Generator, NamedTuple, Sequence
 from lazyfpl.domain.ids import Price
 from lazyfpl.domain.models import Player
 from lazyfpl.domain.optimizer import PositionCombination
-from lazyfpl.domain.squad import squad_price, squad_xP
+from lazyfpl.domain.squad import MAX_PER_TEAM, squad_price, squad_xP
 
 
 class Transfer(NamedTuple):
@@ -23,7 +23,6 @@ def transfer(
     add: Sequence[Player],
     max_transfers: int,
     bank: Price,
-    max_players_per_team: int = 3,
 ) -> Generator[Transfer, None, None]:
     """Generates transfer options for a given squad within specified
     constraints and preferences. Each costs at most the bank plus what the sold
@@ -93,7 +92,7 @@ def transfer(
                     + collections.Counter(p.team for p in bought_combination.players)
                     - collections.Counter(p.team for p in sold_combination.players)
                 )
-                if max(team_tally.values()) > max_players_per_team:
+                if max(team_tally.values()) > MAX_PER_TEAM:
                     continue
 
                 yield Transfer(

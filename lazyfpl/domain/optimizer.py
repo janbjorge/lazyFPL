@@ -9,6 +9,7 @@ from typing import NamedTuple, Protocol
 
 from lazyfpl.domain.models import POSITIONS, Player
 from lazyfpl.domain.squad import (
+    MAX_PER_TEAM,
     Squad,
     overall_xP,
     squad_price,
@@ -22,6 +23,8 @@ class Progress(Protocol):
     def update(self, n: int) -> object: ...
     def set_postfix_str(self, s: str) -> object: ...
 
+
+SCORE_DECAY = 0.995
 
 SQUAD_SHAPE: dict[POSITIONS, int] = {"GKP": 2, "DEF": 5, "MID": 5, "FWD": 3}
 
@@ -66,17 +69,14 @@ def lineups_xp(
     def_combinations: list[PositionCombination],
     mid_combinations: list[PositionCombination],
     fwd_combinations: list[PositionCombination],
-    budget: int = 1_000,
-    n_squads: int = 1_000,
-    max_players_per_team: int = 3,
-    score_decay: float = 0.995,
+    budget: int,
+    n_squads: int,
     *,
     progress: Progress,
 ) -> list[Squad]:
     """The `n_squads` squads with the highest overall xP within `budget`,
     worst first."""
     # All combinations sorted from higest -> lowest xP.
-    assert 0 < score_decay < 1
 
     total = (
         len(gkp_combinations)
@@ -117,7 +117,7 @@ def lineups_xp(
     sequence: int = 0
 
     while len(best_squads) < min(n_squads, total) and best_squad_xp > -math.inf:
-        best_squad_xp *= score_decay
+        best_squad_xp *= SCORE_DECAY
         if best_squad_xp <= floor:
             # Nothing lower exists: scan everything once, then stop.
             best_squad_xp = -math.inf
@@ -134,7 +134,7 @@ def lineups_xp(
                 if gp + fp + min_def_price + min_mid_price > budget:
                     continue
 
-                if not team_constraint(g + f, max_players_per_team):
+                if not team_constraint(g + f, MAX_PER_TEAM):
                     continue
 
                 for dp, dxp, d in def_combinations:
@@ -144,7 +144,7 @@ def lineups_xp(
                     if gp + fp + dp + min_mid_price > budget:
                         continue
 
-                    if not team_constraint(g + f + d, max_players_per_team):
+                    if not team_constraint(g + f + d, MAX_PER_TEAM):
                         continue
 
                     for mp, mxp, m in mid_combinations:
@@ -155,7 +155,7 @@ def lineups_xp(
                             (price := mp + dp + fp + gp) <= budget
                             and team_constraint(
                                 squad := g + f + d + m,
-                                n=max_players_per_team,
+                                n=MAX_PER_TEAM,
                             )
                             and (oxp := overall_xP(squad)) > best_squad_xp
                             and not any(squad == s for _, s in best_squads)
