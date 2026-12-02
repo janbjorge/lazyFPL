@@ -99,13 +99,14 @@ class Player:
         except statistics.StatisticsError:
             return 0.0
 
-    def upcoming_opponents(self) -> list[str]:
+    def upcoming_opponents(self, gameweeks: int) -> list[str]:
+        """Opponents of the upcoming games in the next `gameweeks` gameweeks."""
+        upcoming = [f for f in self.fixtures if f.upcoming]
+        first = min((f.gw for f in upcoming), default=0)
         return [
-            x.opponent_short
-            for x in sorted(
-                (f for f in self.fixtures if f.upcoming),
-                key=lambda f: f.kickoff,
-            )
+            f.opponent_short
+            for f in sorted(upcoming, key=lambda f: f.kickoff)
+            if f.gw < first + gameweeks
         ]
 
 

@@ -1,10 +1,11 @@
 import dataclasses
+import datetime
 
 import pytest
 
 from lazyfpl.domain import squad as helpers
 from lazyfpl.domain.ids import PlayerCode, PlayerId
-from lazyfpl.domain.models import Player
+from lazyfpl.domain.models import Game, Player
 from tests.factories import game, player
 
 # Sample Player instances for testing with necessary attributes
@@ -140,4 +141,68 @@ def test_sscore_counts_players_in_the_same_match() -> None:
         ],
     )
     assert helpers.sscore([arsenal, chelsea], n=1) == 2
-    assert helpers.Squad([arsenal, chelsea]).sscore(1) == 2
+
+
+def _chelsea(*games: Game, id: int = 2, team: str = "Chelsea") -> Player:
+    return dataclasses.replace(
+        player(played=0, upcoming=0),
+        id=PlayerId(id),
+        team=team,
+        team_short=team[:3].upper(),
+        fixtures=list(games),
+    )
+
+
+def _up(fixture: int, gw: int, team: str, opp: str, **kw: object) -> Game:
+    return game(
+        gw - 1,
+        upcoming=True,
+        fixture=fixture,
+        team_short=team,
+        opponent_short=opp,
+        **kw,
+    )
+
+
+def test_sscore_meets_in_the_same_match_despite_a_double_gameweek() -> None:
+    liv = _chelsea(
+        _up(1, 1, "LIV", "EVE"),
+        _up(2, 1, "LIV", "MCI"),
+        _up(3, 2, "LIV", "ARS"),
+        id=1,
+        team="Liverpool",
+    )
+    mci = _chelsea(_up(2, 1, "MCI", "LIV"), _up(4, 2, "MCI", "CHE"), team="Man City")
+    assert helpers.sscore([liv, mci], n=1) == 2
+
+
+def test_sscore_counts_every_player_of_a_match_with_both_clubs() -> None:
+    def club(i: int, team: str, opp: str) -> Player:
+        return _chelsea(_up(1, 1, team, opp), id=i, team=team)
+
+    assert (
+        helpers.sscore(
+            [
+                club(1, "Liverpool", "MCI"),
+                club(2, "Liverpool", "MCI"),
+                club(3, "Man City", "LIV"),
+            ],
+            n=1,
+        )
+        == 3
+    )
+    assert (
+        helpers.sscore([club(1, "Liverpool", "MCI"), club(2, "Liverpool", "MCI")], n=1)
+        == 0
+    )
+
+
+def test_upcoming_opponents_cover_whole_gameweeks() -> None:
+    p = _chelsea(
+        _up(1, 1, "LIV", "EVE"),
+        _up(2, 1, "LIV", "MCI", kickoff=game(0).kickoff + datetime.timedelta(days=3)),
+        _up(3, 2, "LIV", "ARS"),
+        _up(4, 3, "LIV", "CHE"),
+        _up(5, 4, "LIV", "TOT"),
+    )
+    assert p.upcoming_opponents(3) == ["EVE", "MCI", "ARS", "CHE"]

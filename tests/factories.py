@@ -21,6 +21,7 @@ ROUNDS = (((0, 1), (2, 3)), ((0, 2), (1, 3)), ((0, 3), (1, 2)))  # (home, away)
 def game(n: int, **overrides: object) -> Game:
     """The n-th weekly game of player 1 (Arsenal, at home vs Chelsea)."""
     fields: dict[str, object] = {
+        "fixture": n + 1,
         "gw": n + 1,
         "is_home": True,
         "kickoff": KICKOFF + datetime.timedelta(weeks=n),

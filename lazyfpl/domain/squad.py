@@ -54,17 +54,17 @@ def sscore(lineup: Sequence[Player], n: int) -> int:
     """Calculates and returns the 'schedule score' based on players
     playing in the same match."""
     # "sscore -> "schedule score"
-    # counts players in the lineup who plays in same match.
-    # Ex. l'pool vs. man. city, and your team has Haaland and Salah as the only
-    # players from the l'pool and city, the sscore is 2 since both play
+    # counts players in the lineup who plays in same match, over the first n
+    # gameweeks. Ex. l'pool vs. man. city, and your team has Haaland and Salah as
+    # the only players from the l'pool and city, the sscore is 2 since both play
     # the same match (assuming they start/play ofc.)
-
-    per_gw = collections.defaultdict(list)
-    for player in lineup:
-        for i, nextopp in enumerate(player.upcoming_opponents()[:n]):
-            per_gw[i].append((player.team_short, nextopp))
-
-    return sum(sum(vs.count(x[::-1]) for x in set(vs)) for vs in per_gw.values())
+    upcoming = [(p.team_short, f) for p in lineup for f in p.fixtures if f.upcoming]
+    first = min((f.gw for _, f in upcoming), default=0)
+    matches = collections.defaultdict(list)
+    for team, f in upcoming:
+        if f.fixture is not None and f.gw < first + n:
+            matches[f.fixture].append(team)
+    return sum(len(ts) for ts in matches.values() if len(set(ts)) > 1)
 
 
 def tcnt(lineup: Sequence[Player]) -> int:

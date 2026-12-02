@@ -30,7 +30,7 @@ class Console:
         )
 
     def upcoming(self, player: Player) -> str:
-        return " - ".join(player.upcoming_opponents()[: self.lookahead])
+        return " - ".join(player.upcoming_opponents(self.lookahead))
 
     def row(self, player: Player) -> Row:
         return {
