@@ -1,4 +1,5 @@
 """
+Must run at commit 10a98a4 (parent of 318a375): it imports populate.HistoricTeam, and Team has no strength field.
 Phase 3 - holdout, run once. Spec frozen 2026-12-02 by the orchestrator, before the run.
 Model: research/results/final_spec.json (R4 V2: ridge lambda=1 on the 21 listed features, all-player training).
   Before running, verify that every module's SHA-256 matches final_spec.json "module_sha256"; on any mismatch, stop.

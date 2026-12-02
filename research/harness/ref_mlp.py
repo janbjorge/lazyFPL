@@ -2,6 +2,8 @@
 Reference, not a rung (no adoption decision, no spec freeze needed): lazyFPL's production per-player tinygrad MLP,
 scored on the ladder's population and metrics. Written 2026-12-01 by the reference builder for the headline comparison.
 
+Must run at commit 10a98a4 (parent of 318a375): it imports the deleted adapters.tinygrad_regressor.
+
 Production code is imported and called, not reimplemented:
   lazyfpl.application.usecases.train (MIN_MTM filter, epochs 5, lr 0.01, upsample 16, batch_size 16, its own error
   handling), usecases._predictor, adapters.tinygrad_regressor.TinygradRegressor, domain.prediction.Featurizer.from_games

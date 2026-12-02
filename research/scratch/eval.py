@@ -1,5 +1,6 @@
 
-"""Walk-forward evaluation of the xP model against baselines. Scratch, not shipped."""
+"""Walk-forward evaluation of the xP model against baselines. Scratch, not shipped.
+Must run at commit 10a98a4 (parent of 318a375): it imports the deleted adapters.tinygrad_regressor."""
 from __future__ import annotations
 import collections, dataclasses, json, math, pathlib, statistics, sys, time
 import numpy as np
