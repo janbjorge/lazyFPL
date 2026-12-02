@@ -202,6 +202,29 @@ def _matches(names: Iterable[str], *fields: str) -> bool:
     return any(f.casefold() in folded for f in fields)
 
 
+def _named(
+    players: Sequence[Player], names: Iterable[str], option: str, one: bool
+) -> list[Player]:
+    """The players `names` pick, each by webname and full name (`one`: exactly one
+    player per name) or by webname and team (any number, at least one). Raises
+    ValueError for a name that matches nothing or, with `one`, several players."""
+    picked = list[Player]()
+    for name in names:
+        hits = [
+            p for p in players if _matches([name], p.webname, p.name if one else p.team)
+        ]
+        if not hits:
+            raise ValueError(f"--{option} {name!r} matches no player or team.")
+        if one and len(hits) > 1:
+            who = "; ".join(f"{p.name}, {p.team}, {p.position}" for p in hits)
+            raise ValueError(
+                f"--{option} {name!r} matches {len(hits)} players ({who}). "
+                "Use the full name."
+            )
+        picked += hits
+    return picked
+
+
 def lineup_pool(
     players: Sequence[Player],
     include: list[str],
@@ -211,8 +234,11 @@ def lineup_pool(
     candidates: dict[POSITIONS, int] = CANDIDATES,
 ) -> tuple[list[Player], list[Player]]:
     """The candidate pool, the best `candidates` per position by xP, and the
-    players that every squad must include. `include` takes webnames or names;
-    `exclude` takes webnames or teams."""
+    players that every squad must include. `include` takes webnames or names, one
+    player each; `exclude` takes webnames or teams. Raises ValueError for a name
+    that matches no player or, in `include`, several."""
+    included = list(dict.fromkeys(_named(players, include, "include", True)))
+    _named(players, exclude, "exclude", False)
     gameweeks = _open_gameweeks(players, lookahead)
     eligible = sorted(
         (
@@ -229,7 +255,6 @@ def lineup_pool(
         for position, k in candidates.items()
         for p in [p for p in eligible if p.position == position][:k]
     ]
-    included = list({p for p in players if _matches(include, p.webname, p.name)})
     return list(set(pool + included)), included
 
 
@@ -240,7 +265,11 @@ def transfer_pool(
     backtrace: int,
     lookahead: int,
 ) -> list[Player]:
-    """Transfer candidates; `exclude` takes webnames or team names."""
+    """Transfer candidates plus the `add` players, who are webnames or names, one
+    player each; `exclude` takes webnames or team names. Raises ValueError for a
+    name that matches no player or, in `add`, several."""
+    added = _named(players, add, "add", True)
+    _named(players, exclude, "exclude", False)
     gameweeks = _open_gameweeks(players, lookahead)
     pool = [
         p
@@ -248,7 +277,7 @@ def transfer_pool(
         if _candidate(p, backtrace, gameweeks)
         and not _matches(exclude, p.webname, p.team)
     ]
-    return pool + [p for p in players if _matches(add, p.webname)]
+    return pool + added
 
 
 def best_transfers(
@@ -261,13 +290,18 @@ def best_transfers(
 ) -> list[Transfer]:
     """The 100 transfers with the highest xP gain after the hit, best last. Each
     costs at most the bank plus what the sold players raise. Unknown free
-    transfers (None) rank by the raw gain."""
+    transfers (None) rank by the raw gain. Raises ValueError for an `add` player
+    already in the team."""
+    pool = list(set(pool))
+    added = _named(pool, add, "add", True)
+    if owned := [p for p in added if p.id in {q.id for q in team.players}]:
+        raise ValueError(f"--add: {owned[0].name} is already in your team.")
     return heapq.nlargest(
         100,
         transfer(
             current=team.players,
-            pool=list(set(pool)),
-            add=[p for p in pool if _matches(add, p.webname)],
+            pool=pool,
+            add=added,
             max_transfers=max_transfers,
             bank=bank,
         ),

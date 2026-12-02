@@ -91,9 +91,12 @@ def squad(
     top: int = typer.Option(3, help="Number of squads to show."),
 ) -> None:
     """Build the squads with the highest expected points (xP). Best squad last."""
-    pool, included = usecases.lineup_pool(
-        _players(), include, exclude, conf.backtrace, conf.lookahead
-    )
+    try:
+        pool, included = usecases.lineup_pool(
+            _players(), include, exclude, conf.backtrace, conf.lookahead
+        )
+    except ValueError as e:
+        raise typer.BadParameter(str(e)) from e
     combinations = optimizer.squad_combinations(pool, included)
     with _bar(total=math.prod(len(c) for c in combinations.values())) as bar:
         squads = optimizer.lineups_xp(
@@ -130,14 +133,20 @@ def team(
     print(out.current_team(current))
     print(out.squad(squad))
     if transfers:
-        pool = usecases.transfer_pool(
-            everyone, add, exclude, conf.backtrace, conf.lookahead
-        )
         free = current.free_transfers
-        for trans in usecases.best_transfers(
-            squad, pool, add, transfers, current.bank, free
-        ):
+        try:
+            pool = usecases.transfer_pool(
+                everyone, add, exclude, conf.backtrace, conf.lookahead
+            )
+            found = usecases.best_transfers(
+                squad, pool, add, transfers, current.bank, free
+            )
+        except ValueError as e:
+            raise typer.BadParameter(str(e)) from e
+        for trans in found:
             print(out.transfer(trans, usecases.transfer_hit(trans, free)))
+        if not found:
+            print("No transfers found.")
 
 
 @app.command()

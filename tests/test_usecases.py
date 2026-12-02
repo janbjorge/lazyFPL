@@ -211,8 +211,70 @@ def test_include_takes_players_not_teams() -> None:
     odegaard = dataclasses.replace(
         saka, id=PlayerId(2), name="Martin Odegaard", webname="Odegaard"
     )
-    _, included = usecases.lineup_pool([saka, odegaard], ["Arsenal"], [], 3, 3)
-    assert included == []
+    with pytest.raises(ValueError, match="Arsenal"):
+        usecases.lineup_pool([saka, odegaard], ["Arsenal"], [], 3, 3)
+
+
+def _palmers() -> list[Player]:
+    """Chelsea's midfielder and a goalkeeper, both webnamed Palmer."""
+    mid = dataclasses.replace(
+        player(3, 1),
+        id=PlayerId(2),
+        name="Cole Palmer",
+        webname="Palmer",
+        team="Chelsea",
+    )
+    gkp = dataclasses.replace(
+        mid, id=PlayerId(3), name="Jim Palmer", position="GKP", team="Everton"
+    )
+    return [player(3, 1), mid, gkp]
+
+
+def test_a_name_that_matches_nothing_is_an_error() -> None:
+    saka = player(3, 1)
+    with pytest.raises(ValueError, match="--include 'Sakaa'"):
+        usecases.lineup_pool([saka], ["Sakaa"], [], 3, 3)
+    with pytest.raises(ValueError, match="--add 'Sakaa'"):
+        usecases.transfer_pool([saka], ["Sakaa"], [], 3, 3)
+    with pytest.raises(ValueError, match="--exclude 'Arsenl'"):
+        usecases.lineup_pool([saka], [], ["Arsenl"], 3, 3)
+    with pytest.raises(ValueError, match="--exclude 'Arsenl'"):
+        usecases.transfer_pool([saka], [], ["Arsenl"], 3, 3)
+
+
+def test_an_ambiguous_name_lists_the_matches_and_the_full_name_picks_one() -> None:
+    players = _palmers()
+    for call in (usecases.lineup_pool, usecases.transfer_pool):
+        with pytest.raises(ValueError, match="Cole Palmer, Chelsea, MID.*full name"):
+            call(players, ["Palmer"], [], 3, 3)
+    _, included = usecases.lineup_pool(players, ["Cole Palmer"], [], 3, 3)
+    assert [p.name for p in included] == ["Cole Palmer"]
+    assert [
+        p.name for p in usecases.transfer_pool(players, ["Cole Palmer"], [], 3, 3)
+    ] == ["Cole Palmer"]
+
+
+def test_exclude_takes_a_team_name_for_all_its_players() -> None:
+    saka = dataclasses.replace(player(5, 1), xP=7.0)
+    palmer = dataclasses.replace(
+        saka, id=PlayerId(2), name="Cole Palmer", webname="Palmer", team="Chelsea"
+    )
+    chelsea = dataclasses.replace(palmer, id=PlayerId(3), webname="Other")
+    assert usecases.transfer_pool([saka, palmer, chelsea], [], ["Chelsea"], 3, 3) == [
+        saka
+    ]
+
+
+def test_add_takes_a_full_name() -> None:
+    saka = player(3, 1)  # no xP: only an added player is in the pool
+    assert usecases.transfer_pool([saka], ["bukayo saka"], [], 3, 3) == [saka]
+
+
+def test_adding_a_player_already_in_the_team_is_an_error() -> None:
+    owned = dataclasses.replace(player(3, 1), price=50, xP=1.0)
+    market = dataclasses.replace(owned, price=55)
+    with pytest.raises(ValueError, match="Bukayo Saka is already in your team"):
+        usecases.best_transfers(Squad([owned]), [market], ["Saka"], 1, Price(100), 1)
 
 
 def test_name_filters_ignore_case() -> None:
