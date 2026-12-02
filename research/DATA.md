@@ -115,6 +115,48 @@ Rows per season, before any filtering:
     - `chance_of_playing_next_round` set for 368 of 670.
     - Status: a 452, d 42, i 60, s 2, u 112, n 2.
     - Latest `news_added`: 2024-11-01 17:00 UTC.
-  - **Not yet checked (A8.4):** gaps and snapshot age over every deadline.
-- **Fetch plan.** Only the last snapshot before each deadline: about 190
-  files for 5 seasons, about 20 MB. No full clone (about 767 MB).
+- **Full check over every deadline** (`harness/fplcache.py`,
+  `results/fplcache_check.json`, R, 2026-12-02).
+  - **Source state:** fplcache commit `f1cb4dd`, 8,102 files from
+    2021-04-18 to 2026-12-02. `harness/fplcache_manifest.json` names the
+    exact file per deadline.
+  - **Storage:** 23 MB of snapshots in `.cache/model_eval/fplcache`, plus a
+    496 KB shallow clone without file contents, used only for listing.
+  - **Timing (A8.4):** every deadline has a snapshot before it.
+
+    | season | deadlines | median age (h) | max age (h) | older than 12 h |
+    |---|---|---|---|---|
+    | 2021-22 | 38 | 3.6 | 6.0 | 0 |
+    | 2022-23 | 38 | 3.6 | 6.2 | 0 |
+    | 2023-24 | 38 | 4.7 | 6.2 | 0 |
+    | 2024-25 | 38 | 4.5 | 6.0 | 0 |
+    | 2025-26 | 38 | 4.3 | 5.6 | 0 |
+    | 2026-27 | 13 | 4.5 | 16.8 | 2 |
+
+    - The two old ones are 2026-27 GW10 (12.4 h) and GW13 (16.8 h).
+    - Every chosen snapshot has the target GW `is_next`, and the
+      previous GW `finished`.
+    - No `news_added` is later than the snapshot's path time, so the path
+      time reads as UTC.
+  - **Join and agreement (A8.2, A8.3).** These exclude GW1, and 2026-27
+    GW12-13 (our vaastav copy ends at GW10).
+    - Cumulative points match on 100% of rows in 2021-22, 2022-23, 2023-24
+      and 2026-27.
+    - The misses are 11 of 26,869 in 2024-25 and 37 of 28,960 in 2025-26:
+      points corrections (I).
+    - Code: 99.96-100%. The misses are 2 ids in 2022-23 and 1 in 2024-25
+      (vaastav's end-of-season id map, I).
+    - Position and price: 100%.
+- **Quirk: the GW1 snapshot is pre-season.** Its cumulative fields hold
+  last season's values: `total_points` equals last season's total for
+  395/395, 400/400, 406/406, 394/394 and 399/400 nonzero players
+  (2022-23 to 2026-27). Do not use cumulative fields at GW1.
+- **Coverage:**
+  - `ep_next` is set for 99.99-100% of players.
+  - `chance_of_playing_next_round` is set for 300-510 players per
+    snapshot on average.
+  - The archive starts 2021-04-18, so 2020-21 training rows have no
+    snapshot.
+- **Decision: fplcache is admitted under A8.** It may be used for
+  availability features and the `ep_next` benchmark, with the GW1 quirk
+  handled.
