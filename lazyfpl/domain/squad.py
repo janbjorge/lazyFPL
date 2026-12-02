@@ -106,11 +106,11 @@ class Squad:
 
     def LxP(self) -> float:
         # Lineup xP
-        return squad_xP(self.best_lineup())
+        return best_lineup_xP(self.players)
 
     def CxP(self) -> float:
         # Combined xP
-        return (self.SxP() ** 2 + self.LxP() ** 2) ** 0.5
+        return overall_xP(self.players)
 
     def tscore(self) -> int:
         return tcnt(self.players)
