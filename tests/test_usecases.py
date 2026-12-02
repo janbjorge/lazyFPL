@@ -205,6 +205,24 @@ def test_the_xp_floor_scales_with_the_lookahead() -> None:
     assert usecases.transfer_pool([saka], [], [], 3, 3) == []
 
 
+def test_a_player_on_the_floors_is_a_candidate_everywhere() -> None:
+    lookahead = 3
+    saka = player(3, 1)
+    saka = dataclasses.replace(
+        saka,
+        fixtures=[
+            f if f.upcoming else f.model_copy(update={"minutes": 60})
+            for f in saka.fixtures
+        ],
+        selected=usecases.MIN_SELECTED + 1,
+        xP=usecases.MIN_XP_PER_GW * lookahead,
+    )
+    assert saka.mtm(3) == usecases.MIN_MTM
+    assert usecases.differentials([saka], None, False, 3, lookahead) == [saka]
+    assert saka in usecases.lineup_pool([saka], [], [], 3, lookahead)[0]
+    assert usecases.transfer_pool([saka], [], [], 3, lookahead) == [saka]
+
+
 def test_the_squad_search_takes_the_best_per_position_and_the_included() -> None:
     mids = [
         dataclasses.replace(

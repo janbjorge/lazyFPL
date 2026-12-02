@@ -151,6 +151,14 @@ def show(players: Sequence[Player], top: int | None, no_news: bool) -> list[Play
     return _top_per_position([p for p in ranked if not (no_news and p.news)], top)
 
 
+def _candidate(p: Player, backtrace: int, lookahead: int) -> bool:
+    return (
+        p.xP is not None
+        and p.xP >= MIN_XP_PER_GW * lookahead
+        and p.mtm(backtrace) >= MIN_MTM
+    )
+
+
 def differentials(
     players: Sequence[Player],
     top: int | None,
@@ -165,12 +173,11 @@ def differentials(
             for p in players
             if not (no_news and p.news)
             and p.selected > MIN_SELECTED
-            and (p.xP or 0) > MIN_XP_PER_GW * lookahead
-            and p.mtm(backtrace) > MIN_MTM
+            and _candidate(p, backtrace, lookahead)
         ],
         key=lambda x: (
             -position_order(x.position),
-            -(x.xP or 0) / (x.selected or 1),
+            -(x.xP or 0) / x.selected,
         ),
     )
     return sorted(
@@ -200,9 +207,7 @@ def lineup_pool(
         (
             p
             for p in players
-            if p.xP is not None
-            and p.xP >= MIN_XP_PER_GW * lookahead
-            and p.mtm(backtrace) >= MIN_MTM
+            if _candidate(p, backtrace, lookahead)
             and not _matches(exclude, p.webname, p.team)
         ),
         key=lambda p: p.xP or 0,
@@ -228,9 +233,7 @@ def transfer_pool(
     pool = [
         p
         for p in players
-        if p.xP is not None
-        and p.xP >= MIN_XP_PER_GW * lookahead
-        and p.mtm(backtrace) >= MIN_MTM
+        if _candidate(p, backtrace, lookahead)
         and not _matches(exclude, p.webname, p.team)
     ]
     return pool + [p for p in players if _matches(add, p.webname)]
