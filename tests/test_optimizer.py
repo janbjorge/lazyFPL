@@ -105,3 +105,29 @@ def test_squad_search_obeys_the_limits_and_matches_brute_force() -> None:
     for s in map(Squad, feasible):
         if s.SxP() >= cutoff:
             assert round(s.CxP(), 1) <= worst or frozenset(p.id for p in s) in returned
+
+
+def test_equal_xp_squads_keep_the_cheaper_one() -> None:
+    shape = [p for p, n in optimizer.SQUAD_SHAPE.items() for _ in range(n)]
+    pool = [
+        dataclasses.replace(
+            player(0, 0), id=PlayerId(i), position=p, team=f"T{i}", price=50, xP=5.0
+        )
+        for i, p in enumerate(shape, 1)
+    ]
+    # Two extra forwards, so squads with the same xP differ only in price.
+    cheap, dear = (
+        dataclasses.replace(pool[-1], id=PlayerId(i), team=f"T{i}", price=p)
+        for i, p in ((20, 40), (21, 60))
+    )
+    combos = optimizer.squad_combinations([*pool[:-1], cheap, dear], [])
+    got = optimizer.lineups_xp(
+        combos["GKP"],
+        combos["DEF"],
+        combos["MID"],
+        combos["FWD"],
+        budget=2000,
+        n_squads=1,
+        progress=CountingProgress(),
+    )
+    assert [s.price() for s in got] == [12 * 50 + 2 * 50 + 40]

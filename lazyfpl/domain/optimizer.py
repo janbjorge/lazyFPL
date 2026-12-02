@@ -173,7 +173,7 @@ def lineups_xp(
                                 (
                                     (
                                         round(oxp, 1),
-                                        price,
+                                        -price,
                                         sequence := sequence + 1,
                                     ),
                                     squad,
