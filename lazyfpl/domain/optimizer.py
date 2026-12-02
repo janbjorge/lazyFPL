@@ -74,8 +74,9 @@ def lineups_xp(
     *,
     progress: Progress,
 ) -> list[Squad]:
-    """The `n_squads` squads with the highest overall xP within `budget`,
-    worst first."""
+    """Up to `n_squads` squads within `budget`, worst first, ranked by overall xP
+    among the squads whose squad xP clears the cutoff at which `n_squads`
+    were found."""
     # All combinations sorted from higest -> lowest xP.
 
     total = (
@@ -116,6 +117,9 @@ def lineups_xp(
 
     sequence: int = 0
 
+    # shortcut: prunes on SxP but ranks by CxP, so a squad just under the cutoff
+    # with a stronger XI can be missed (10 of 300 random small pools, ~0.5% CxP);
+    # an exact CxP stop rule did not finish in 600 s on real data.
     while len(best_squads) < min(n_squads, total) and best_squad_xp > -math.inf:
         best_squad_xp *= SCORE_DECAY
         if best_squad_xp <= floor:
