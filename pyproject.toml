@@ -66,6 +66,7 @@ fpl = "lazyfpl.__main__:main"
 
 [tool.ruff]
 line-length = 88
+extend-exclude = ["research"]  # research scripts, not shipped code
 
 [tool.ruff.lint]
 ignore = [

@@ -1,0 +1,1574 @@
+{
+ "rung": "R0",
+ "runtime_s": 5.300671100616455,
+ "specs": {
+  "B0": {
+   "features": [
+    "pts_last10"
+   ],
+   "learner": "last10"
+  },
+  "B1": {
+   "features": [
+    "pts_ew12",
+    "min_ew1",
+    "home",
+    "str_team",
+    "str_opp",
+    "str_diff",
+    "pos_GKP",
+    "pos_DEF",
+    "pos_MID",
+    "pos_FWD"
+   ],
+   "learner": "ridge",
+   "lam": 1.0
+  },
+  "B1_boot": {
+   "features": [
+    "pts_ew12",
+    "min_ew1",
+    "home",
+    "str_team",
+    "str_opp",
+    "str_diff",
+    "pos_GKP",
+    "pos_DEF",
+    "pos_MID",
+    "pos_FWD"
+   ],
+   "learner": "ridge",
+   "lam": 1.0,
+   "bootstrap": 0
+  },
+  "B1_live": {
+   "features": [
+    "pts_ew12",
+    "min_ew1",
+    "home",
+    "str_team",
+    "str_opp",
+    "str_diff",
+    "pos_GKP",
+    "pos_DEF",
+    "pos_MID",
+    "pos_FWD"
+   ],
+   "learner": "ridge",
+   "lam": 1.0,
+   "train_filter": "live"
+  },
+  "B1_leak": {
+   "features": [
+    "pts_ew12",
+    "min_ew1",
+    "home",
+    "str_team",
+    "str_opp",
+    "str_diff",
+    "pos_GKP",
+    "pos_DEF",
+    "pos_MID",
+    "pos_FWD",
+    "leak_target"
+   ],
+   "learner": "ridge",
+   "lam": 1.0
+  }
+ },
+ "data_rows": {
+  "2020-21": {
+   "data_md": 24365,
+   "raw": 24365,
+   "dropped": 0,
+   "loaded": 24365,
+   "training_eligible": 14005
+  },
+  "2021-22": {
+   "data_md": 25447,
+   "raw": 25447,
+   "dropped": 0,
+   "loaded": 25447,
+   "training_eligible": 14824
+  },
+  "2022-23": {
+   "data_md": 26505,
+   "raw": 26505,
+   "dropped": 0,
+   "loaded": 26505,
+   "training_eligible": 15374
+  },
+  "2023-24": {
+   "data_md": 29725,
+   "raw": 29725,
+   "dropped": 0,
+   "loaded": 29725,
+   "training_eligible": 15629
+  },
+  "2024-25": {
+   "data_md": 27605,
+   "raw": 27605,
+   "dropped": 322,
+   "loaded": 27283,
+   "training_eligible": 15622
+  },
+  "2025-26": {
+   "data_md": 29757,
+   "raw": 29757,
+   "dropped": 10,
+   "loaded": 29747,
+   "training_eligible": 15343
+  },
+  "2026-27": {
+   "data_md": 6562,
+   "raw": 6562,
+   "dropped": 0,
+   "loaded": 6562,
+   "training_eligible": 4181
+  }
+ },
+ "dropped": {
+  "2024-25 position AM": 322,
+  "2025-26 duplicate": 10
+ },
+ "holdout_guard": {
+  "holdout=False": "refused",
+  "holdout=True": "refused"
+ },
+ "asof_check": {
+  "cutoff": [
+   "2023-24",
+   23
+  ],
+  "features": [
+   "pts_ew12",
+   "min_ew1",
+   "home",
+   "str_team",
+   "str_opp",
+   "str_diff",
+   "pos_GKP",
+   "pos_DEF",
+   "pos_MID",
+   "pos_FWD",
+   "pts_last10",
+   "team_gf_10",
+   "opp_xga_10"
+  ],
+  "rows_checked": 92463,
+  "rows_at_cutoff_own_value_scrambled": 73,
+  "train_mask_same": true,
+  "train_features_same": true,
+  "eval_population_same": true,
+  "eval_features_same": true,
+  "pass": true
+ },
+ "dev_cutoffs": 98,
+ "eval_rows": 113066,
+ "per_cutoff_min_median_max": {
+  "players": [
+   383,
+   409.0,
+   437
+  ],
+  "rows": [
+   408,
+   1203.0,
+   1287
+  ],
+  "blank_rows": [
+   0,
+   0.0,
+   503
+  ],
+  "full3_players": [
+   0,
+   395.5,
+   429
+  ]
+ },
+ "per_cutoff": [
+  {
+   "season": "2022-23",
+   "gw": 6,
+   "players": 390,
+   "rows": 667,
+   "blank_rows": 503,
+   "full3_players": 0,
+   "team_not_in_season": 87
+  },
+  {
+   "season": "2022-23",
+   "gw": 8,
+   "players": 383,
+   "rows": 1034,
+   "blank_rows": 115,
+   "full3_players": 268,
+   "team_not_in_season": 87
+  },
+  {
+   "season": "2022-23",
+   "gw": 9,
+   "players": 385,
+   "rows": 1155,
+   "blank_rows": 0,
+   "full3_players": 385,
+   "team_not_in_season": 87
+  },
+  {
+   "season": "2022-23",
+   "gw": 10,
+   "players": 400,
+   "rows": 1159,
+   "blank_rows": 41,
+   "full3_players": 359,
+   "team_not_in_season": 87
+  },
+  {
+   "season": "2022-23",
+   "gw": 11,
+   "players": 394,
+   "rows": 1142,
+   "blank_rows": 40,
+   "full3_players": 354,
+   "team_not_in_season": 87
+  },
+  {
+   "season": "2022-23",
+   "gw": 12,
+   "players": 393,
+   "rows": 1139,
+   "blank_rows": 40,
+   "full3_players": 353,
+   "team_not_in_season": 87
+  },
+  {
+   "season": "2022-23",
+   "gw": 13,
+   "players": 394,
+   "rows": 1182,
+   "blank_rows": 0,
+   "full3_players": 394,
+   "team_not_in_season": 87
+  },
+  {
+   "season": "2022-23",
+   "gw": 14,
+   "players": 388,
+   "rows": 1164,
+   "blank_rows": 0,
+   "full3_players": 388,
+   "team_not_in_season": 87
+  },
+  {
+   "season": "2022-23",
+   "gw": 15,
+   "players": 388,
+   "rows": 1164,
+   "blank_rows": 0,
+   "full3_players": 388,
+   "team_not_in_season": 87
+  },
+  {
+   "season": "2022-23",
+   "gw": 16,
+   "players": 393,
+   "rows": 1179,
+   "blank_rows": 0,
+   "full3_players": 393,
+   "team_not_in_season": 87
+  },
+  {
+   "season": "2022-23",
+   "gw": 17,
+   "players": 401,
+   "rows": 1203,
+   "blank_rows": 0,
+   "full3_players": 401,
+   "team_not_in_season": 87
+  },
+  {
+   "season": "2022-23",
+   "gw": 18,
+   "players": 416,
+   "rows": 1248,
+   "blank_rows": 0,
+   "full3_players": 416,
+   "team_not_in_season": 87
+  },
+  {
+   "season": "2022-23",
+   "gw": 19,
+   "players": 418,
+   "rows": 1254,
+   "blank_rows": 0,
+   "full3_players": 418,
+   "team_not_in_season": 87
+  },
+  {
+   "season": "2022-23",
+   "gw": 20,
+   "players": 423,
+   "rows": 1269,
+   "blank_rows": 0,
+   "full3_players": 423,
+   "team_not_in_season": 87
+  },
+  {
+   "season": "2022-23",
+   "gw": 21,
+   "players": 421,
+   "rows": 1263,
+   "blank_rows": 0,
+   "full3_players": 421,
+   "team_not_in_season": 86
+  },
+  {
+   "season": "2022-23",
+   "gw": 22,
+   "players": 409,
+   "rows": 1227,
+   "blank_rows": 0,
+   "full3_players": 409,
+   "team_not_in_season": 86
+  },
+  {
+   "season": "2022-23",
+   "gw": 23,
+   "players": 427,
+   "rows": 1199,
+   "blank_rows": 82,
+   "full3_players": 345,
+   "team_not_in_season": 86
+  },
+  {
+   "season": "2022-23",
+   "gw": 24,
+   "players": 433,
+   "rows": 1218,
+   "blank_rows": 81,
+   "full3_players": 352,
+   "team_not_in_season": 86
+  },
+  {
+   "season": "2022-23",
+   "gw": 25,
+   "players": 424,
+   "rows": 1191,
+   "blank_rows": 81,
+   "full3_players": 343,
+   "team_not_in_season": 86
+  },
+  {
+   "season": "2022-23",
+   "gw": 26,
+   "players": 415,
+   "rows": 1123,
+   "blank_rows": 122,
+   "full3_players": 293,
+   "team_not_in_season": 86
+  },
+  {
+   "season": "2022-23",
+   "gw": 27,
+   "players": 404,
+   "rows": 1092,
+   "blank_rows": 120,
+   "full3_players": 284,
+   "team_not_in_season": 86
+  },
+  {
+   "season": "2022-23",
+   "gw": 28,
+   "players": 409,
+   "rows": 1105,
+   "blank_rows": 122,
+   "full3_players": 287,
+   "team_not_in_season": 86
+  },
+  {
+   "season": "2022-23",
+   "gw": 29,
+   "players": 408,
+   "rows": 1224,
+   "blank_rows": 0,
+   "full3_players": 408,
+   "team_not_in_season": 86
+  },
+  {
+   "season": "2022-23",
+   "gw": 30,
+   "players": 412,
+   "rows": 1151,
+   "blank_rows": 85,
+   "full3_players": 327,
+   "team_not_in_season": 86
+  },
+  {
+   "season": "2022-23",
+   "gw": 31,
+   "players": 411,
+   "rows": 1150,
+   "blank_rows": 83,
+   "full3_players": 328,
+   "team_not_in_season": 86
+  },
+  {
+   "season": "2022-23",
+   "gw": 32,
+   "players": 412,
+   "rows": 1151,
+   "blank_rows": 85,
+   "full3_players": 327,
+   "team_not_in_season": 86
+  },
+  {
+   "season": "2022-23",
+   "gw": 33,
+   "players": 409,
+   "rows": 1227,
+   "blank_rows": 0,
+   "full3_players": 409,
+   "team_not_in_season": 86
+  },
+  {
+   "season": "2022-23",
+   "gw": 34,
+   "players": 402,
+   "rows": 1206,
+   "blank_rows": 0,
+   "full3_players": 402,
+   "team_not_in_season": 86
+  },
+  {
+   "season": "2022-23",
+   "gw": 35,
+   "players": 399,
+   "rows": 1197,
+   "blank_rows": 0,
+   "full3_players": 399,
+   "team_not_in_season": 86
+  },
+  {
+   "season": "2022-23",
+   "gw": 36,
+   "players": 401,
+   "rows": 1203,
+   "blank_rows": 0,
+   "full3_players": 401,
+   "team_not_in_season": 86
+  },
+  {
+   "season": "2022-23",
+   "gw": 37,
+   "players": 410,
+   "rows": 820,
+   "blank_rows": 0,
+   "full3_players": 0,
+   "team_not_in_season": 86
+  },
+  {
+   "season": "2022-23",
+   "gw": 38,
+   "players": 408,
+   "rows": 408,
+   "blank_rows": 0,
+   "full3_players": 0,
+   "team_not_in_season": 86
+  },
+  {
+   "season": "2023-24",
+   "gw": 6,
+   "players": 418,
+   "rows": 1254,
+   "blank_rows": 0,
+   "full3_players": 418,
+   "team_not_in_season": 108
+  },
+  {
+   "season": "2023-24",
+   "gw": 7,
+   "players": 408,
+   "rows": 1224,
+   "blank_rows": 0,
+   "full3_players": 408,
+   "team_not_in_season": 108
+  },
+  {
+   "season": "2023-24",
+   "gw": 8,
+   "players": 411,
+   "rows": 1233,
+   "blank_rows": 0,
+   "full3_players": 411,
+   "team_not_in_season": 108
+  },
+  {
+   "season": "2023-24",
+   "gw": 9,
+   "players": 400,
+   "rows": 1200,
+   "blank_rows": 0,
+   "full3_players": 400,
+   "team_not_in_season": 108
+  },
+  {
+   "season": "2023-24",
+   "gw": 10,
+   "players": 406,
+   "rows": 1218,
+   "blank_rows": 0,
+   "full3_players": 406,
+   "team_not_in_season": 108
+  },
+  {
+   "season": "2023-24",
+   "gw": 11,
+   "players": 408,
+   "rows": 1224,
+   "blank_rows": 0,
+   "full3_players": 408,
+   "team_not_in_season": 108
+  },
+  {
+   "season": "2023-24",
+   "gw": 12,
+   "players": 406,
+   "rows": 1218,
+   "blank_rows": 0,
+   "full3_players": 406,
+   "team_not_in_season": 108
+  },
+  {
+   "season": "2023-24",
+   "gw": 13,
+   "players": 404,
+   "rows": 1212,
+   "blank_rows": 0,
+   "full3_players": 404,
+   "team_not_in_season": 108
+  },
+  {
+   "season": "2023-24",
+   "gw": 14,
+   "players": 416,
+   "rows": 1248,
+   "blank_rows": 0,
+   "full3_players": 416,
+   "team_not_in_season": 108
+  },
+  {
+   "season": "2023-24",
+   "gw": 15,
+   "players": 412,
+   "rows": 1197,
+   "blank_rows": 39,
+   "full3_players": 373,
+   "team_not_in_season": 108
+  },
+  {
+   "season": "2023-24",
+   "gw": 16,
+   "players": 407,
+   "rows": 1141,
+   "blank_rows": 80,
+   "full3_players": 327,
+   "team_not_in_season": 108
+  },
+  {
+   "season": "2023-24",
+   "gw": 17,
+   "players": 405,
+   "rows": 1137,
+   "blank_rows": 78,
+   "full3_players": 327,
+   "team_not_in_season": 108
+  },
+  {
+   "season": "2023-24",
+   "gw": 18,
+   "players": 408,
+   "rows": 1186,
+   "blank_rows": 38,
+   "full3_players": 370,
+   "team_not_in_season": 108
+  },
+  {
+   "season": "2023-24",
+   "gw": 19,
+   "players": 404,
+   "rows": 1212,
+   "blank_rows": 0,
+   "full3_players": 404,
+   "team_not_in_season": 108
+  },
+  {
+   "season": "2023-24",
+   "gw": 20,
+   "players": 403,
+   "rows": 1209,
+   "blank_rows": 0,
+   "full3_players": 403,
+   "team_not_in_season": 108
+  },
+  {
+   "season": "2023-24",
+   "gw": 21,
+   "players": 404,
+   "rows": 1212,
+   "blank_rows": 0,
+   "full3_players": 404,
+   "team_not_in_season": 108
+  },
+  {
+   "season": "2023-24",
+   "gw": 22,
+   "players": 419,
+   "rows": 1257,
+   "blank_rows": 0,
+   "full3_players": 419,
+   "team_not_in_season": 108
+  },
+  {
+   "season": "2023-24",
+   "gw": 23,
+   "players": 429,
+   "rows": 1287,
+   "blank_rows": 0,
+   "full3_players": 429,
+   "team_not_in_season": 108
+  },
+  {
+   "season": "2023-24",
+   "gw": 24,
+   "players": 437,
+   "rows": 1223,
+   "blank_rows": 88,
+   "full3_players": 349,
+   "team_not_in_season": 108
+  },
+  {
+   "season": "2023-24",
+   "gw": 25,
+   "players": 436,
+   "rows": 1220,
+   "blank_rows": 88,
+   "full3_players": 348,
+   "team_not_in_season": 108
+  },
+  {
+   "season": "2023-24",
+   "gw": 26,
+   "players": 426,
+   "rows": 1192,
+   "blank_rows": 86,
+   "full3_players": 340,
+   "team_not_in_season": 108
+  },
+  {
+   "season": "2023-24",
+   "gw": 27,
+   "players": 417,
+   "rows": 1003,
+   "blank_rows": 248,
+   "full3_players": 169,
+   "team_not_in_season": 108
+  },
+  {
+   "season": "2023-24",
+   "gw": 28,
+   "players": 418,
+   "rows": 1001,
+   "blank_rows": 253,
+   "full3_players": 165,
+   "team_not_in_season": 108
+  },
+  {
+   "season": "2023-24",
+   "gw": 29,
+   "players": 408,
+   "rows": 974,
+   "blank_rows": 250,
+   "full3_players": 158,
+   "team_not_in_season": 108
+  },
+  {
+   "season": "2023-24",
+   "gw": 30,
+   "players": 411,
+   "rows": 1233,
+   "blank_rows": 0,
+   "full3_players": 411,
+   "team_not_in_season": 108
+  },
+  {
+   "season": "2023-24",
+   "gw": 31,
+   "players": 414,
+   "rows": 1242,
+   "blank_rows": 0,
+   "full3_players": 414,
+   "team_not_in_season": 108
+  },
+  {
+   "season": "2023-24",
+   "gw": 32,
+   "players": 409,
+   "rows": 1208,
+   "blank_rows": 19,
+   "full3_players": 390,
+   "team_not_in_season": 108
+  },
+  {
+   "season": "2023-24",
+   "gw": 33,
+   "players": 398,
+   "rows": 1176,
+   "blank_rows": 18,
+   "full3_players": 380,
+   "team_not_in_season": 108
+  },
+  {
+   "season": "2023-24",
+   "gw": 34,
+   "players": 404,
+   "rows": 1193,
+   "blank_rows": 19,
+   "full3_players": 385,
+   "team_not_in_season": 108
+  },
+  {
+   "season": "2023-24",
+   "gw": 35,
+   "players": 403,
+   "rows": 1209,
+   "blank_rows": 0,
+   "full3_players": 403,
+   "team_not_in_season": 108
+  },
+  {
+   "season": "2023-24",
+   "gw": 36,
+   "players": 404,
+   "rows": 1212,
+   "blank_rows": 0,
+   "full3_players": 404,
+   "team_not_in_season": 108
+  },
+  {
+   "season": "2023-24",
+   "gw": 37,
+   "players": 404,
+   "rows": 808,
+   "blank_rows": 0,
+   "full3_players": 0,
+   "team_not_in_season": 108
+  },
+  {
+   "season": "2023-24",
+   "gw": 38,
+   "players": 410,
+   "rows": 410,
+   "blank_rows": 0,
+   "full3_players": 0,
+   "team_not_in_season": 108
+  },
+  {
+   "season": "2024-25",
+   "gw": 6,
+   "players": 419,
+   "rows": 1257,
+   "blank_rows": 0,
+   "full3_players": 419,
+   "team_not_in_season": 114
+  },
+  {
+   "season": "2024-25",
+   "gw": 7,
+   "players": 409,
+   "rows": 1227,
+   "blank_rows": 0,
+   "full3_players": 409,
+   "team_not_in_season": 114
+  },
+  {
+   "season": "2024-25",
+   "gw": 8,
+   "players": 401,
+   "rows": 1203,
+   "blank_rows": 0,
+   "full3_players": 401,
+   "team_not_in_season": 114
+  },
+  {
+   "season": "2024-25",
+   "gw": 9,
+   "players": 395,
+   "rows": 1185,
+   "blank_rows": 0,
+   "full3_players": 395,
+   "team_not_in_season": 114
+  },
+  {
+   "season": "2024-25",
+   "gw": 10,
+   "players": 394,
+   "rows": 1182,
+   "blank_rows": 0,
+   "full3_players": 394,
+   "team_not_in_season": 114
+  },
+  {
+   "season": "2024-25",
+   "gw": 11,
+   "players": 396,
+   "rows": 1188,
+   "blank_rows": 0,
+   "full3_players": 396,
+   "team_not_in_season": 114
+  },
+  {
+   "season": "2024-25",
+   "gw": 12,
+   "players": 401,
+   "rows": 1203,
+   "blank_rows": 0,
+   "full3_players": 401,
+   "team_not_in_season": 114
+  },
+  {
+   "season": "2024-25",
+   "gw": 13,
+   "players": 402,
+   "rows": 1173,
+   "blank_rows": 33,
+   "full3_players": 369,
+   "team_not_in_season": 114
+  },
+  {
+   "season": "2024-25",
+   "gw": 14,
+   "players": 409,
+   "rows": 1191,
+   "blank_rows": 36,
+   "full3_players": 373,
+   "team_not_in_season": 114
+  },
+  {
+   "season": "2024-25",
+   "gw": 15,
+   "players": 418,
+   "rows": 1216,
+   "blank_rows": 38,
+   "full3_players": 380,
+   "team_not_in_season": 114
+  },
+  {
+   "season": "2024-25",
+   "gw": 16,
+   "players": 418,
+   "rows": 1254,
+   "blank_rows": 0,
+   "full3_players": 418,
+   "team_not_in_season": 114
+  },
+  {
+   "season": "2024-25",
+   "gw": 17,
+   "players": 410,
+   "rows": 1230,
+   "blank_rows": 0,
+   "full3_players": 410,
+   "team_not_in_season": 114
+  },
+  {
+   "season": "2024-25",
+   "gw": 18,
+   "players": 409,
+   "rows": 1227,
+   "blank_rows": 0,
+   "full3_players": 409,
+   "team_not_in_season": 114
+  },
+  {
+   "season": "2024-25",
+   "gw": 19,
+   "players": 414,
+   "rows": 1242,
+   "blank_rows": 0,
+   "full3_players": 414,
+   "team_not_in_season": 114
+  },
+  {
+   "season": "2024-25",
+   "gw": 20,
+   "players": 412,
+   "rows": 1236,
+   "blank_rows": 0,
+   "full3_players": 412,
+   "team_not_in_season": 114
+  },
+  {
+   "season": "2024-25",
+   "gw": 21,
+   "players": 406,
+   "rows": 1218,
+   "blank_rows": 0,
+   "full3_players": 406,
+   "team_not_in_season": 114
+  },
+  {
+   "season": "2024-25",
+   "gw": 22,
+   "players": 407,
+   "rows": 1221,
+   "blank_rows": 0,
+   "full3_players": 407,
+   "team_not_in_season": 114
+  },
+  {
+   "season": "2024-25",
+   "gw": 23,
+   "players": 411,
+   "rows": 1233,
+   "blank_rows": 0,
+   "full3_players": 411,
+   "team_not_in_season": 114
+  },
+  {
+   "season": "2024-25",
+   "gw": 24,
+   "players": 418,
+   "rows": 1254,
+   "blank_rows": 0,
+   "full3_players": 418,
+   "team_not_in_season": 114
+  },
+  {
+   "season": "2024-25",
+   "gw": 25,
+   "players": 422,
+   "rows": 1266,
+   "blank_rows": 0,
+   "full3_players": 422,
+   "team_not_in_season": 114
+  },
+  {
+   "season": "2024-25",
+   "gw": 26,
+   "players": 425,
+   "rows": 1275,
+   "blank_rows": 0,
+   "full3_players": 425,
+   "team_not_in_season": 114
+  },
+  {
+   "season": "2024-25",
+   "gw": 27,
+   "players": 425,
+   "rows": 1191,
+   "blank_rows": 84,
+   "full3_players": 341,
+   "team_not_in_season": 114
+  },
+  {
+   "season": "2024-25",
+   "gw": 28,
+   "players": 420,
+   "rows": 1179,
+   "blank_rows": 81,
+   "full3_players": 339,
+   "team_not_in_season": 114
+  },
+  {
+   "season": "2024-25",
+   "gw": 29,
+   "players": 406,
+   "rows": 1140,
+   "blank_rows": 78,
+   "full3_players": 328,
+   "team_not_in_season": 114
+  },
+  {
+   "season": "2024-25",
+   "gw": 30,
+   "players": 397,
+   "rows": 1191,
+   "blank_rows": 0,
+   "full3_players": 397,
+   "team_not_in_season": 114
+  },
+  {
+   "season": "2024-25",
+   "gw": 31,
+   "players": 411,
+   "rows": 1233,
+   "blank_rows": 0,
+   "full3_players": 411,
+   "team_not_in_season": 114
+  },
+  {
+   "season": "2024-25",
+   "gw": 32,
+   "players": 416,
+   "rows": 1164,
+   "blank_rows": 84,
+   "full3_players": 332,
+   "team_not_in_season": 114
+  },
+  {
+   "season": "2024-25",
+   "gw": 33,
+   "players": 415,
+   "rows": 1161,
+   "blank_rows": 84,
+   "full3_players": 331,
+   "team_not_in_season": 114
+  },
+  {
+   "season": "2024-25",
+   "gw": 34,
+   "players": 418,
+   "rows": 1173,
+   "blank_rows": 81,
+   "full3_players": 337,
+   "team_not_in_season": 114
+  },
+  {
+   "season": "2024-25",
+   "gw": 35,
+   "players": 406,
+   "rows": 1218,
+   "blank_rows": 0,
+   "full3_players": 406,
+   "team_not_in_season": 114
+  },
+  {
+   "season": "2024-25",
+   "gw": 36,
+   "players": 406,
+   "rows": 1218,
+   "blank_rows": 0,
+   "full3_players": 406,
+   "team_not_in_season": 114
+  },
+  {
+   "season": "2024-25",
+   "gw": 37,
+   "players": 409,
+   "rows": 818,
+   "blank_rows": 0,
+   "full3_players": 0,
+   "team_not_in_season": 114
+  },
+  {
+   "season": "2024-25",
+   "gw": 38,
+   "players": 412,
+   "rows": 412,
+   "blank_rows": 0,
+   "full3_players": 0,
+   "team_not_in_season": 114
+  }
+ ],
+ "fit": {
+  "B0": {
+   "n_train_min": 30801,
+   "n_train_max": 75042,
+   "nan_filled_train": 0,
+   "nan_filled_eval": 0
+  },
+  "B1": {
+   "n_train_min": 30801,
+   "n_train_max": 75042,
+   "nan_filled_train": 0,
+   "nan_filled_eval": 0
+  },
+  "B1_boot": {
+   "n_train_min": 30801,
+   "n_train_max": 75042,
+   "nan_filled_train": 0,
+   "nan_filled_eval": 0
+  },
+  "B1_live": {
+   "n_train_min": 8642,
+   "n_train_max": 31266,
+   "nan_filled_train": 0,
+   "nan_filled_eval": 0
+  },
+  "B1_leak": {
+   "n_train_min": 30801,
+   "n_train_max": 75042,
+   "nan_filled_train": 0,
+   "nan_filled_eval": 0
+  }
+ },
+ "metrics_dev": {
+  "B0": {
+   "rows": 113066,
+   "mean_pred": 2.0690301197867575,
+   "mean_actual": 2.0275060584083633,
+   "mse": 7.695840973261672,
+   "mse_h": {
+    "1": 7.632714000204943,
+    "2": 7.700479982174021,
+    "3": 7.758455314072747
+   },
+   "spearman3": 0.4718756522026073,
+   "spearman_groups": 362,
+   "capture_pct": 38.496798824824396,
+   "rmse3": 5.668952599373306,
+   "player_cutoffs_full3": 34241,
+   "pearson_h1": 0.3756661302686902,
+   "calibration_slope_h1": {
+    "GKP": 0.5892741711451537,
+    "DEF": 0.5834372069715204,
+    "MID": 0.7019095884642823,
+    "FWD": 0.6641386777038275
+   },
+   "top_decile_bias_h1": -1.2958298881629768,
+   "captain_mean_pts": 7.408163265306122,
+   "rmse_category_h1": {
+    "Zeros": 1.731011398495298,
+    "Blanks": 1.7065536224776487,
+    "Tickers": 1.8926797665328623,
+    "Haulers": 5.681685633844077
+   },
+   "n_category_h1": {
+    "Zeros": 11408,
+    "Blanks": 18900,
+    "Tickers": 2524,
+    "Haulers": 6180
+   },
+   "regulars": {
+    "rows": 50764,
+    "mse": 10.531769488969072,
+    "spearman3": 0.28970010978565114
+   }
+  },
+  "B1": {
+   "rows": 113066,
+   "mean_pred": 2.019360663280351,
+   "mean_actual": 2.0275060584083633,
+   "mse": 6.97897145486308,
+   "mse_h": {
+    "1": 6.8315186914838595,
+    "2": 7.000300413387355,
+    "3": 7.114461563235342
+   },
+   "spearman3": 0.563077603423399,
+   "spearman_groups": 362,
+   "capture_pct": 48.02266357465479,
+   "rmse3": 5.160528559122834,
+   "player_cutoffs_full3": 34241,
+   "pearson_h1": 0.44702815403144497,
+   "calibration_slope_h1": {
+    "GKP": 1.0103104988140046,
+    "DEF": 0.9254397258493485,
+    "MID": 1.068425904614958,
+    "FWD": 1.1333903168560318
+   },
+   "top_decile_bias_h1": 0.36849015152823567,
+   "captain_mean_pts": 7.775510204081633,
+   "rmse_category_h1": {
+    "Zeros": 1.4966879503439818,
+    "Blanks": 1.4179097611629632,
+    "Tickers": 1.3951926509953905,
+    "Haulers": 5.660935559223999
+   },
+   "n_category_h1": {
+    "Zeros": 11408,
+    "Blanks": 18900,
+    "Tickers": 2524,
+    "Haulers": 6180
+   },
+   "regulars": {
+    "rows": 50764,
+    "mse": 9.602711908562517,
+    "spearman3": 0.3684971076453255
+   }
+  },
+  "B1_boot": {
+   "rows": 113066,
+   "mean_pred": 2.01895268287821,
+   "mean_actual": 2.0275060584083633,
+   "mse": 6.980280123713216,
+   "mse_h": {
+    "1": 6.8351984027201524,
+    "2": 7.000346474639272,
+    "3": 7.114535037764134
+   },
+   "spearman3": 0.5628129419818532,
+   "spearman_groups": 362,
+   "capture_pct": 47.9664765321195,
+   "rmse3": 5.161853714472343,
+   "player_cutoffs_full3": 34241,
+   "pearson_h1": 0.446534483469144,
+   "calibration_slope_h1": {
+    "GKP": 1.0072819167631173,
+    "DEF": 0.9244738968517152,
+    "MID": 1.0669654818825536,
+    "FWD": 1.1332828509577475
+   },
+   "top_decile_bias_h1": 0.37296493724275,
+   "captain_mean_pts": 7.663265306122449,
+   "rmse_category_h1": {
+    "Zeros": 1.4976636036291169,
+    "Blanks": 1.4175783783811866,
+    "Tickers": 1.395631674348928,
+    "Haulers": 5.662720229226797
+   },
+   "n_category_h1": {
+    "Zeros": 11408,
+    "Blanks": 18900,
+    "Tickers": 2524,
+    "Haulers": 6180
+   },
+   "regulars": {
+    "rows": 50764,
+    "mse": 9.604124931077296,
+    "spearman3": 0.36831202202976016
+   }
+  },
+  "B1_live": {
+   "rows": 113066,
+   "mean_pred": 2.13264293838009,
+   "mean_actual": 2.0275060584083633,
+   "mse": 7.014281434442972,
+   "mse_h": {
+    "1": 6.849916389016789,
+    "2": 7.037534530599426,
+    "3": 7.165847510912839
+   },
+   "spearman3": 0.5615767673726997,
+   "spearman_groups": 362,
+   "capture_pct": 48.078850617190085,
+   "rmse3": 5.18775798904091,
+   "player_cutoffs_full3": 34241,
+   "pearson_h1": 0.4450406042125327,
+   "calibration_slope_h1": {
+    "GKP": 0.9951135348340382,
+    "DEF": 0.8994372917632127,
+    "MID": 1.0395109281438157,
+    "FWD": 1.1234541716634274
+   },
+   "top_decile_bias_h1": 0.27463340512513074,
+   "captain_mean_pts": 7.551020408163265,
+   "rmse_category_h1": {
+    "Zeros": 1.5906745662764479,
+    "Blanks": 1.5050464649307853,
+    "Tickers": 1.384459421984253,
+    "Haulers": 5.555172806702332
+   },
+   "n_category_h1": {
+    "Zeros": 11408,
+    "Blanks": 18900,
+    "Tickers": 2524,
+    "Haulers": 6180
+   },
+   "regulars": {
+    "rows": 50764,
+    "mse": 9.65847756873279,
+    "spearman3": 0.3658328056666165
+   }
+  },
+  "B1_leak": {
+   "rows": 113066,
+   "mean_pred": 2.0259935379833123,
+   "mean_actual": 2.0275060584083633,
+   "mse": 0.008074809842964508,
+   "mse_h": {
+    "1": 0.006100639408656707,
+    "2": 0.007013046967198391,
+    "3": 0.011271086662577708
+   },
+   "spearman3": 0.9928575666561146,
+   "spearman_groups": 362,
+   "capture_pct": 99.99999999999999,
+   "rmse3": 0.19737775788179732,
+   "player_cutoffs_full3": 34241,
+   "pearson_h1": 0.9996425952531944,
+   "calibration_slope_h1": {
+    "GKP": 1.000020521825874,
+    "DEF": 0.9995756713772093,
+    "MID": 0.9999095319298301,
+    "FWD": 0.999836358697445
+   },
+   "top_decile_bias_h1": 0.0001422922283109674,
+   "captain_mean_pts": 18.071428571428573,
+   "rmse_category_h1": {
+    "Zeros": 3.751657484166558e-05,
+    "Blanks": 0.033332442128964836,
+    "Tickers": 0.0597137895976279,
+    "Haulers": 0.18345803295397617
+   },
+   "n_category_h1": {
+    "Zeros": 11408,
+    "Blanks": 18900,
+    "Tickers": 2524,
+    "Haulers": 6180
+   },
+   "regulars": {
+    "rows": 50764,
+    "mse": 0.009081118026471015,
+    "spearman3": 0.9952601156708587
+   }
+  }
+ },
+ "Q1": {
+  "rmse3_B1": 5.878977890571927,
+  "target": 5.834,
+  "gap_pct": 0.7709614427824363,
+  "pass": true,
+  "player_cutoffs": 3387,
+  "mean_actual_3": 8.878063182757602,
+  "mean_pred_3": 9.059434887242874,
+  "rmse3_B0": 6.603153421193923,
+  "old_pool": {
+   "player_cutoffs": 3514,
+   "mean_actual_3": 8.87
+  }
+ },
+ "Q2": {
+  "B0": {
+   "rows": 113066,
+   "mean_pred": 2.0690301197867575,
+   "mean_actual": 2.0275060584083633,
+   "mse": 7.695840973261672,
+   "mse_h": {
+    "1": 7.632714000204943,
+    "2": 7.700479982174021,
+    "3": 7.758455314072747
+   },
+   "spearman3": 0.4718756522026073,
+   "spearman_groups": 362,
+   "capture_pct": 38.496798824824396,
+   "rmse3": 5.668952599373306,
+   "player_cutoffs_full3": 34241,
+   "pearson_h1": 0.3756661302686902,
+   "calibration_slope_h1": {
+    "GKP": 0.5892741711451537,
+    "DEF": 0.5834372069715204,
+    "MID": 0.7019095884642823,
+    "FWD": 0.6641386777038275
+   },
+   "top_decile_bias_h1": -1.2958298881629768,
+   "captain_mean_pts": 7.408163265306122,
+   "rmse_category_h1": {
+    "Zeros": 1.731011398495298,
+    "Blanks": 1.7065536224776487,
+    "Tickers": 1.8926797665328623,
+    "Haulers": 5.681685633844077
+   },
+   "n_category_h1": {
+    "Zeros": 11408,
+    "Blanks": 18900,
+    "Tickers": 2524,
+    "Haulers": 6180
+   },
+   "regulars": {
+    "rows": 50764,
+    "mse": 10.531769488969072,
+    "spearman3": 0.28970010978565114
+   }
+  },
+  "B1": {
+   "rows": 113066,
+   "mean_pred": 2.019360663280351,
+   "mean_actual": 2.0275060584083633,
+   "mse": 6.97897145486308,
+   "mse_h": {
+    "1": 6.8315186914838595,
+    "2": 7.000300413387355,
+    "3": 7.114461563235342
+   },
+   "spearman3": 0.563077603423399,
+   "spearman_groups": 362,
+   "capture_pct": 48.02266357465479,
+   "rmse3": 5.160528559122834,
+   "player_cutoffs_full3": 34241,
+   "pearson_h1": 0.44702815403144497,
+   "calibration_slope_h1": {
+    "GKP": 1.0103104988140046,
+    "DEF": 0.9254397258493485,
+    "MID": 1.068425904614958,
+    "FWD": 1.1333903168560318
+   },
+   "top_decile_bias_h1": 0.36849015152823567,
+   "captain_mean_pts": 7.775510204081633,
+   "rmse_category_h1": {
+    "Zeros": 1.4966879503439818,
+    "Blanks": 1.4179097611629632,
+    "Tickers": 1.3951926509953905,
+    "Haulers": 5.660935559223999
+   },
+   "n_category_h1": {
+    "Zeros": 11408,
+    "Blanks": 18900,
+    "Tickers": 2524,
+    "Haulers": 6180
+   },
+   "regulars": {
+    "rows": 50764,
+    "mse": 9.602711908562517,
+    "spearman3": 0.3684971076453255
+   }
+  },
+  "dm_B1_vs_B0": {
+   "mean_diff": 0.7150846129608122,
+   "se": 0.05271248322887093,
+   "stat": 13.565754621272637,
+   "p_one_sided": 3.195921874622978e-42,
+   "n_cutoffs": 98
+  },
+  "adoption_B1_vs_B0_informative": {
+   "1_p_lt_0.01": true,
+   "2_mse_drop_ge_0.5pct": true,
+   "3_spearman_drop_le_0.01": true,
+   "4_calibration_slope_in_0.9_1.1": false,
+   "5_top_decile_abs_bias_le_0.3": false,
+   "6_capture_drop_le_1pt": true,
+   "adopt": false,
+   "mse_change_pct": -9.315025101080877
+  }
+ },
+ "Q3": {
+  "aa": {
+   "mean_diff": -0.0013797899170392945,
+   "se": 0.000981072888205135,
+   "stat": -1.4064091808342691,
+   "p_one_sided": 0.9201986721803448,
+   "n_cutoffs": 98
+  },
+  "se_aa": 0.000981072888205135,
+  "mde_pct_of_B1_mse": 0.03936115951671092,
+  "se_B1_vs_B0": 0.05271248322887093,
+  "mde_pct_B1_vs_B0_se": 2.114852510795006,
+  "B1_boot": {
+   "rows": 113066,
+   "mean_pred": 2.01895268287821,
+   "mean_actual": 2.0275060584083633,
+   "mse": 6.980280123713216,
+   "mse_h": {
+    "1": 6.8351984027201524,
+    "2": 7.000346474639272,
+    "3": 7.114535037764134
+   },
+   "spearman3": 0.5628129419818532,
+   "spearman_groups": 362,
+   "capture_pct": 47.9664765321195,
+   "rmse3": 5.161853714472343,
+   "player_cutoffs_full3": 34241,
+   "pearson_h1": 0.446534483469144,
+   "calibration_slope_h1": {
+    "GKP": 1.0072819167631173,
+    "DEF": 0.9244738968517152,
+    "MID": 1.0669654818825536,
+    "FWD": 1.1332828509577475
+   },
+   "top_decile_bias_h1": 0.37296493724275,
+   "captain_mean_pts": 7.663265306122449,
+   "rmse_category_h1": {
+    "Zeros": 1.4976636036291169,
+    "Blanks": 1.4175783783811866,
+    "Tickers": 1.395631674348928,
+    "Haulers": 5.662720229226797
+   },
+   "n_category_h1": {
+    "Zeros": 11408,
+    "Blanks": 18900,
+    "Tickers": 2524,
+    "Haulers": 6180
+   },
+   "regulars": {
+    "rows": 50764,
+    "mse": 9.604124931077296,
+    "spearman3": 0.36831202202976016
+   }
+  }
+ },
+ "Q4": {
+  "B1_live": {
+   "rows": 113066,
+   "mean_pred": 2.13264293838009,
+   "mean_actual": 2.0275060584083633,
+   "mse": 7.014281434442972,
+   "mse_h": {
+    "1": 6.849916389016789,
+    "2": 7.037534530599426,
+    "3": 7.165847510912839
+   },
+   "spearman3": 0.5615767673726997,
+   "spearman_groups": 362,
+   "capture_pct": 48.078850617190085,
+   "rmse3": 5.18775798904091,
+   "player_cutoffs_full3": 34241,
+   "pearson_h1": 0.4450406042125327,
+   "calibration_slope_h1": {
+    "GKP": 0.9951135348340382,
+    "DEF": 0.8994372917632127,
+    "MID": 1.0395109281438157,
+    "FWD": 1.1234541716634274
+   },
+   "top_decile_bias_h1": 0.27463340512513074,
+   "captain_mean_pts": 7.551020408163265,
+   "rmse_category_h1": {
+    "Zeros": 1.5906745662764479,
+    "Blanks": 1.5050464649307853,
+    "Tickers": 1.384459421984253,
+    "Haulers": 5.555172806702332
+   },
+   "n_category_h1": {
+    "Zeros": 11408,
+    "Blanks": 18900,
+    "Tickers": 2524,
+    "Haulers": 6180
+   },
+   "regulars": {
+    "rows": 50764,
+    "mse": 9.65847756873279,
+    "spearman3": 0.3658328056666165
+   }
+  },
+  "dm_all_vs_live": {
+   "mean_diff": 0.03495508370751511,
+   "se": 0.00404220978356271,
+   "stat": 8.647518456280244,
+   "p_one_sided": 2.6315696041756517e-18,
+   "n_cutoffs": 98
+  },
+  "p_holm": 2.6315696041756517e-18,
+  "criteria": {
+   "1_p_lt_0.01": true,
+   "2_mse_drop_ge_0.5pct": true,
+   "3_spearman_drop_le_0.01": true,
+   "4_calibration_slope_in_0.9_1.1": false,
+   "5_top_decile_abs_bias_le_0.3": false,
+   "6_capture_drop_le_1pt": true,
+   "adopt": false,
+   "mse_change_pct": -0.5034012380299617
+  },
+  "pass": false
+ },
+ "Q5": {
+  "mse_B1_leak": 0.008074809842964508,
+  "mse_B1": 6.97897145486308,
+  "ratio": 0.0011570200415904877,
+  "pass": true
+ },
+ "yardsticks": {
+  "noise_ceiling_max_pearson_3fixtures": {
+   "2022-23": 0.513,
+   "2023-24": 0.541,
+   "2024-25": 0.396,
+   "source": "EVIDENCE.md section 5 (scratch/eval_loss.py)"
+  },
+  "openfpl_rmse_h1": {
+   "Zeros": 0.818,
+   "Blanks": 1.291,
+   "Tickers": 1.517,
+   "Haulers": 5.142,
+   "source": "PRIOR-ART.md section 1, 2024-25 GW32-38"
+  }
+ }
+}

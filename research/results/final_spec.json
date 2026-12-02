@@ -1,0 +1,50 @@
+{
+ "frozen": "2026-12-02",
+ "by": "orchestrator",
+ "after": "R8 (ladder closed, PROTOCOL A7)",
+ "name": "R4 V2",
+ "description": "ridge lambda=1 on the R2 base features + ts_xp, all-player training",
+ "spec": {
+  "features": [
+   "pts_ew12",
+   "min_ew1",
+   "home",
+   "team_gf_10",
+   "team_ga_10",
+   "opp_gf_10",
+   "opp_ga_10",
+   "pos_GKP",
+   "pos_DEF",
+   "pos_MID",
+   "pos_FWD",
+   "min_ew3",
+   "mn_app5",
+   "mn_start5",
+   "mn_long5",
+   "mn_since",
+   "mn_seas",
+   "mn_value",
+   "mn_logsel",
+   "mn_ppa12",
+   "ts_xp"
+  ],
+  "learner": "ridge",
+  "lam": 1
+ },
+ "dev_mse": 6.902730519284208,
+ "rulechange_mse": 7.174517865742845,
+ "gate": {
+  "dev": "pass (slopes 0.992/0.982/1.048/1.016, top-decile bias +0.121)",
+  "rulechange": "fail (GKP slope 1.183; DEF/MID/FWD 1.066/0.976/1.001; bias +0.161)"
+ },
+ "module_sha256": {
+  "research/harness/data.py": "48cf8b2db0939aee0d81ee87be985af2c44b488f3d1be8dd582515226cf37d70",
+  "research/harness/features.py": "2b3ffc853a975305c76d4b3255adb8c6070026642c97f5ba559aa304c814d1ca",
+  "research/harness/evaluate.py": "060874fc7806186d052d19dd97c338061094328a8123d3378458a00c7cb402ec",
+  "research/harness/minutes.py": "cd64fb8461f95d5445915134bc370efd7601add41215ae80672232b6785a0d03",
+  "research/harness/team_share.py": "93178bd5bfc6e3aed0d6c307b1f268a325a22074ba974e89a1e2ff0d68ad2dde",
+  "research/harness/r1.py": "06c71fb2da0cbf68f908131f5d053ed640235ddc7a3f1d05fcd8453b2723832d",
+  "research/harness/r4.py": "d3f1a896b54683d3504a96d9b36150f7e5c0f6e7a36e1d80f9f641a97aead8ee",
+  "research/harness/r8.py": "922ae7efe4310d2b2b2b2a29c284c7f312ce84329017efa434c7b4bb0f59d305"
+ }
+}

@@ -1,0 +1,1197 @@
+{
+ "reference": "production per-player tinygrad MLP (not a rung)",
+ "runtime_s": 166.57705974578857,
+ "mlp_wall_s": 163.35815286636353,
+ "workers": 4,
+ "cutoffs": [
+  [
+   "2022-23",
+   6
+  ],
+  [
+   "2022-23",
+   10
+  ],
+  [
+   "2022-23",
+   13
+  ],
+  [
+   "2022-23",
+   16
+  ],
+  [
+   "2022-23",
+   19
+  ],
+  [
+   "2022-23",
+   22
+  ],
+  [
+   "2022-23",
+   25
+  ],
+  [
+   "2022-23",
+   28
+  ],
+  [
+   "2022-23",
+   31
+  ],
+  [
+   "2022-23",
+   34
+  ],
+  [
+   "2022-23",
+   37
+  ],
+  [
+   "2023-24",
+   7
+  ],
+  [
+   "2023-24",
+   10
+  ],
+  [
+   "2023-24",
+   13
+  ],
+  [
+   "2023-24",
+   16
+  ],
+  [
+   "2023-24",
+   19
+  ],
+  [
+   "2023-24",
+   22
+  ],
+  [
+   "2023-24",
+   25
+  ],
+  [
+   "2023-24",
+   28
+  ],
+  [
+   "2023-24",
+   31
+  ],
+  [
+   "2023-24",
+   34
+  ],
+  [
+   "2023-24",
+   37
+  ],
+  [
+   "2024-25",
+   7
+  ],
+  [
+   "2024-25",
+   10
+  ],
+  [
+   "2024-25",
+   13
+  ],
+  [
+   "2024-25",
+   16
+  ],
+  [
+   "2024-25",
+   19
+  ],
+  [
+   "2024-25",
+   22
+  ],
+  [
+   "2024-25",
+   25
+  ],
+  [
+   "2024-25",
+   28
+  ],
+  [
+   "2024-25",
+   31
+  ],
+  [
+   "2024-25",
+   34
+  ],
+  [
+   "2024-25",
+   37
+  ]
+ ],
+ "n_cutoffs": 33,
+ "eval_rows": 37836,
+ "specs": {
+  "B0": {
+   "features": [
+    "pts_last10"
+   ],
+   "learner": "last10"
+  },
+  "R2-V1": {
+   "features": [
+    "pts_ew12",
+    "min_ew1",
+    "home",
+    "team_gf_10",
+    "team_ga_10",
+    "opp_gf_10",
+    "opp_ga_10",
+    "pos_GKP",
+    "pos_DEF",
+    "pos_MID",
+    "pos_FWD",
+    "min_ew3",
+    "mn_app5",
+    "mn_start5",
+    "mn_long5",
+    "mn_since",
+    "mn_seas",
+    "mn_value",
+    "mn_logsel",
+    "mn_ppa12"
+   ],
+   "learner": "ridge",
+   "lam": 1.0
+  }
+ },
+ "predicted_share": {
+  "rows": 37836,
+  "rows_predicted": 16922,
+  "share": 0.4472460090918702,
+  "share_regulars": 0.9942420681551116,
+  "share_h1": 0.44823930329420675
+ },
+ "counts": {
+  "predicted_players": 6052,
+  "players": 13508,
+  "mtm_ge_60": 6086,
+  "trained": 6052,
+  "log: Not training %s.": 34
+ },
+ "per_cutoff": {
+  "0": {
+   "cutoff": [
+    "2022-23",
+    6
+   ],
+   "predicted_players": 194,
+   "players": 390,
+   "mtm_ge_60": 197,
+   "trained": 194,
+   "log: Not training %s.": 3,
+   "build_s": 0.1154329776763916,
+   "train_s": 12.196613788604736,
+   "predict_s": 0.06317806243896484,
+   "device": "METAL",
+   "teams": 23,
+   "featurizer_points": [
+    1.5834346504559271,
+    2.719092469907329
+   ],
+   "rows": 667,
+   "rows_predicted": 330
+  },
+  "1": {
+   "cutoff": [
+    "2022-23",
+    10
+   ],
+   "predicted_players": 186,
+   "players": 400,
+   "mtm_ge_60": 190,
+   "trained": 186,
+   "log: Not training %s.": 4,
+   "build_s": 0.12224578857421875,
+   "train_s": 13.110868215560913,
+   "predict_s": 0.06500887870788574,
+   "device": "METAL",
+   "teams": 23,
+   "featurizer_points": [
+    1.5651525044305568,
+    2.709506313864489
+   ],
+   "rows": 1159,
+   "rows_predicted": 541
+  },
+  "2": {
+   "cutoff": [
+    "2022-23",
+    13
+   ],
+   "predicted_players": 194,
+   "players": 394,
+   "mtm_ge_60": 194,
+   "trained": 194,
+   "build_s": 0.13434696197509766,
+   "train_s": 17.48278284072876,
+   "predict_s": 0.07332205772399902,
+   "device": "METAL",
+   "teams": 23,
+   "featurizer_points": [
+    1.5460083222512977,
+    2.6849630220205207
+   ],
+   "rows": 1182,
+   "rows_predicted": 582
+  },
+  "3": {
+   "cutoff": [
+    "2022-23",
+    16
+   ],
+   "predicted_players": 196,
+   "players": 393,
+   "mtm_ge_60": 196,
+   "trained": 196,
+   "build_s": 0.13860034942626953,
+   "train_s": 20.893054008483887,
+   "predict_s": 0.0680837631225586,
+   "device": "METAL",
+   "teams": 23,
+   "featurizer_points": [
+    1.525399588542491,
+    2.6684862249051675
+   ],
+   "rows": 1179,
+   "rows_predicted": 588
+  },
+  "4": {
+   "cutoff": [
+    "2022-23",
+    19
+   ],
+   "predicted_players": 182,
+   "players": 418,
+   "mtm_ge_60": 182,
+   "trained": 182,
+   "build_s": 0.08424687385559082,
+   "train_s": 15.813050985336304,
+   "predict_s": 0.06298613548278809,
+   "device": "METAL",
+   "teams": 23,
+   "featurizer_points": [
+    1.5034070926143024,
+    2.6481920555096665
+   ],
+   "rows": 1254,
+   "rows_predicted": 546
+  },
+  "5": {
+   "cutoff": [
+    "2022-23",
+    22
+   ],
+   "predicted_players": 178,
+   "players": 409,
+   "mtm_ge_60": 180,
+   "trained": 178,
+   "log: Not training %s.": 2,
+   "build_s": 0.08465218544006348,
+   "train_s": 17.832670211791992,
+   "predict_s": 0.06237959861755371,
+   "device": "METAL",
+   "teams": 23,
+   "featurizer_points": [
+    1.480406729275049,
+    2.624432038037747
+   ],
+   "rows": 1227,
+   "rows_predicted": 534
+  },
+  "6": {
+   "cutoff": [
+    "2022-23",
+    25
+   ],
+   "predicted_players": 169,
+   "players": 424,
+   "mtm_ge_60": 176,
+   "trained": 169,
+   "log: Not training %s.": 7,
+   "build_s": 0.09023308753967285,
+   "train_s": 10.653445720672607,
+   "predict_s": 0.06047511100769043,
+   "device": "METAL",
+   "teams": 23,
+   "featurizer_points": [
+    1.4519438276045413,
+    2.5963204511860463
+   ],
+   "rows": 1191,
+   "rows_predicted": 472
+  },
+  "7": {
+   "cutoff": [
+    "2022-23",
+    28
+   ],
+   "predicted_players": 178,
+   "players": 409,
+   "mtm_ge_60": 178,
+   "trained": 178,
+   "build_s": 0.09743833541870117,
+   "train_s": 13.690485954284668,
+   "predict_s": 0.06480693817138672,
+   "device": "METAL",
+   "teams": 23,
+   "featurizer_points": [
+    1.4324041203515103,
+    2.5820253830024003
+   ],
+   "rows": 1105,
+   "rows_predicted": 478
+  },
+  "8": {
+   "cutoff": [
+    "2022-23",
+    31
+   ],
+   "predicted_players": 182,
+   "players": 411,
+   "mtm_ge_60": 182,
+   "trained": 182,
+   "build_s": 0.09839534759521484,
+   "train_s": 16.364229679107666,
+   "predict_s": 0.0722191333770752,
+   "device": "METAL",
+   "teams": 23,
+   "featurizer_points": [
+    1.406948361900629,
+    2.5576414238190326
+   ],
+   "rows": 1150,
+   "rows_predicted": 511
+  },
+  "9": {
+   "cutoff": [
+    "2022-23",
+    34
+   ],
+   "predicted_players": 183,
+   "players": 402,
+   "mtm_ge_60": 183,
+   "trained": 183,
+   "build_s": 0.0921640396118164,
+   "train_s": 19.25335192680359,
+   "predict_s": 0.07278800010681152,
+   "device": "METAL",
+   "teams": 23,
+   "featurizer_points": [
+    1.3895854165064225,
+    2.5459585157186764
+   ],
+   "rows": 1206,
+   "rows_predicted": 549
+  },
+  "10": {
+   "cutoff": [
+    "2022-23",
+    37
+   ],
+   "predicted_players": 189,
+   "players": 410,
+   "mtm_ge_60": 189,
+   "trained": 189,
+   "build_s": 0.11346697807312012,
+   "train_s": 14.178150177001953,
+   "predict_s": 0.07398676872253418,
+   "device": "METAL",
+   "teams": 23,
+   "featurizer_points": [
+    1.3730069021909046,
+    2.537788778493532
+   ],
+   "rows": 820,
+   "rows_predicted": 378
+  },
+  "11": {
+   "cutoff": [
+    "2023-24",
+    7
+   ],
+   "predicted_players": 181,
+   "players": 408,
+   "mtm_ge_60": 183,
+   "trained": 181,
+   "log: Not training %s.": 2,
+   "build_s": 0.10953068733215332,
+   "train_s": 13.110026121139526,
+   "predict_s": 0.08277702331542969,
+   "device": "METAL",
+   "teams": 25,
+   "featurizer_points": [
+    1.519510435168739,
+    2.656812344172366
+   ],
+   "rows": 1224,
+   "rows_predicted": 543
+  },
+  "12": {
+   "cutoff": [
+    "2023-24",
+    10
+   ],
+   "predicted_players": 186,
+   "players": 406,
+   "mtm_ge_60": 186,
+   "trained": 186,
+   "build_s": 0.1898057460784912,
+   "train_s": 15.279880285263062,
+   "predict_s": 0.06843686103820801,
+   "device": "METAL",
+   "teams": 25,
+   "featurizer_points": [
+    1.4941108876759552,
+    2.6388791177897657
+   ],
+   "rows": 1218,
+   "rows_predicted": 558
+  },
+  "13": {
+   "cutoff": [
+    "2023-24",
+    13
+   ],
+   "predicted_players": 183,
+   "players": 404,
+   "mtm_ge_60": 183,
+   "trained": 183,
+   "build_s": 0.12678074836730957,
+   "train_s": 18.102747201919556,
+   "predict_s": 0.06889986991882324,
+   "device": "METAL",
+   "teams": 25,
+   "featurizer_points": [
+    1.4724924687638896,
+    2.6247470166202604
+   ],
+   "rows": 1212,
+   "rows_predicted": 549
+  },
+  "14": {
+   "cutoff": [
+    "2023-24",
+    16
+   ],
+   "predicted_players": 187,
+   "players": 407,
+   "mtm_ge_60": 187,
+   "trained": 187,
+   "build_s": 0.21054387092590332,
+   "train_s": 20.674167156219482,
+   "predict_s": 0.06859803199768066,
+   "device": "METAL",
+   "teams": 25,
+   "featurizer_points": [
+    1.4523681440767162,
+    2.6095573712940716
+   ],
+   "rows": 1141,
+   "rows_predicted": 523
+  },
+  "15": {
+   "cutoff": [
+    "2023-24",
+    19
+   ],
+   "predicted_players": 189,
+   "players": 404,
+   "mtm_ge_60": 189,
+   "trained": 189,
+   "build_s": 0.1264498233795166,
+   "train_s": 18.32467007637024,
+   "predict_s": 0.06890010833740234,
+   "device": "METAL",
+   "teams": 25,
+   "featurizer_points": [
+    1.434152208289717,
+    2.594604367742882
+   ],
+   "rows": 1212,
+   "rows_predicted": 567
+  },
+  "16": {
+   "cutoff": [
+    "2023-24",
+    22
+   ],
+   "predicted_players": 178,
+   "players": 419,
+   "mtm_ge_60": 179,
+   "trained": 178,
+   "log: Not training %s.": 1,
+   "build_s": 0.1716899871826172,
+   "train_s": 13.487395763397217,
+   "predict_s": 0.06628298759460449,
+   "device": "METAL",
+   "teams": 25,
+   "featurizer_points": [
+    1.4170442515350412,
+    2.582736994213865
+   ],
+   "rows": 1257,
+   "rows_predicted": 534
+  },
+  "17": {
+   "cutoff": [
+    "2023-24",
+    25
+   ],
+   "predicted_players": 184,
+   "players": 436,
+   "mtm_ge_60": 189,
+   "trained": 184,
+   "log: Not training %s.": 5,
+   "build_s": 0.11704778671264648,
+   "train_s": 16.43989896774292,
+   "predict_s": 0.07864093780517578,
+   "device": "METAL",
+   "teams": 25,
+   "featurizer_points": [
+    1.3978087488922903,
+    2.5739020835980777
+   ],
+   "rows": 1220,
+   "rows_predicted": 518
+  },
+  "18": {
+   "cutoff": [
+    "2023-24",
+    28
+   ],
+   "predicted_players": 178,
+   "players": 418,
+   "mtm_ge_60": 178,
+   "trained": 178,
+   "build_s": 0.10918188095092773,
+   "train_s": 17.523678064346313,
+   "predict_s": 0.06778097152709961,
+   "device": "METAL",
+   "teams": 25,
+   "featurizer_points": [
+    1.3797563081646358,
+    2.5620339907736898
+   ],
+   "rows": 1001,
+   "rows_predicted": 425
+  },
+  "19": {
+   "cutoff": [
+    "2023-24",
+    31
+   ],
+   "predicted_players": 186,
+   "players": 414,
+   "mtm_ge_60": 186,
+   "trained": 186,
+   "build_s": 0.19331669807434082,
+   "train_s": 19.220932245254517,
+   "predict_s": 0.07119202613830566,
+   "device": "METAL",
+   "teams": 25,
+   "featurizer_points": [
+    1.3619732595666205,
+    2.5469158910072096
+   ],
+   "rows": 1242,
+   "rows_predicted": 558
+  },
+  "20": {
+   "cutoff": [
+    "2023-24",
+    34
+   ],
+   "predicted_players": 189,
+   "players": 404,
+   "mtm_ge_60": 189,
+   "trained": 189,
+   "build_s": 0.1275620460510254,
+   "train_s": 21.608036756515503,
+   "predict_s": 0.08583593368530273,
+   "device": "METAL",
+   "teams": 25,
+   "featurizer_points": [
+    1.3449952436317514,
+    2.535190928531159
+   ],
+   "rows": 1193,
+   "rows_predicted": 557
+  },
+  "21": {
+   "cutoff": [
+    "2023-24",
+    37
+   ],
+   "predicted_players": 193,
+   "players": 404,
+   "mtm_ge_60": 193,
+   "trained": 193,
+   "build_s": 0.2251739501953125,
+   "train_s": 18.260010957717896,
+   "predict_s": 0.08073925971984863,
+   "device": "METAL",
+   "teams": 25,
+   "featurizer_points": [
+    1.3287480731854433,
+    2.527408304813343
+   ],
+   "rows": 808,
+   "rows_predicted": 386
+  },
+  "22": {
+   "cutoff": [
+    "2024-25",
+    7
+   ],
+   "predicted_players": 186,
+   "players": 409,
+   "mtm_ge_60": 187,
+   "trained": 186,
+   "log: Not training %s.": 1,
+   "build_s": 0.19600534439086914,
+   "train_s": 16.689278841018677,
+   "predict_s": 0.07888317108154297,
+   "device": "METAL",
+   "teams": 26,
+   "featurizer_points": [
+    1.5932406717961447,
+    2.715685777663644
+   ],
+   "rows": 1227,
+   "rows_predicted": 558
+  },
+  "23": {
+   "cutoff": [
+    "2024-25",
+    10
+   ],
+   "predicted_players": 181,
+   "players": 394,
+   "mtm_ge_60": 181,
+   "trained": 181,
+   "build_s": 0.19662213325500488,
+   "train_s": 17.846094846725464,
+   "predict_s": 0.08545207977294922,
+   "device": "METAL",
+   "teams": 26,
+   "featurizer_points": [
+    1.577942841254394,
+    2.700832426460259
+   ],
+   "rows": 1182,
+   "rows_predicted": 543
+  },
+  "24": {
+   "cutoff": [
+    "2024-25",
+    13
+   ],
+   "predicted_players": 191,
+   "players": 402,
+   "mtm_ge_60": 191,
+   "trained": 191,
+   "build_s": 0.14464783668518066,
+   "train_s": 21.231828927993774,
+   "predict_s": 0.08647918701171875,
+   "device": "METAL",
+   "teams": 26,
+   "featurizer_points": [
+    1.5629831828507073,
+    2.6880215397563076
+   ],
+   "rows": 1173,
+   "rows_predicted": 554
+  },
+  "25": {
+   "cutoff": [
+    "2024-25",
+    16
+   ],
+   "predicted_players": 171,
+   "players": 418,
+   "mtm_ge_60": 171,
+   "trained": 171,
+   "build_s": 0.13437914848327637,
+   "train_s": 22.39132785797119,
+   "predict_s": 0.08364319801330566,
+   "device": "METAL",
+   "teams": 26,
+   "featurizer_points": [
+    1.5493198529411765,
+    2.681091412030545
+   ],
+   "rows": 1254,
+   "rows_predicted": 513
+  },
+  "26": {
+   "cutoff": [
+    "2024-25",
+    19
+   ],
+   "predicted_players": 177,
+   "players": 414,
+   "mtm_ge_60": 177,
+   "trained": 177,
+   "build_s": 0.12032175064086914,
+   "train_s": 22.603264093399048,
+   "predict_s": 0.08326482772827148,
+   "device": "METAL",
+   "teams": 26,
+   "featurizer_points": [
+    1.5377386872422885,
+    2.6727779119020463
+   ],
+   "rows": 1242,
+   "rows_predicted": 531
+  },
+  "27": {
+   "cutoff": [
+    "2024-25",
+    22
+   ],
+   "predicted_players": 178,
+   "players": 407,
+   "mtm_ge_60": 180,
+   "trained": 178,
+   "log: Not training %s.": 2,
+   "build_s": 0.14052987098693848,
+   "train_s": 17.752390146255493,
+   "predict_s": 0.0823829174041748,
+   "device": "METAL",
+   "teams": 26,
+   "featurizer_points": [
+    1.522685035208266,
+    2.6613605593022607
+   ],
+   "rows": 1221,
+   "rows_predicted": 534
+  },
+  "28": {
+   "cutoff": [
+    "2024-25",
+    25
+   ],
+   "predicted_players": 193,
+   "players": 422,
+   "mtm_ge_60": 194,
+   "trained": 193,
+   "log: Not training %s.": 1,
+   "build_s": 0.14201712608337402,
+   "train_s": 22.208266735076904,
+   "predict_s": 0.0871431827545166,
+   "device": "METAL",
+   "teams": 26,
+   "featurizer_points": [
+    1.5084283955683218,
+    2.6534172503594706
+   ],
+   "rows": 1266,
+   "rows_predicted": 579
+  },
+  "29": {
+   "cutoff": [
+    "2024-25",
+    28
+   ],
+   "predicted_players": 174,
+   "players": 420,
+   "mtm_ge_60": 180,
+   "trained": 174,
+   "log: Not training %s.": 6,
+   "build_s": 0.1464698314666748,
+   "train_s": 22.25303316116333,
+   "predict_s": 0.07686591148376465,
+   "device": "METAL",
+   "teams": 26,
+   "featurizer_points": [
+    1.4934900771078246,
+    2.642345898112626
+   ],
+   "rows": 1179,
+   "rows_predicted": 488
+  },
+  "30": {
+   "cutoff": [
+    "2024-25",
+    31
+   ],
+   "predicted_players": 177,
+   "players": 411,
+   "mtm_ge_60": 177,
+   "trained": 177,
+   "build_s": 0.14542007446289062,
+   "train_s": 23.32976508140564,
+   "predict_s": 0.08820104598999023,
+   "device": "METAL",
+   "teams": 26,
+   "featurizer_points": [
+    1.4790606713419199,
+    2.6277419093967183
+   ],
+   "rows": 1233,
+   "rows_predicted": 531
+  },
+  "31": {
+   "cutoff": [
+    "2024-25",
+    34
+   ],
+   "predicted_players": 178,
+   "players": 418,
+   "mtm_ge_60": 178,
+   "trained": 178,
+   "build_s": 0.15094494819641113,
+   "train_s": 21.196499824523926,
+   "predict_s": 0.08139610290527344,
+   "device": "METAL",
+   "teams": 26,
+   "featurizer_points": [
+    1.4637794117647058,
+    2.615692548431835
+   ],
+   "rows": 1173,
+   "rows_predicted": 502
+  },
+  "32": {
+   "cutoff": [
+    "2024-25",
+    37
+   ],
+   "predicted_players": 181,
+   "players": 409,
+   "mtm_ge_60": 181,
+   "trained": 181,
+   "build_s": 0.26165294647216797,
+   "train_s": 20.06533718109131,
+   "predict_s": 0.07546591758728027,
+   "device": "METAL",
+   "teams": 26,
+   "featurizer_points": [
+    1.4510549785585047,
+    2.604005811350723
+   ],
+   "rows": 818,
+   "rows_predicted": 362
+  }
+ },
+ "metrics_all_rows_unpredicted_as_0": {
+  "MLP": {
+   "rows": 37836,
+   "mean_pred": 1.3129690218984322,
+   "mean_actual": 2.0283856644465588,
+   "mse": 10.942038101051732,
+   "mse_h": {
+    "1": 11.404012808110172,
+    "2": 10.898290598569554,
+    "3": 10.481734679423084
+   },
+   "spearman3": 0.42958287502096787,
+   "spearman_groups": 115,
+   "capture_pct": 30.82375394604589,
+   "rmse3": 6.893632978341537,
+   "player_cutoffs_full3": 10933,
+   "pearson_h1": 0.26215978123515093,
+   "calibration_slope_h1": {
+    "GKP": 0.3576590960440712,
+    "DEF": 0.299326835833916,
+    "MID": 0.33952821795318233,
+    "FWD": 0.344858089303648
+   },
+   "top_decile_bias_h1": -3.184698029391948,
+   "captain_mean_pts": 5.545454545454546,
+   "rmse_category_h1": {
+    "Zeros": 1.4166173170418774,
+    "Blanks": 2.3240948368721384,
+    "Tickers": 3.0615832224499524,
+    "Haulers": 6.882940673320188
+   },
+   "n_category_h1": {
+    "Zeros": 3824,
+    "Blanks": 6392,
+    "Tickers": 874,
+    "Haulers": 2115
+   },
+   "regulars": {
+    "rows": 17020,
+    "mse": 15.453287520058364,
+    "spearman3": 0.18883973776266
+   }
+  },
+  "B0": {
+   "rows": 37836,
+   "mean_pred": 2.0692788488161944,
+   "mean_actual": 2.0283856644465588,
+   "mse": 7.665037000544492,
+   "mse_h": {
+    "1": 7.883841347902702,
+    "2": 7.721801881246327,
+    "3": 7.3662298806299695
+   },
+   "spearman3": 0.4761937423135378,
+   "spearman_groups": 115,
+   "capture_pct": 38.645464143433585,
+   "rmse3": 5.618489619437665,
+   "player_cutoffs_full3": 10933,
+   "pearson_h1": 0.3895968973916234,
+   "calibration_slope_h1": {
+    "GKP": 0.6705498166154703,
+    "DEF": 0.6565753882239385,
+    "MID": 0.6682859769180212,
+    "FWD": 0.6433925645377545
+   },
+   "top_decile_bias_h1": -1.3609690201729105,
+   "captain_mean_pts": 8.303030303030303,
+   "rmse_category_h1": {
+    "Zeros": 1.7895367966102425,
+    "Blanks": 1.7170031128297352,
+    "Tickers": 2.0000938971764994,
+    "Haulers": 5.7332098580069175
+   },
+   "n_category_h1": {
+    "Zeros": 3824,
+    "Blanks": 6392,
+    "Tickers": 874,
+    "Haulers": 2115
+   },
+   "regulars": {
+    "rows": 17020,
+    "mse": 10.448997833172198,
+    "spearman3": 0.299778974332228
+   }
+  },
+  "R2-V1": {
+   "rows": 37836,
+   "mean_pred": 1.9921326117868154,
+   "mean_actual": 2.0283856644465588,
+   "mse": 6.929750462626933,
+   "mse_h": {
+    "1": 7.032167279340182,
+    "2": 6.966747376540588,
+    "3": 6.779014331980485
+   },
+   "spearman3": 0.5671901380517387,
+   "spearman_groups": 115,
+   "capture_pct": 48.52191432262187,
+   "rmse3": 5.102247258591168,
+   "player_cutoffs_full3": 10933,
+   "pearson_h1": 0.4600363980691933,
+   "calibration_slope_h1": {
+    "GKP": 1.059804371102736,
+    "DEF": 0.9279881938862505,
+    "MID": 0.997411977596851,
+    "FWD": 1.0417892521341636
+   },
+   "top_decile_bias_h1": 0.05653554969093816,
+   "captain_mean_pts": 7.242424242424242,
+   "rmse_category_h1": {
+    "Zeros": 1.510892353402387,
+    "Blanks": 1.4458667640485925,
+    "Tickers": 1.5207157495405934,
+    "Haulers": 5.701250087180175
+   },
+   "n_category_h1": {
+    "Zeros": 3824,
+    "Blanks": 6392,
+    "Tickers": 874,
+    "Haulers": 2115
+   },
+   "regulars": {
+    "rows": 17020,
+    "mse": 9.515676282515734,
+    "spearman3": 0.34217657548495406
+   }
+  }
+ },
+ "metrics_predicted_subset": {
+  "MLP": {
+   "rows": 16922,
+   "mean_pred": 2.9356752105276613,
+   "mean_actual": 2.8897293464129534,
+   "mse": 15.46796794654257,
+   "mse_h": {
+    "1": 16.116909804205918,
+    "2": 15.62619184360608,
+    "3": 14.587675677113218
+   },
+   "spearman3": 0.18812770169429735,
+   "spearman_groups": 113,
+   "capture_pct": 18.978903815738413,
+   "rmse3": 7.541108915929131,
+   "player_cutoffs_full3": 4876,
+   "pearson_h1": 0.14799221034012727,
+   "calibration_slope_h1": {
+    "GKP": 0.21334508131922966,
+    "DEF": 0.161832414798262,
+    "MID": 0.15113133460443587,
+    "FWD": 0.12400640125746454
+   },
+   "top_decile_bias_h1": -4.707126529639577,
+   "captain_mean_pts": 5.545454545454546,
+   "rmse_category_h1": {
+    "Zeros": 3.669812462736838,
+    "Blanks": 2.9696452848311696,
+    "Tickers": 2.919265196136483,
+    "Haulers": 6.092514400232548
+   },
+   "n_category_h1": {
+    "Zeros": 569,
+    "Blanks": 3334,
+    "Tickers": 577,
+    "Haulers": 1439
+   },
+   "regulars": {
+    "rows": 16922,
+    "mse": 15.46796794654257,
+    "spearman3": 0.18812770169429735
+   }
+  },
+  "B0": {
+   "rows": 16922,
+   "mean_pred": 3.024282398418139,
+   "mean_actual": 2.8897293464129534,
+   "mse": 10.458328330544834,
+   "mse_h": {
+    "1": 10.684713544829245,
+    "2": 10.7130438792992,
+    "3": 9.94232587626782
+   },
+   "spearman3": 0.3019887417996335,
+   "spearman_groups": 113,
+   "capture_pct": 31.37077857875588,
+   "rmse3": 6.377276195866012,
+   "player_cutoffs_full3": 4876,
+   "pearson_h1": 0.30547951334416573,
+   "calibration_slope_h1": {
+    "GKP": 0.5161910817470791,
+    "DEF": 0.5763139236415998,
+    "MID": 0.5669095124411212,
+    "FWD": 0.393054021721795
+   },
+   "top_decile_bias_h1": -1.704090113735783,
+   "captain_mean_pts": 8.454545454545455,
+   "rmse_category_h1": {
+    "Zeros": 3.039446968292702,
+    "Blanks": 2.0694890248303133,
+    "Tickers": 1.9853020275072788,
+    "Haulers": 5.3659192595288
+   },
+   "n_category_h1": {
+    "Zeros": 569,
+    "Blanks": 3334,
+    "Tickers": 577,
+    "Haulers": 1439
+   },
+   "regulars": {
+    "rows": 16922,
+    "mse": 10.458328330544834,
+    "spearman3": 0.3019887417996335
+   }
+  },
+  "R2-V1": {
+   "rows": 16922,
+   "mean_pred": 2.9492956878743164,
+   "mean_actual": 2.8897293464129534,
+   "mse": 9.53267358935106,
+   "mse_h": {
+    "1": 9.69850802103263,
+    "2": 9.750012187359575,
+    "3": 9.12248649526452
+   },
+   "spearman3": 0.34398154668092806,
+   "spearman_groups": 113,
+   "capture_pct": 41.55107229341611,
+   "rmse3": 5.84027775505498,
+   "player_cutoffs_full3": 4876,
+   "pearson_h1": 0.36278212953552835,
+   "calibration_slope_h1": {
+    "GKP": 1.031626817693529,
+    "DEF": 1.144792381436149,
+    "MID": 1.0008704192100937,
+    "FWD": 0.7982745209886801
+   },
+   "top_decile_bias_h1": 0.07546707390206685,
+   "captain_mean_pts": 6.96969696969697,
+   "rmse_category_h1": {
+    "Zeros": 2.783451231230899,
+    "Blanks": 1.7555899437277738,
+    "Tickers": 1.3744747164830522,
+    "Haulers": 5.378729284546168
+   },
+   "n_category_h1": {
+    "Zeros": 569,
+    "Blanks": 3334,
+    "Tickers": 577,
+    "Haulers": 1439
+   },
+   "regulars": {
+    "rows": 16922,
+    "mse": 9.53267358935106,
+    "spearman3": 0.34398154668092806
+   }
+  }
+ },
+ "dm": {
+  "R2-V1_vs_MLP": {
+   "mean_diff": 4.026427592423587,
+   "se": 0.14847658810183795,
+   "stat": 27.118265875438343,
+   "p_one_sided": 2.9984987788330373e-162,
+   "n_cutoffs": 33
+  },
+  "R2-V1_vs_MLP_predicted_subset": {
+   "mean_diff": 5.950772885289008,
+   "se": 0.2265034069623591,
+   "stat": 26.272332787815074,
+   "p_one_sided": 1.9863535564587594e-152,
+   "n_cutoffs": 33
+  },
+  "MLP_vs_B0": {
+   "mean_diff": -3.2777171449894116,
+   "se": 0.1476295378622702,
+   "stat": -22.20231257546394,
+   "p_one_sided": 1.0,
+   "n_cutoffs": 33
+  },
+  "MLP_vs_B0_predicted_subset": {
+   "mean_diff": -5.0009041155379235,
+   "se": 0.21558497029358256,
+   "stat": -23.196905186515167,
+   "p_one_sided": 1.0,
+   "n_cutoffs": 33
+  }
+ },
+ "yardsticks": {
+  "noise_ceiling_max_pearson_3fixtures": {
+   "2022-23": 0.513,
+   "2023-24": 0.541,
+   "2024-25": 0.396,
+   "source": "EVIDENCE.md section 5 (scratch/eval_loss.py)"
+  },
+  "openfpl_rmse_h1": {
+   "Zeros": 0.818,
+   "Blanks": 1.291,
+   "Tickers": 1.517,
+   "Haulers": 5.142,
+   "source": "PRIOR-ART.md section 1, 2024-25 GW32-38"
+  }
+ }
+}
