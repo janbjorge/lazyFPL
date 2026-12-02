@@ -10,8 +10,6 @@ description = "Fantasy Premier League Team Optimizer - Win at FPL with lazines"
 readme = "README.md"
 license = {text = "MIT"}
 authors = [{name = "JeyBee", email = "janbjorge@gmail.com"}]
-homepage = "https://github.com/janbjorge/lazyFPL"
-repository = "https://github.com/janbjorge/lazyFPL"
 keywords = [
     "fantasy premier league",
     "FPL",
@@ -64,6 +62,10 @@ dev = [
 [project.scripts]
 fpl = "lazyfpl.__main__:main"
 
+[project.urls]
+Homepage = "https://github.com/janbjorge/lazyFPL"
+Repository = "https://github.com/janbjorge/lazyFPL"
+
 [tool.ruff]
 line-length = 88
 extend-exclude = ["research"]  # research scripts, not shipped code
@@ -100,6 +102,3 @@ select = [
 
 [tool.ruff.lint.isort]
 combine-as-imports = true
-
-[tool.hatch.metadata]
-allow-direct-references = true
