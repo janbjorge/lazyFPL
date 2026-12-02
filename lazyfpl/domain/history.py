@@ -39,6 +39,33 @@ def _num(x: float | None) -> float:
     return math.nan if x is None else float(x)
 
 
+def ewma_after(
+    values: np.ndarray,
+    starts: np.ndarray,
+    ends: np.ndarray,
+    offs: np.ndarray,
+    hl: float,
+) -> tuple[np.ndarray, np.ndarray]:
+    """S and W of a per-group EWMA after j rows (j = 0..n), NaN values skipped."""
+    S, W = np.zeros(len(values) + len(starts)), np.zeros(len(values) + len(starts))
+    dec = 0.5 ** (1 / hl) if hl < 1e8 else 1.0  # noqa: PLR2004
+    if len(starts) == 1:  # one long group (the league): a scalar loop is faster
+        a = w = 0.0
+        for j, x in enumerate(values[starts[0] : ends[0]].tolist(), offs[0] + 1):
+            a, w = (a * dec, w * dec) if math.isnan(x) else (a * dec + x, w * dec + 1)
+            S[j], W[j] = a, w
+        return S, W
+    acc, wt = np.zeros(len(starts)), np.zeros(len(starts))
+    for j in range(int((ends - starts).max(initial=0))):  # row j of every group
+        g = np.flatnonzero(ends - starts > j)
+        v = values[starts[g] + j]
+        ok = ~np.isnan(v)
+        acc[g] = acc[g] * dec + np.where(ok, v, 0.0)
+        wt[g] = wt[g] * dec + ok
+        S[offs[g] + j + 1], W[offs[g] + j + 1] = acc[g], wt[g]
+    return S, W
+
+
 class History:
     def __init__(self, games: Iterable[Game]) -> None:
         cols: dict[str, list[float]] = collections.defaultdict(list)
@@ -49,10 +76,9 @@ class History:
         self.pos_of: dict[tuple[int, int], int] = {}  # (season, code) -> position
         for g in games:
             si, ko = SEASONS.index(g.session), g.kickoff.timestamp()
+            pos = POSITION_NAMES.index(g.position)
             self.deadline[si, g.gw] = min(self.deadline.get((si, g.gw), ko), ko)
-            self.pos_of.setdefault(
-                (si, g.player_code), POSITION_NAMES.index(g.position)
-            )
+            self.pos_of.setdefault((si, g.player_code), pos)
             if g.upcoming:
                 self.unfinished.add((si, g.gw))
                 continue
@@ -74,7 +100,7 @@ class History:
                 ("kickoff", ko),
                 ("fixture", g.fixture),
                 ("code", g.player_code),
-                ("pos", POSITION_NAMES.index(g.position)),
+                ("pos", pos),
                 ("team", g.team_code),
                 ("opp", g.opponent_code),
                 ("home", int(g.is_home)),
@@ -98,20 +124,6 @@ class History:
                     ("ga", ga),
                 ):
                     mcols[k].append(v)
-        xg_for: dict[tuple[float, float, float], float] = collections.defaultdict(float)
-        for s, f, t, xg in zip(
-            cols["season"], cols["fixture"], cols["team"], cols["expected_goals"]
-        ):
-            if not math.isnan(xg):
-                xg_for[s, f, t] += xg
-        mcols["xgf"] = [
-            xg_for.get((s, f, t), math.nan)
-            for s, f, t in zip(mcols["season"], mcols["fixture"], mcols["team"])
-        ]
-        mcols["xga"] = [
-            xg_for.get((s, f, o), math.nan)
-            for s, f, o in zip(mcols["season"], mcols["fixture"], mcols["opp"])
-        ]
         keys: tuple[str, ...] = ("season", "gw", "kickoff", "fixture", "code", "pos")
         keys = (*keys, "team", "opp")
         keys = (*keys, "home", "total_points", *STATS)
@@ -122,47 +134,33 @@ class History:
         self.pidx = np.repeat(np.arange(len(self.codes)), self.end - self.start)
         self.pidx_of = {int(c): i for i, c in enumerate(self.codes)}  # played only
         self.pkey = self.pidx * BIG + self.r["kickoff"]
-        mkeys = (
-            "season",
-            "gw",
-            "kickoff",
-            "fixture",
-            "team",
-            "opp",
-            "home",
-            "gf",
-            "ga",
-        )
+        self.poff = self.start + np.arange(len(self.start))  # p's "after j rows" offset
         morder = np.lexsort((np.array(mcols["kickoff"]), np.array(mcols["team"])))
-        self.m = {
-            k: np.array(mcols[k], dtype=float)[morder] for k in (*mkeys, "xgf", "xga")
-        }
+        mkeys = ("season", "gw", "kickoff", "fixture", "team", "opp", "home", "gf")
+        self.m = {k: np.array(mcols[k], dtype=float)[morder] for k in (*mkeys, "ga")}
         self.teams, self.mstart = np.unique(self.m["team"], return_index=True)
         self.mend = np.r_[self.mstart[1:], len(self.m["team"])]
-        self.tidx_of = {int(t): i for i, t in enumerate(self.teams)}
         self.midx = np.repeat(np.arange(len(self.teams)), self.mend - self.mstart)
         self.mkey = self.midx * BIG + self.m["kickoff"]
-        # (season, gw, team) -> its finished matches (opp, home, fixture); none: a blank
-        self.team_gw: dict[tuple[int, int, int], list[tuple[int, int, int]]] = (
-            collections.defaultdict(list)
-        )
-        for s, g, t, o, h, f in zip(
-            *(self.m[k].astype(int).tolist() for k in mkeys[:2]),
-            *(
-                self.m[k].astype(int).tolist()
-                for k in ("team", "opp", "home", "fixture")
-            ),
-        ):
-            self.team_gw[s, g, t].append((o, h, f))
-        # (player index, season, gw) -> points, summed over the gameweek's fixtures
-        self.target: dict[tuple[int, int, int], float] = collections.defaultdict(float)
-        for p, s, g, pts in zip(
-            self.pidx.tolist(),
-            self.r["season"].astype(int).tolist(),
-            self.r["gw"].astype(int).tolist(),
-            self.r["total_points"].tolist(),
-        ):
-            self.target[p, s, g] += pts
+        self.rmatch = self.match_index(self.r["team"], self.r["kickoff"])
+        # a team's xG: the sum over its players' rows; NaN where none has it
+        ok = (self.rmatch >= 0) & ~np.isnan(self.r["expected_goals"])
+        xgf = np.bincount(self.rmatch[ok], self.r["expected_goals"][ok], len(self.mkey))
+        has = np.bincount(self.rmatch[ok], minlength=len(self.mkey)) > 0
+        self.m["xgf"] = np.where(has, xgf, np.nan)
+        self.m["xga"] = self.m["xgf"][
+            self.match_index(self.m["opp"], self.m["kickoff"])
+        ]
+
+    def team_index(self, codes: np.ndarray) -> np.ndarray:
+        """Index of each team code in teams; -1: no finished match."""
+        i = np.searchsorted(self.teams, codes)
+        return np.where(np.isin(codes, self.teams), i, -1)
+
+    def match_index(self, team: np.ndarray, t: np.ndarray) -> np.ndarray:
+        """Index in m of the team's match that kicked off at t; -1: none."""
+        key = self.team_index(team) * BIG + t
+        return np.where(np.isin(key, self.mkey), np.searchsorted(self.mkey, key), -1)
 
     def count_before(self, p: np.ndarray, t: np.ndarray) -> np.ndarray:
         """Rows of player index p with kickoff < t."""

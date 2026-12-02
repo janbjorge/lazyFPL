@@ -8,16 +8,24 @@ p (player index), n (his rows before t), t (unix time), team, opp, home, season,
 from __future__ import annotations
 
 import functools
-import math
 from typing import Any
 
 import numpy as np
 
-from lazyfpl.domain.history import POSITION_NAMES, History
+from lazyfpl.domain.history import POSITION_NAMES, History, ewma_after
 from lazyfpl.domain.team_share import TeamShare
 
 Query = dict[str, np.ndarray]
 SINCE_CAP = 10  # mn_since: rows since the last appearance, capped
+RATING_PRIOR = 3.0  # team_rating: prior matches at the league mean goals
+
+
+def window_mean(cum: np.ndarray, s: np.ndarray, n: np.ndarray, k: int) -> np.ndarray:
+    """Mean of the last k (fewer if not available) of the n rows from row s, with
+    cum = np.r_[0, cumsum(values)]."""
+    kk = np.minimum(k, n)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        return (cum[s + n] - cum[s + n - kk]) / kk
 
 
 class Features:
@@ -25,9 +33,6 @@ class Features:
         self.d = d = history
         self._pcache: dict[tuple, Any] = {}
         self._tcache: dict[tuple, Any] = {}
-        self.poff = d.start + np.arange(
-            len(d.start)
-        )  # player p's "after j rows" offset
         self.toff = d.mstart + np.arange(len(d.mstart))
         ko = d.m["kickoff"]
         o = np.argsort(ko, kind="stable")
@@ -36,82 +41,49 @@ class Features:
 
     @functools.cached_property
     def team_share(self) -> TeamShare:
-        return TeamShare(self)
-
-    @staticmethod
-    def _after(
-        values: np.ndarray,
-        starts: np.ndarray,
-        ends: np.ndarray,
-        offs: np.ndarray,
-        hl: float,
-    ) -> tuple[np.ndarray, np.ndarray]:
-        """S and W of a per-group EWMA after j rows (j = 0..n), NaN values skipped."""
-        n = len(values) + len(starts)
-        S, W = np.zeros(n), np.zeros(n)
-        dec = 0.5 ** (1 / hl) if hl < 1e8 else 1.0
-        for g in range(len(starts)):
-            s, e, off = starts[g], ends[g], offs[g]
-            acc = w = 0.0
-            for j in range(e - s):
-                x = values[s + j]
-                acc *= dec
-                w *= dec
-                if not math.isnan(x):
-                    acc += x
-                    w += 1.0
-                S[off + j + 1], W[off + j + 1] = acc, w
-        return S, W
+        return TeamShare(self.d)
 
     def player_sw(self, stat: str, hl: float) -> tuple[np.ndarray, np.ndarray]:
+        """stat: a row column, or ppa: points on the rows he appeared in."""
         key = (stat, hl)
         if key not in self._pcache:
-            d = self.d
-            self._pcache[key] = self._after(d.r[stat], d.start, d.end, self.poff, hl)
+            d, r = self.d, self.d.r
+            v = (
+                np.where(r["minutes"] > 0, r["total_points"], np.nan)
+                if stat == "ppa"
+                else r[stat]
+            )
+            self._pcache[key] = ewma_after(v, d.start, d.end, d.poff, hl)
         return self._pcache[key]
 
     def team_sw(self, field: str, hl: float) -> tuple[np.ndarray, np.ndarray]:
         key = (field, hl)
         if key not in self._tcache:
             d = self.d
-            self._tcache[key] = self._after(d.m[field], d.mstart, d.mend, self.toff, hl)
+            self._tcache[key] = ewma_after(d.m[field], d.mstart, d.mend, self.toff, hl)
         return self._tcache[key]
 
     def player_ewma(
         self, stat: str, hl: float, p: np.ndarray, n: np.ndarray
     ) -> np.ndarray:
         S, W = self.player_sw(stat, hl)
-        i = self.poff[p] + n
+        i = self.d.poff[p] + n
         with np.errstate(invalid="ignore", divide="ignore"):
             return S[i] / W[i]
 
     def last_mean(self, stat: str, k: int, p: np.ndarray, n: np.ndarray) -> np.ndarray:
         """Mean of the last k rows before the query (fewer if not available)."""
-        key = ("cum", stat)
-        if key not in self._pcache:
-            d = self.d
-            c = np.zeros(len(d.r[stat]) + len(d.start))
-            for g in range(len(d.start)):
-                s, e, off = d.start[g], d.end[g], self.poff[g]
-                c[off + 1 : off + 1 + e - s] = np.cumsum(np.nan_to_num(d.r[stat][s:e]))
-            self._pcache[key] = c
-        c = self._pcache[key]
-        i = self.poff[p] + n
-        kk = np.minimum(k, n)
-        with np.errstate(invalid="ignore", divide="ignore"):
-            return (c[i] - c[i - kk]) / kk
+        if ("cum", stat) not in self._pcache:
+            cum = np.r_[0.0, np.cumsum(np.nan_to_num(self.d.r[stat]))]
+            self._pcache["cum", stat] = cum
+        return window_mean(self._pcache["cum", stat], self.d.start[p], n, k)
 
     def team_rating(
-        self,
-        field: str,
-        hl: float,
-        team: np.ndarray,
-        t: np.ndarray,
-        prior_weight: float = 3.0,
+        self, field: str, hl: float, team: np.ndarray, t: np.ndarray
     ) -> np.ndarray:
         """EWMA of a team-match field before t, shrunk to the league mean goals."""
         d = self.d
-        ti = np.array([d.tidx_of.get(int(x), -1) for x in team], dtype=int)
+        ti = d.team_index(team)
         out = np.full(len(team), np.nan)
         ok = ti >= 0
         S, W = self.team_sw(field, hl)
@@ -120,7 +92,7 @@ class Features:
         k = np.searchsorted(self._league_ko, t[ok], side="left")
         with np.errstate(invalid="ignore", divide="ignore"):
             league = np.where(k > 0, self._league_cum[k] / np.maximum(k, 1), 1.4)
-        out[ok] = (S[i] + prior_weight * league) / (W[i] + prior_weight)
+        out[ok] = (S[i] + RATING_PRIOR * league) / (W[i] + RATING_PRIOR)
         return out
 
     def _mn_rows(self) -> tuple[dict[str, np.ndarray], np.ndarray, np.ndarray]:
@@ -156,19 +128,9 @@ class Features:
         kind = name[3:].rstrip("0123456789")
         arg = name[3 + len(kind) :]
         if kind in ("app", "start", "long"):
-            k = np.minimum(int(arg), n)
-            with np.errstate(invalid="ignore", divide="ignore"):
-                out = (cum[kind][s + n] - cum[kind][s + n - k]) / k
+            out = window_mean(cum[kind], s, n, int(arg))
         elif kind == "ppa":
-            key = ("mn", "ppa", float(arg))
-            if key not in self._pcache:
-                pts = np.where(d.r["minutes"] > 0, d.r["total_points"], np.nan)
-                self._pcache[key] = self._after(
-                    pts, d.start, d.end, self.poff, float(arg)
-                )
-            S, W = self._pcache[key]
-            with np.errstate(invalid="ignore", divide="ignore"):
-                out = S[self.poff[p] + n] / W[self.poff[p] + n]
+            out = self.player_ewma("ppa", float(arg), p, n)
         elif name == "mn_since":
             la = last_app[i]
             out = np.minimum(np.where(la >= s, i - la, n), SINCE_CAP).astype(float)

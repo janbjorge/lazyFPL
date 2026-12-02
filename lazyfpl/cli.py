@@ -52,19 +52,16 @@ def _players() -> list[Player]:
     repo = FileRepository(conf.data)
     now = datetime.datetime.now(datetime.UTC)
     players, features = usecases.load_players(repo, now)
-    return usecases.with_xp(
-        players, features, repo, RidgeRegressor(), conf.lookahead, now
-    )
+    return usecases.with_xp(players, features, repo, RidgeRegressor(), conf.lookahead)
 
 
 @app.command()
 def update() -> None:
     """Fetch the latest FPL data, retrain the xP model and report its accuracy.
     Run it once per gameweek."""
-    repo, regressor = FileRepository(conf.data), RidgeRegressor()
+    repo = FileRepository(conf.data)
     populate(FplApi(), repo, track=_bar)
-    _, features = usecases.load_players(repo, datetime.datetime.now(datetime.UTC))
-    print(out.backeval(usecases.train(features, repo, regressor)))
+    print(out.backeval(usecases.train(repo, RidgeRegressor())))
 
 
 @app.command()

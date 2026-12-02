@@ -7,7 +7,6 @@ behind `Predict` (see application.ports.Regressor).
 from __future__ import annotations
 
 import dataclasses
-import datetime
 import math
 from typing import Callable, Sequence
 
@@ -15,7 +14,7 @@ import numpy as np
 
 from lazyfpl.domain.features import Features, Query
 from lazyfpl.domain.history import POSITION_NAMES, SEASONS, History
-from lazyfpl.domain.models import Game, Player
+from lazyfpl.domain.models import Player
 
 # research/results/r4.json "winner". Add a feature by name; Features.matrix knows it.
 FEATURES = (
@@ -54,7 +53,7 @@ def active(d: History, p: np.ndarray, n: np.ndarray, t: np.ndarray) -> np.ndarra
     the team being that of the player's last row before t. n >= 1: rows before t."""
     last = d.start[p] + n - 1
     team = d.r["team"][last]
-    ti = np.searchsorted(d.teams, team)
+    ti = d.team_index(team)
     nm = d.team_count_before(ti, t)
     first = d.mstart[ti] + np.maximum(nm - APPEAR_WINDOW, 0)
     lo = np.where(
@@ -88,59 +87,49 @@ def expected_points(
     players: Sequence[Player],
     predict: Predict,
     lookahead: int,
-    now: datetime.datetime,
 ) -> list[tuple[float, bool] | None]:
     """Each player's (xP, estimated): predicted points summed over the next
-    `lookahead` gameweeks whose deadline is after `now` (a double counts both
-    fixtures, a blank 0), with features as of the window's first kickoff. None for a
-    player with no played game. estimated: he is outside the model's population (no
-    appearance in his team's last 5 matches, see active), so his xP is the
+    `lookahead` gameweeks of the upcoming fixtures the players hold (a double counts
+    both fixtures, a blank 0), with features as of the window's first kickoff. None
+    for a player with no played game. estimated: he is outside the model's population
+    (no appearance in his team's last 5 matches, see active), so his xP is the
     team-then-share estimate max(ts_xp, 0) per fixture."""
     d = f.d
-
-    def open_(g: Game) -> bool:
-        # A locked gameweek is past its deadline even before any match is finished.
-        return g.upcoming and (g.deadline is None or g.deadline > now)
-
-    ahead = [g for p in players for g in p.fixtures if open_(g)]
-    if not ahead:
+    ahead = [[g for g in p.fixtures if g.upcoming] for p in players]
+    if not (flat := [g for gs in ahead for g in gs]):
         return [None] * len(players)
-    t = min(g.kickoff for g in ahead).timestamp()
-    first = min(g.gw for g in ahead)
-    owner, rows, known = [], [], set()
-    for i, player in enumerate(players):
-        if player.code not in d.pidx_of:
-            continue
-        p = d.pidx_of[player.code]
-        known.add(i)
-        for g in player.fixtures:
-            if open_(g) and first <= g.gw < first + lookahead:
-                owner.append(i)
-                rows.append(
-                    (
-                        p,
-                        g.team_code,
-                        g.opponent_code,
-                        int(g.is_home),
-                        SEASONS.index(g.session),
-                        POSITION_NAMES.index(g.position),
-                    )
-                )
+    t, first = min(g.kickoff for g in flat).timestamp(), min(g.gw for g in flat)
+    rows = [
+        (
+            i,
+            d.pidx_of[player.code],
+            g.team_code,
+            g.opponent_code,
+            int(g.is_home),
+            SEASONS.index(g.session),
+            POSITION_NAMES.index(g.position),
+        )
+        for i, (player, gs) in enumerate(zip(players, ahead))
+        if player.code in d.pidx_of
+        for g in gs
+        if first <= g.gw < first + lookahead
+    ]
     xp, estimated = np.zeros(len(players)), np.zeros(len(players), bool)
     if rows:
-        q = dict(zip(("p", "team", "opp", "home", "season", "pos"), np.array(rows).T))
+        owner, *cols = np.array(rows).T
+        q = dict(zip(("p", "team", "opp", "home", "season", "pos"), cols))
         q["t"] = np.full(len(rows), t)
         q["n"] = d.count_before(q["p"], q["t"])
         ok = q["n"] >= 1
         ok[ok] = active(d, q["p"][ok], q["n"][ok], q["t"][ok])
+        x = f.matrix(FEATURES, q)
         # The ridge never saw such rows and extrapolates them below 0.
-        structural = np.maximum(f.matrix(("ts_xp",), q)[:, 0], 0.0)
-        pred = np.where(ok, predict(f.matrix(FEATURES, q)), structural)
-        xp = np.bincount(owner, pred, minlength=len(players))
-        estimated[np.array(owner)[~ok]] = True
+        structural = np.maximum(x[:, FEATURES.index("ts_xp")], 0.0)
+        xp = np.bincount(owner, np.where(ok, predict(x), structural), len(players))
+        estimated[owner[~ok]] = True
     return [
-        (float(xp[i]), bool(estimated[i])) if i in known else None
-        for i in range(len(players))
+        (float(xp[i]), bool(estimated[i])) if p.code in d.pidx_of else None
+        for i, p in enumerate(players)
     ]
 
 
@@ -164,30 +153,29 @@ def gameweek_rows(f: Features, si: int, g: int, t: float) -> tuple[Query, np.nda
     last = d.start[p] + n - 1
     team = d.r["team"][last]
     same = d.r["season"][last] == si
-    rows: dict[str, list] = {k: [] for k in ("row", "p", "n", "team", "opp", "home")}
-    rows |= {"pos": []}
+    # team -> its finished matches (opp, home) in the gameweek; none: a blank
+    fixtures: dict[int, list[tuple[int, int]]] = {}
+    m = d.m
+    for j in np.flatnonzero((m["season"] == si) & (m["gw"] == g)):
+        fixtures.setdefault(int(m["team"][j]), []).append(
+            (int(m["opp"][j]), int(m["home"][j]))
+        )
+    # points summed over the gameweek's fixtures
+    sel = (d.r["season"] == si) & (d.r["gw"] == g)
+    points = np.bincount(d.pidx[sel], d.r["total_points"][sel], len(d.codes))
+    rows: list[tuple[int, ...]] = []
     y: list[float] = []
     for k in range(len(p)):
-        fixtures = d.team_gw.get((si, g, int(team[k])))
-        if not fixtures:
+        if not (matches := fixtures.get(int(team[k]))):
             continue  # a blank, or a team out of this season
         pk, code = int(p[k]), int(d.codes[p[k]])
         last_pos = int(d.r["pos"][last[k]])
         pos = last_pos if same[k] else d.pos_of.get((si, code), last_pos)
-        for opp, home, _ in fixtures:
-            for key, v in (
-                ("row", len(y)),
-                ("p", pk),
-                ("n", int(n[k])),
-                ("team", int(team[k])),
-                ("opp", opp),
-                ("home", home),
-                ("pos", pos),
-            ):
-                rows[key].append(v)
-        y.append(d.target.get((pk, si, g), 0.0))
-    q = {k: np.array(v, dtype=int) for k, v in rows.items()}
-    q |= {"t": np.full(len(q["p"]), t), "season": np.full(len(q["p"]), si)}
+        rows += [(len(y), pk, int(n[k]), int(team[k]), o, h, pos) for o, h in matches]
+        y.append(points[pk])
+    keys = ("row", "p", "n", "team", "opp", "home", "pos")
+    q = dict(zip(keys, np.array(rows, dtype=int).reshape(-1, len(keys)).T))
+    q |= {"t": np.full(len(rows), t), "season": np.full(len(rows), si)}
     return q, np.array(y)
 
 

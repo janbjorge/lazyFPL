@@ -79,17 +79,14 @@ def with_xp(
     repo: Repository,
     regressor: Regressor,
     lookahead: int,
-    now: datetime.datetime,
 ) -> list[Player]:
-    """Copies of `players` with xP: predicted points over the next `lookahead`
-    gameweeks still open at `now` (None without a model or a played game)."""
+    """Copies of `players` (see load_players) with xP: predicted points over the next
+    `lookahead` gameweeks still open (None without a model or a played game)."""
     try:
         if (model := repo.load_model()) is None:
             raise ValueError("No xP model; run `fpl update`.")
         predict = regressor.predictor(model)
-        expected = prediction.expected_points(
-            features, players, predict, lookahead, now
-        )
+        expected = prediction.expected_points(features, players, predict, lookahead)
     except ValueError as e:  # also a model trained on another feature list
         log.warning("%s", e)
         return list(players)
@@ -100,11 +97,12 @@ def with_xp(
 
 
 def train(
-    features: Features, repo: Repository, regressor: Regressor, gameweeks: int = 5
+    repo: Repository, regressor: Regressor, gameweeks: int = 5
 ) -> prediction.BackEval:
     """Fits and stores the one xP model on every eligible played game, then checks
     the same recipe walk-forward over the last `gameweeks` finished gameweeks:
     refit on the games before each deadline, scored against the last-10 mean."""
+    features = Features(History(repo.games()))
     x, y, t = prediction.training_set(features)
     repo.save_model(regressor.fit(x, y))
 

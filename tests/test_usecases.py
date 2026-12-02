@@ -57,11 +57,11 @@ def test_trained_model_gives_xp_over_the_lookahead() -> None:
     repo = MemoryRepository(league(6, upcoming=(1, 0, 2, 1)))
     players, features = usecases.load_players(repo, NOW)
 
-    check = usecases.train(features, repo, ConstantRegressor(), gameweeks=2)
+    check = usecases.train(repo, ConstantRegressor(), gameweeks=2)
     assert isinstance(check, BackEval)
     assert repo.model is not None
 
-    rated = usecases.with_xp(players, features, repo, ConstantRegressor(), 3, NOW)
+    rated = usecases.with_xp(players, features, repo, ConstantRegressor(), 3)
     assert len(rated) == 12
     assert {p.xP for p in rated} == {round(3 * float(repo.model), 1)}
 
@@ -78,7 +78,7 @@ def test_without_a_usable_model_xp_is_none(
     repo = MemoryRepository(league(3, upcoming=(1,)))
     repo.model = model
     players, features = usecases.load_players(repo, NOW)
-    rated = usecases.with_xp(players, features, repo, regressor, 3, NOW)
+    rated = usecases.with_xp(players, features, repo, regressor, 3)
     assert [p.xP for p in rated] == [None] * 12
     (record,) = [r for r in caplog.records if r.levelname == "WARNING"]
     assert "fpl update" in record.getMessage()
@@ -115,8 +115,7 @@ def test_a_locked_gameweek_is_no_longer_upcoming() -> None:
 
 def test_train_checks_the_last_finished_gameweeks() -> None:
     repo = MemoryRepository(league(6, upcoming=(1,)))
-    _, features = usecases.load_players(repo, NOW)
-    result = usecases.train(features, repo, ConstantRegressor(), gameweeks=2)
+    result = usecases.train(repo, ConstantRegressor(), gameweeks=2)
     assert isinstance(result, BackEval)
     assert result.gameweeks == [("2024-25", 5), ("2024-25", 6)]
 

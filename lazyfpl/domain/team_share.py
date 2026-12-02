@@ -18,15 +18,10 @@ weighted by their pattern's pooled P(appear) and P(60+).
 from __future__ import annotations
 
 import math
-from typing import TYPE_CHECKING
 
 import numpy as np
 
-from lazyfpl.domain.history import SEASONS
-
-if TYPE_CHECKING:
-    from lazyfpl.domain.features import Features
-    from lazyfpl.domain.history import History
+from lazyfpl.domain.history import BIG, SEASONS, History, ewma_after
 
 GKP, DEF, MID, FWD = range(4)
 # Scoring tables, [season, position]. GKP goal: 6 to 2023-24, 10 from 2024-25
@@ -61,17 +56,41 @@ SAVES0 = (3.0, 10.0)  # GKP saves per 90 and pseudo appearances before any row
 DC0 = (np.array([0.0, 0.25, 0.15, 0.01]), 20.0)  # P(hit) and pseudo rows, a guess
 # pseudo rows; P(appear), P(60+), 60+ and 1-59 minutes with no rows before
 APP0 = (20.0, 0.5, 0.3, 88.0, 30.0)
-Pool = list[tuple[np.ndarray, np.ndarray, np.ndarray]]
+GROUPS = 160  # pool groups: a position, or a minutes-pattern cell (40 per position)
+# group * BIG + kickoff of the rows, and per group a 0 then the cumulative vals, den
+Pool = tuple[np.ndarray, np.ndarray, np.ndarray]
 
 
-def e_floor(mu: np.ndarray, k: int, nmax: int = 60) -> np.ndarray:
-    """E[floor(N / k)] for N ~ Poisson(mu)."""
+def e_floor(mu: np.ndarray, k: int) -> np.ndarray:
+    """E[floor(N / k)] for N ~ Poisson(mu), N up to 60."""
     pk = np.exp(-mu)
     out = np.zeros_like(mu)
-    for j in range(1, nmax + 1):
+    for j in range(1, 61):
         pk = pk * mu / j
         out += (j // k) * pk
     return out
+
+
+def blend(ok: np.ndarray, xg: np.ndarray, goals: np.ndarray) -> np.ndarray:
+    """W_XG * xG + (1 - W_XG) * goals where ok (xG is usable), else goals."""
+    return np.where(ok, W_XG * xg + (1 - W_XG) * goals, goals)
+
+
+def last_minutes(mn: np.ndarray, end: np.ndarray, n: np.ndarray, k: int) -> np.ndarray:
+    """Minutes of the k rows before row index end, newest first; 0 past the n rows
+    there are."""
+    i = np.arange(k)
+    return np.where(n[:, None] > i, mn[np.maximum(end[:, None] - 1 - i, 0)], 0.0)
+
+
+def pattern(
+    pos: np.ndarray, n: np.ndarray, last3: np.ndarray
+) -> tuple[np.ndarray, ...]:
+    """Each of the last 3 rows as 0, 1-59 or 60+ minutes (0, 1, 2), and the minutes
+    pattern: cell = 40 pos + (3^k - 1) / 2 + code, k = min(n, 3) rows."""
+    st = (last3 > 0).astype(int) + (last3 >= 60)
+    code = (st * 3 ** np.arange(3)).sum(1)
+    return st, 40 * pos + (3 ** np.minimum(n, 3) - 1) // 2 + code
 
 
 def explained_points(d: History) -> np.ndarray:
@@ -98,17 +117,12 @@ def explained_points(d: History) -> np.ndarray:
 class TeamModel:
     """As-of team attack and defence ratings and the Poisson means of a fixture."""
 
-    def __init__(self, f: Features, hl: float = HL_TEAM) -> None:
-        self.d = d = f.d
+    def __init__(self, d: History) -> None:
+        self.d = d
         m = d.m
-        # populate blanks zero-filled xG to None; 0.0/0.0 guards data without that fix
-        self.xg_ok = ~(
-            np.isnan(m["xgf"])
-            | np.isnan(m["xga"])
-            | ((m["xgf"] == 0) & (m["xga"] == 0))
-        )
-        xf = np.where(self.xg_ok, W_XG * m["xgf"] + (1 - W_XG) * m["gf"], m["gf"])
-        xa = np.where(self.xg_ok, W_XG * m["xga"] + (1 - W_XG) * m["ga"], m["ga"])
+        self.xg_ok = ~(np.isnan(m["xgf"]) | np.isnan(m["xga"]))
+        xf = blend(self.xg_ok, m["xgf"], m["gf"])
+        xa = blend(self.xg_ok, m["xga"], m["ga"])
         # A spell is a team's run of consecutive seasons; a promoted team starts anew.
         new = np.r_[
             True,
@@ -119,19 +133,17 @@ class TeamModel:
         self.sp_start = np.flatnonzero(new)
         self.sp_off = self.sp_start + np.arange(len(self.sp_start))
         ends = np.r_[self.sp_start[1:], len(new)]
-        self.Sf, self.Wf = f._after(xf, self.sp_start, ends, self.sp_off, hl)
-        self.Sa, self.Wa = f._after(xa, self.sp_start, ends, self.sp_off, hl)
-        self.played = set(
-            zip(m["season"].astype(int).tolist(), m["team"].astype(int).tolist())
-        )
+        self.Sf, self.Wf = ewma_after(xf, self.sp_start, ends, self.sp_off, HL_TEAM)
+        self.Sa, self.Wa = ewma_after(xa, self.sp_start, ends, self.sp_off, HL_TEAM)
+        self.played = m["season"] * BIG + m["team"]  # (season, team) of each match
         o = np.argsort(m["kickoff"], kind="stable")
         self.lko = m["kickoff"][o]
         one, end = np.array([0]), np.array([len(o)])
-        self.Lx = f._after(xf[o], one, end, one, HL_LEAGUE)
-        self.Lh = f._after(
+        self.Lx = ewma_after(xf[o], one, end, one, HL_LEAGUE)
+        self.Lh = ewma_after(
             np.where(m["home"][o] == 1, m["gf"][o], np.nan), one, end, one, HL_LEAGUE
         )
-        self.La = f._after(
+        self.La = ewma_after(
             np.where(m["home"][o] == 0, m["gf"][o], np.nan), one, end, one, HL_LEAGUE
         )
 
@@ -152,7 +164,7 @@ class TeamModel:
         # early-season ratings matter
         d = self.d
         # -1: no finished match yet, prior only
-        ti = np.array([d.tidx_of.get(int(x), -1) for x in team], dtype=int)
+        ti = d.team_index(team)
         n = np.zeros(len(ti), int)
         n[ti >= 0] = d.team_count_before(ti[ti >= 0], t[ti >= 0])
         last = np.maximum(d.mstart[np.maximum(ti, 0)] + n - 1, 0)
@@ -163,12 +175,7 @@ class TeamModel:
         sf, sa, wf, wa = (
             np.where(ok, a[i], 0.0) for a in (self.Sf, self.Sa, self.Wf, self.Wa)
         )
-        weak = np.array(
-            [
-                s > 0 and (s - 1, x) not in self.played
-                for s, x in zip(season.astype(int).tolist(), team.astype(int).tolist())
-            ]
-        )
+        weak = (season > 0) & ~np.isin((season - 1) * BIG + team, self.played)
         att = (sf + K_TEAM * np.where(weak, WEAK[0], 1.0) * lg_x) / (wf + K_TEAM) / lg_x
         dfn = (sa + K_TEAM * np.where(weak, WEAK[1], 1.0) * lg_x) / (wa + K_TEAM) / lg_x
         return att, dfn
@@ -193,56 +200,26 @@ class TeamModel:
 
 
 class TeamShare:
-    def __init__(self, f: Features) -> None:
-        self.f, self.d = f, f.d
-        d, r, m = f.d, f.d.r, f.d.m
-        self.team = TeamModel(f)
-        key = {
-            k: j
-            for j, k in enumerate(
-                zip(
-                    m["season"].astype(int).tolist(),
-                    m["fixture"].astype(int).tolist(),
-                    m["team"].astype(int).tolist(),
-                )
-            )
-        }
-        j = np.array(
-            [
-                key.get(k, -1)
-                for k in zip(
-                    r["season"].astype(int).tolist(),
-                    r["fixture"].astype(int).tolist(),
-                    r["team"].astype(int).tolist(),
-                )
-            ]
-        )
+    def __init__(self, d: History) -> None:
+        self.d = d
+        r, m = d.r, d.m
+        self.team = TeamModel(d)
+        j = d.rmatch
         jj = np.maximum(j, 0)
         tg = np.where(j >= 0, m["gf"][jj], np.nan)
         okx = (j >= 0) & self.team.xg_ok[jj] & ~np.isnan(r["expected_goals"])
-        mn = np.nan_to_num(r["minutes"])
-        den = np.where(okx, W_XG * m["xgf"][jj] + (1 - W_XG) * tg, tg) * mn / 90
-        num_g = np.where(
-            np.isnan(den),
-            np.nan,
-            np.where(
-                okx,
-                W_XG * r["expected_goals"] + (1 - W_XG) * r["goals_scored"],
-                r["goals_scored"],
-            ),
-        )
-        num_a = np.where(
-            np.isnan(den),
-            np.nan,
-            np.where(
-                okx,
-                W_XG * r["expected_assists"] + (1 - W_XG) * r["assists"],
-                r["assists"],
-            ),
+        self.mn = mn = np.nan_to_num(r["minutes"])
+        den = blend(okx, m["xgf"][jj], tg) * mn / 90
+        num_g, num_a = (
+            np.where(np.isnan(den), np.nan, blend(okx, r[xg], r[g]))
+            for xg, g in (
+                ("expected_goals", "goals_scored"),
+                ("expected_assists", "assists"),
+            )
         )
 
         def ew(v: np.ndarray, hl: float) -> np.ndarray:
-            return f._after(v, d.start, d.end, f.poff, hl)[0]
+            return ewma_after(v, d.start, d.end, d.poff, hl)[0]
 
         self.Sg, self.Sa, self.Sd = (
             ew(num_g, HL_SHARE),
@@ -272,7 +249,7 @@ class TeamShare:
             for b, mask in (("60", b60), ("1", b1)):
                 vb = np.where(mask, v, np.nan)
                 self.eb[name + b] = (
-                    f._after(vb, d.start, d.end, f.poff, HL_EB),
+                    ewma_after(vb, d.start, d.end, d.poff, HL_EB),
                     self._pool(vb, ones, pos),
                 )
         sv = np.where(mn > 0, r["saves"], np.nan)
@@ -282,56 +259,37 @@ class TeamShare:
             ew(m90, HL_EB),
             self._pool(np.where(pos == GKP, sv, np.nan), m90, pos),
         )
-        # minutes pattern of each row's last 3 rows, a row being 0, 1-59 or 60+:
-        # cell = 40 pos + (3^k - 1) / 2 + code
+        # minutes pattern of each row's last 3 rows; act: appeared in one of the last 5
         nrow = np.arange(len(mn)) - d.start[d.pidx]
-        code, act = np.zeros(len(mn), int), np.zeros(len(mn), bool)
-        for i in range(5):
-            prev = np.zeros(len(mn))
-            ok = nrow > i
-            prev[ok] = mn[np.flatnonzero(ok) - 1 - i]
-            if i < 3:
-                code += ((prev > 0).astype(int) + (prev >= 60)) * 3**i
-            act |= prev > 0
-        cell = 40 * pos + (3 ** np.minimum(nrow, 3) - 1) // 2 + code
+        last5 = last_minutes(mn, np.arange(len(mn)), nrow, 5)
+        _, cell = pattern(pos, nrow, last5[:, :3])
+        act = (last5 > 0).any(1)
         self.pool_min = [
             self._pool(np.where(act & m, v, np.nan), ones, cell)
             for v, m in ((mn > 0, True), (mn >= 60, True), (mn, mn >= 60), (mn, b1))
         ]
 
-    def _pool(
-        self,
-        vals: np.ndarray,
-        den: np.ndarray,
-        group: np.ndarray,
-    ) -> Pool:
+    def _pool(self, vals: np.ndarray, den: np.ndarray, group: np.ndarray) -> Pool:
         """Per group (a position or a minutes pattern): cumulative sums, in kickoff
         order, of vals and of den, over the rows where vals is known."""
-        r = self.d.r
-        out = []
-        for pi in range(int(group.max()) + 1):
-            idx = np.flatnonzero((group == pi) & ~np.isnan(vals))
-            idx = idx[np.argsort(r["kickoff"][idx], kind="stable")]
-            out.append(
-                (
-                    r["kickoff"][idx],
-                    np.r_[0.0, np.cumsum(vals[idx])],
-                    np.r_[0.0, np.cumsum(den[idx])],
-                )
-            )
-        return out
+        ko = self.d.r["kickoff"]
+        o = np.lexsort((ko, group))
+        o = o[~np.isnan(vals[o])]
+        blocks = np.split(o, np.searchsorted(group[o], np.arange(1, GROUPS)))
+        cn, cd = (
+            np.concatenate([np.r_[0.0, np.cumsum(x[i])] for i in blocks])
+            for x in (vals, den)
+        )
+        return group[o] * BIG + ko[o], cn, cd
 
     @staticmethod
     def _pooled(
-        pool: Pool, t: np.ndarray, pos: np.ndarray
+        pool: Pool, t: np.ndarray, group: np.ndarray
     ) -> tuple[np.ndarray, np.ndarray]:
-        """Sums of the position's rows that kicked off before t."""
-        num, den = np.zeros(len(t)), np.zeros(len(t))
-        for pi, (ko, cn, cd) in enumerate(pool):
-            j = pos == pi
-            k = np.searchsorted(ko, t[j], side="left")
-            num[j], den[j] = cn[k], cd[k]
-        return num, den
+        """Sums of the group's rows that kicked off before t."""
+        key, cn, cd = pool
+        i = np.searchsorted(key, group * BIG + t) + group  # + the 0 before each group
+        return cn[i], cd[i]
 
     def _eb(
         self,
@@ -348,11 +306,11 @@ class TeamShare:
         return (S[idx] + N0 * mu) / (W[idx] + N0)
 
     def compute(self, q: dict[str, np.ndarray]) -> dict[str, np.ndarray]:
-        d, f = self.d, self.f
+        d = self.d
         p, n, t = q["p"].astype(int), q["n"].astype(int), q["t"].astype(float)
         pos, season = q["pos"].astype(int), q["season"].astype(int)
         lam_f, lam_a, att_o = self.team.rates(q["team"], q["opp"], q["home"], season, t)
-        idx = f.poff[p] + n
+        idx = d.poff[p] + n
         theta = []
         for S, pool, k, mu0 in (
             (self.Sg, self.pool_g, K_GOAL, MU0[0]),
@@ -370,13 +328,10 @@ class TeamShare:
         # and 1-59 minutes
         M = np.zeros((len(p), 5))
         k = np.minimum(n, 3)
-        for i in range(3):
-            j = n > i
-            M[j, i] = np.nan_to_num(d.r["minutes"][d.start[p[j]] + n[j] - 1 - i])
-        st = (M[:, :3] > 0).astype(int) + (M[:, :3] >= 60)
+        M[:, :3] = last_minutes(self.mn, d.start[p] + n, n, 3)
+        st, cell = pattern(pos, n, M[:, :3])
         cl, cs = (st == 2).sum(1), (st == 1).sum(1)
         c0 = k - cl - cs
-        cell = 40 * pos + (3**k - 1) // 2 + (st * 3 ** np.arange(3)).sum(1)
         kk = np.maximum(k, 1)
         priors: tuple[np.ndarray | float, ...] = (
             np.where(k > 0, (cl + cs) / kk, APP0[1]),
@@ -413,8 +368,13 @@ class TeamShare:
         def col(x: np.ndarray | float) -> np.ndarray:
             return np.asarray(x, float)[:, None]
 
-        def bucket(b60: np.ndarray, b1: np.ndarray) -> np.ndarray:
-            return np.where(long, col(b60), np.where(played, col(b1), 0.0))
+        def eb(
+            name: str, mu60: np.ndarray | float, mu1: np.ndarray | float, w0: float
+        ) -> np.ndarray:
+            """EB means of the 60+ and the 1-59 minutes bucket, averaged."""
+            b60 = self._eb(name + "60", idx, t, pos, mu60, w0)
+            b1 = self._eb(name + "1", idx, t, pos, mu1, w0)
+            return avg(np.where(long, col(b60), np.where(played, col(b1), 0.0)))
 
         lf, la = col(lam_f), col(lam_a)
         dc_on = (season >= DC_FROM) & (pos != GKP)
@@ -427,45 +387,9 @@ class TeamShare:
             "ts_gc": -avg(e_floor(la * frac, 2) * col(pos <= DEF)),
             # shortcut: saves scale with the opponent's attack only, not shots faced
             "ts_saves": avg(e_floor(col(rate90 * att_o) * frac, 3) * col(pos == GKP)),
-            "ts_bonus": avg(
-                bucket(
-                    self._eb("bonus60", idx, t, pos, 0.0, 1.0),
-                    self._eb("bonus1", idx, t, pos, 0.0, 1.0),
-                )
-            ),
-            "ts_dc": DC_PTS
-            * dc_on
-            * avg(
-                bucket(
-                    self._eb("dc60", idx, t, pos, dc0, DC0[1]),
-                    self._eb("dc1", idx, t, pos, dc0 / 4, DC0[1]),
-                )
-            ),
-            "ts_misc": avg(
-                bucket(
-                    self._eb("misc60", idx, t, pos, 0.0, 1.0),
-                    self._eb("misc1", idx, t, pos, 0.0, 1.0),
-                )
-            ),
+            "ts_bonus": eb("bonus", 0.0, 0.0, 1.0),
+            "ts_dc": DC_PTS * dc_on * eb("dc", dc0, dc0 / 4, DC0[1]),
+            "ts_misc": eb("misc", 0.0, 0.0, 1.0),
         }
-        out["ts_att"] = out["ts_goal"] + out["ts_assist"]
-        out["ts_xp"] = sum(
-            out[k]
-            for k in (
-                "ts_app",
-                "ts_att",
-                "ts_cs",
-                "ts_gc",
-                "ts_saves",
-                "ts_bonus",
-                "ts_dc",
-                "ts_misc",
-            )
-        )
-        out.update(
-            ts_lam_for=lam_f,
-            ts_lam_against=lam_a,
-            ts_papp=avg(played.astype(float)),
-            ts_p60=avg(long.astype(float)),
-        )
+        out["ts_xp"] = sum(out.values())  # every component above
         return out

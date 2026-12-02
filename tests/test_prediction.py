@@ -107,7 +107,7 @@ def test_expected_points_sum_the_lookahead_gameweeks(
     ]
     squad = players(games + signing)
     f = features(games + signing)
-    xp = prediction.expected_points(f, squad, ones, lookahead, KICKOFF)
+    xp = prediction.expected_points(f, squad, ones, lookahead)
     assert xp == [None] + [(float(fixtures), False)] * (len(squad) - 1)
 
 
@@ -129,7 +129,7 @@ def test_a_player_out_of_the_team_gets_the_structural_estimate() -> None:
     q |= {"season": np.array([SEASONS.index(g.session)])}
     q |= {"pos": np.array([POSITION_NAMES.index(g.position)])}
     structural = max(float(f.matrix(("ts_xp",), q)[0, 0]), 0.0)
-    xp = prediction.expected_points(f, squad, ones, 1, KICKOFF)
+    xp = prediction.expected_points(f, squad, ones, 1)
     assert xp == [(pytest.approx(structural), True)] + [(1.0, False)] * (len(squad) - 1)
     assert structural != 1.0  # not the model's prediction
 
@@ -142,7 +142,7 @@ def test_expected_points_use_features_as_of_the_first_upcoming_kickoff() -> None
             seen.append(x)
             return ones(x)
 
-        prediction.expected_points(features(games), players(games), predict, 2, KICKOFF)
+        prediction.expected_points(features(games), players(games), predict, 2)
         (x,) = seen
         return x
 
@@ -155,22 +155,9 @@ def test_expected_points_use_features_as_of_the_first_upcoming_kickoff() -> None
     np.testing.assert_array_equal(recorded(rest + late), recorded(rest))
 
 
-def test_a_locked_gameweek_leaves_the_window_before_any_match_is_finished() -> None:
-    # gw 5 then a double gw 6; deadlines 90 minutes before each gameweek's kickoff.
-    games = [
-        g.model_copy(update={"deadline": g.kickoff - datetime.timedelta(minutes=90)})
-        if g.upcoming
-        else g
-        for g in league(4, upcoming=(1, 2))
-    ]
-    f, squad = features(games), players(games)
-    gw5 = min(g.kickoff for g in games if g.gw == 5)
-    # Past gw 5's deadline, before its first kickoff: no match is finished yet.
-    now = gw5 - datetime.timedelta(minutes=30)
-    assert prediction.expected_points(f, squad, ones, 1, now) == [(2.0, False)] * len(
-        squad
-    )
+def test_a_gameweek_still_to_play_is_not_finished() -> None:
     # Its fixtures are still to play, so the walk-forward check cannot score it.
+    f = features(league(4, upcoming=(1, 2)))
     assert [g for _, g, _ in prediction.finished_gameweeks(f.d, 10)] == [1, 2, 3, 4]
 
 
