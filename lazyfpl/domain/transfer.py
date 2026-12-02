@@ -40,33 +40,44 @@ def transfer(
         for n in range(1, max_transfers + 1)
     }
 
-    pool = [p for p in pool if p not in current]
-    bought = {
-        n: tuple(
-            PositionCombination(squad_price(c), squad_xP(c), c)
-            for c in sorted(
-                itertools.combinations(pool, n),
-                key=squad_price,
-            )
-        )
-        for n in range(1, max_transfers + 1)
-    }
-    if add:
-        for n, combinations in bought.items():
-            bought[n] = tuple(
-                c for c in combinations if all(a in c.players for a in add)
-            )
-    bought = {n: c for n, c in bought.items() if c}
+    by_position: dict[str, list[Player]] = collections.defaultdict(list)
+    for p in pool:
+        if p not in current:
+            by_position[p.position].append(p)
 
-    min_bought_price = {
-        n: min(c.price for c in combinations) for n, combinations in bought.items()
-    }
+    buys: dict[tuple[str, ...], tuple[PositionCombination, ...]] = {}
+
+    def bought_for(positions: tuple[str, ...]) -> tuple[PositionCombination, ...]:
+        """Buys filling exactly these positions, sorted by price."""
+        if positions not in buys:
+            per_position = [
+                list(itertools.combinations(by_position[position], n))
+                for position, n in collections.Counter(positions).items()
+            ]
+            buys[positions] = tuple(
+                c
+                for c in sorted(
+                    (
+                        PositionCombination(squad_price(c), squad_xP(c), c)
+                        for parts in itertools.product(*per_position)
+                        for c in [tuple(itertools.chain.from_iterable(parts))]
+                    ),
+                    key=lambda c: c.price,
+                )
+                if all(a in c.players for a in add)
+            )
+        return buys[positions]
 
     current_team_tally = collections.Counter(p.team for p in current)
 
-    for nin, bought_combinations in bought.items():
-        for sold_combination in sold[nin]:
-            if min_bought_price[nin] - sold_combination.price > bank:
+    for sold_combinations in sold.values():
+        for sold_combination in sold_combinations:
+            bought_combinations = bought_for(
+                tuple(sorted(p.position for p in sold_combination.players))
+            )
+            if not bought_combinations:
+                continue
+            if bought_combinations[0].price - sold_combination.price > bank:
                 continue
 
             for bought_combination in bought_combinations:
@@ -83,13 +94,6 @@ def transfer(
                     - collections.Counter(p.team for p in sold_combination.players)
                 )
                 if max(team_tally.values()) > max_players_per_team:
-                    continue
-
-                bought_sold_position_tally = collections.Counter(
-                    p.position for p in bought_combination.players
-                ) - collections.Counter(p.position for p in sold_combination.players)
-
-                if bought_sold_position_tally:
                     continue
 
                 yield Transfer(

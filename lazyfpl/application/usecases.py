@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import dataclasses
 import datetime
+import heapq
 import itertools
 import logging
 from typing import Iterable, Sequence
@@ -248,7 +249,8 @@ def best_transfers(
 ) -> list[Transfer]:
     """The 100 transfers with the highest xP gain, best last. Each costs at most
     the bank plus what the sold players raise."""
-    return sorted(
+    return heapq.nlargest(
+        100,
         transfer(
             current=team.players,
             pool=list(set(pool)),
@@ -257,4 +259,4 @@ def best_transfers(
             bank=bank,
         ),
         key=lambda x: x.bought.xP - x.sold.xP,
-    )[-100:]
+    )[::-1]
