@@ -58,10 +58,7 @@ class FileRepository:
 
     def replace(self, games: list[Game], prices: dict[int, int]) -> None:
         snapshot = _Snapshot(prices=prices, games=games)
-        self.root.mkdir(parents=True, exist_ok=True)
-        tmp = self._games_file.with_suffix(".tmp")
-        tmp.write_text(snapshot.model_dump_json())
-        tmp.replace(self._games_file)
+        self._write_atomic(self._games_file, snapshot.model_dump_json().encode())
         self._snapshot = snapshot
         # lazyfpl before the pooled model kept one model per player here.
         shutil.rmtree(self.root / "models", ignore_errors=True)
@@ -71,7 +68,10 @@ class FileRepository:
 
     def save_model(self, model: bytes) -> None:
         """Atomic: a failed write leaves the previous model in place."""
+        self._write_atomic(self._model, model)
+
+    def _write_atomic(self, path: pathlib.Path, data: bytes) -> None:
         self.root.mkdir(parents=True, exist_ok=True)
-        tmp = self._model.with_suffix(".tmp")
-        tmp.write_bytes(model)
-        tmp.replace(self._model)
+        tmp = path.with_suffix(".tmp")
+        tmp.write_bytes(data)
+        tmp.replace(path)

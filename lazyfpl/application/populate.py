@@ -10,7 +10,7 @@ from typing import get_args
 import pydantic
 
 from lazyfpl.application.ports import FplSource, Repository, Track, untracked
-from lazyfpl.domain.models import CURRENT_SESSION, POSITIONS, SESSIONS, Game
+from lazyfpl.domain.models import CURRENT_SESSION, POSITIONS, SESSIONS, Game, MatchStats
 
 # vaastav writes goalkeepers as "GK"; anything else (e.g. assistant managers) is
 # not a player.
@@ -20,65 +20,37 @@ LATE_STATS = (
     "starts",
     "expected_goals",
     "expected_assists",
-    "expected_goals_conceded",
     "defensive_contribution",
 )
 
 
-class HistoricGame(pydantic.BaseModel):
-    element: int
+class LiveGame(MatchStats):
+    """A played game in the FPL API's element-summary history, in Game's names."""
+
     fixture: int
-    gw: int = pydantic.Field(alias="GW")
-    kickoff_time: datetime.datetime
+    gw: int = pydantic.Field(alias="round")
+    is_home: bool = pydantic.Field(alias="was_home")
+    kickoff: datetime.datetime = pydantic.Field(alias="kickoff_time")
     minutes: int
     opponent_team: int
-    position: POSITIONS
+    points: int = pydantic.Field(alias="total_points")
     selected: int
+
+    # A season that lacks a stat leaves it blank: None, as Game keeps it.
+    @pydantic.field_validator(*MatchStats.model_fields, mode="before")
+    def blank_to_none(cls, value: object) -> object:
+        return None if value == "" else value
+
+
+class HistoricGame(LiveGame):
+    element: int
+    gw: int = pydantic.Field(alias="GW")
+    position: POSITIONS
     team: str
-    total_points: int
-    was_home: bool
 
     @pydantic.field_validator("position", mode="before")
     def gk_to_gkp(cls, value: str) -> str:
         return "GKP" if value == "GK" else value
-
-
-class LiveGame(pydantic.BaseModel):
-    """A played game in the FPL API's element-summary history."""
-
-    fixture: int
-    gw: int = pydantic.Field(alias="round")
-    kickoff_time: datetime.datetime
-    minutes: int
-    opponent_team: int
-    selected: int
-    total_points: int
-    was_home: bool
-
-
-class Stats(pydantic.BaseModel):
-    """The played-game fields Game keeps as they are: None where a season lacks them."""
-
-    fixture: int | None = None
-    goals_scored: int | None = None
-    assists: int | None = None
-    clean_sheets: int | None = None
-    goals_conceded: int | None = None
-    saves: int | None = None
-    bonus: int | None = None
-    bps: int | None = None
-    starts: int | None = None
-    expected_goals: float | None = None
-    expected_assists: float | None = None
-    expected_goals_conceded: float | None = None
-    defensive_contribution: int | None = None
-    value: int | None = None
-    team_h_score: int | None = None
-    team_a_score: int | None = None
-
-    @pydantic.field_validator("*", mode="before")
-    def blank_to_none(cls, value: object) -> object:
-        return None if value == "" else value
 
 
 class Team(pydantic.BaseModel):
@@ -218,15 +190,8 @@ def populate(
                 session,
                 by_name[session, historic.team],
                 by_id[session, historic.opponent_team],
-                gw=historic.gw,
-                is_home=historic.was_home,
-                kickoff=historic.kickoff_time,
-                minutes=historic.minutes,
-                points=historic.total_points,
-                position=historic.position,
-                selected=historic.selected,
                 upcoming=False,
-                **Stats.model_validate(row).model_dump(),
+                **historic.model_dump(exclude={"element", "opponent_team", "team"}),
             )
 
     # Before the summaries: a match that finishes in between is then left out,
@@ -257,21 +222,15 @@ def populate(
             if (key := (element["code"], CURRENT_SESSION, entry.fixture)) in played:
                 continue
             # The player may have moved since: his team then is the fixture's.
-            team = fixture["team_h"] if entry.was_home else fixture["team_a"]
+            team = fixture["team_h"] if entry.is_home else fixture["team_a"]
             played[key] = game(
                 element,
                 CURRENT_SESSION,
                 by_id[CURRENT_SESSION, team],
                 by_id[CURRENT_SESSION, entry.opponent_team],
-                gw=entry.gw,
-                is_home=entry.was_home,
-                kickoff=entry.kickoff_time,
-                minutes=entry.minutes,
-                points=entry.total_points,
                 position=kinds[element["element_type"]],
-                selected=entry.selected,
                 upcoming=False,
-                **Stats.model_validate(row).model_dump(),
+                **entry.model_dump(exclude={"opponent_team"}),
             )
 
     games = list(played.values())

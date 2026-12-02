@@ -22,7 +22,25 @@ def position_order(position: POSITIONS) -> int:
     return get_args(POSITIONS).index(position)
 
 
-class Game(pydantic.BaseModel):
+class MatchStats(pydantic.BaseModel):
+    # The xP model's inputs: set on played games, None when the source lacks them.
+    fixture: int | None = None
+    goals_scored: int | None = None
+    assists: int | None = None
+    clean_sheets: int | None = None
+    goals_conceded: int | None = None
+    saves: int | None = None
+    bonus: int | None = None
+    starts: int | None = None
+    expected_goals: float | None = None
+    expected_assists: float | None = None
+    defensive_contribution: int | None = None
+    value: int | None = None
+    team_h_score: int | None = None
+    team_a_score: int | None = None
+
+
+class Game(MatchStats):
     gw: int
     is_home: bool
     kickoff: datetime.datetime
@@ -46,23 +64,6 @@ class Game(pydantic.BaseModel):
     upcoming: bool
     webname: str
     deadline: datetime.datetime | None = None  # upcoming: its gameweek's deadline
-    # The xP model's inputs: set on played games, None when the source lacks them.
-    fixture: int | None = None
-    goals_scored: int | None = None
-    assists: int | None = None
-    clean_sheets: int | None = None
-    goals_conceded: int | None = None
-    saves: int | None = None
-    bonus: int | None = None
-    bps: int | None = None
-    starts: int | None = None
-    expected_goals: float | None = None
-    expected_assists: float | None = None
-    expected_goals_conceded: float | None = None
-    defensive_contribution: int | None = None
-    value: int | None = None
-    team_h_score: int | None = None
-    team_a_score: int | None = None
 
 
 @dataclasses.dataclass(eq=True, unsafe_hash=True)

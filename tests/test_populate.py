@@ -278,28 +278,24 @@ def test_populate_builds_denormalized_games() -> None:
 def test_populate_keeps_each_played_games_stats() -> None:
     games, _ = snapshot(FakeSource())
     played = {g.session: g for g in games if g.player_id == 7 and not g.upcoming}
-    stats = {"fixture", "goals_scored", "bps", "value", "team_h_score", "starts"}
-    stats |= {"expected_goals", "expected_goals_conceded", "defensive_contribution"}
+    stats = {"fixture", "goals_scored", "value", "team_h_score", "starts"}
+    stats |= {"expected_goals", "defensive_contribution"}
     assert played[OLD].model_dump(include=stats) == {
         "fixture": 1,
         "goals_scored": 1,
-        "bps": 25,
         "value": 55,
         "team_h_score": 2,
         "starts": None,  # the season has no such column
         "expected_goals": None,
-        "expected_goals_conceded": None,
         "defensive_contribution": None,
     }
     assert played[CURRENT_SESSION].model_dump(include=stats) == {
         "fixture": 1,
         "goals_scored": 1,
-        "bps": 30,
         "value": 100,
         "team_h_score": 2,
         "starts": 1,
         "expected_goals": 0.12,
-        "expected_goals_conceded": 0.8,
         "defensive_contribution": 3,
     }
 
