@@ -5,6 +5,7 @@ import pytest
 from lazyfpl.domain import squad as helpers
 from lazyfpl.domain.ids import PlayerCode, PlayerId
 from lazyfpl.domain.models import Player
+from tests.factories import game, player
 
 # Sample Player instances for testing with necessary attributes
 player1 = Player(
@@ -112,3 +113,25 @@ def test_namesakes_are_different_players() -> None:
     namesake = dataclasses.replace(player1, id=PlayerId(99))
     assert namesake != player1
     assert len({player1, namesake}) == 2
+
+
+def test_sscore_counts_players_in_the_same_match() -> None:
+    arsenal = player(played=0, upcoming=1)
+    chelsea = dataclasses.replace(
+        arsenal,
+        id=PlayerId(2),
+        team="Chelsea",
+        team_short="CHE",
+        fixtures=[
+            game(
+                0,
+                upcoming=True,
+                team="Chelsea",
+                team_short="CHE",
+                opponent="Arsenal",
+                opponent_short="ARS",
+            )
+        ],
+    )
+    assert helpers.sscore([arsenal, chelsea], n=1) == 2
+    assert helpers.Squad([arsenal, chelsea]).sscore(1) == 2

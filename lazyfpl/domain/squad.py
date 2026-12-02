@@ -65,7 +65,7 @@ def sscore(lineup: Sequence[Player], n: int) -> int:
     per_gw = collections.defaultdict(list)
     for player in lineup:
         for i, nextopp in enumerate(player.upcoming_opponents()[:n]):
-            per_gw[i].append((player.team, nextopp))
+            per_gw[i].append((player.team_short, nextopp))
 
     return sum(sum(vs.count(x[::-1]) for x in set(vs)) for vs in per_gw.values())
 
