@@ -31,8 +31,11 @@ class FplApi:
     def bootstrap(self) -> dict:
         return get(f"{API}/bootstrap-static/").json()
 
-    def element_fixtures(self, element_id: int) -> list[dict]:
-        return get(f"{API}/element-summary/{element_id}/").json()["fixtures"]
+    def element_summary(self, element_id: int) -> dict:
+        return get(f"{API}/element-summary/{element_id}/").json()
+
+    def fixtures(self) -> list[dict]:
+        return get(f"{API}/fixtures/").json()
 
     def historic_teams(self, session: str) -> list[dict]:
         return _csv(f"{HISTORY}/{session}/teams.csv")

@@ -3,6 +3,7 @@ prints the results."""
 
 from __future__ import annotations
 
+import datetime
 import logging
 import math
 import sys
@@ -16,7 +17,7 @@ from lazyfpl.adapters.console import Console
 from lazyfpl.adapters.files import FileRepository
 from lazyfpl.adapters.fpl_api import FplApi
 from lazyfpl.adapters.fpl_team import FplPrivateTeam, FplPublicTeam, save_login
-from lazyfpl.adapters.tinygrad_regressor import TinygradRegressor
+from lazyfpl.adapters.ridge_regressor import RidgeRegressor
 from lazyfpl.application import usecases
 from lazyfpl.application.populate import populate
 from lazyfpl.application.ports import TeamSource
@@ -49,27 +50,21 @@ def _bar(
 def _players() -> list[Player]:
     """Every player, with xP from their trained model."""
     repo = FileRepository(conf.data)
-    players, featurize = usecases.load_players(repo)
+    now = datetime.datetime.now(datetime.UTC)
+    players, features = usecases.load_players(repo, now)
     return usecases.with_xp(
-        players, repo, TinygradRegressor(), featurize, conf.lookahead, conf.backtrace
+        players, features, repo, RidgeRegressor(), conf.lookahead, now
     )
 
 
 @app.command()
 def update() -> None:
-    """Fetch the latest FPL data, retrain the models and report their accuracy.
+    """Fetch the latest FPL data, retrain the xP model and report its accuracy.
     Run it once per gameweek."""
-    repo, regressor = FileRepository(conf.data), TinygradRegressor()
+    repo, regressor = FileRepository(conf.data), RidgeRegressor()
     populate(FplApi(), repo, track=_bar)
-    players, featurize = usecases.load_players(repo)
-    usecases.train(
-        players, repo, regressor, featurize, backtrace=conf.backtrace, track=_bar
-    )
-    print(
-        out.backeval(
-            usecases.backeval(players, repo, regressor, featurize, conf.backtrace)
-        )
-    )
+    _, features = usecases.load_players(repo, datetime.datetime.now(datetime.UTC))
+    print(out.backeval(usecases.train(features, repo, regressor)))
 
 
 @app.command()
@@ -82,7 +77,9 @@ def players(
 ) -> None:
     """List players by expected points (xP)."""
     if differential:
-        ranked = usecases.differentials(_players(), top, no_news, conf.backtrace)
+        ranked = usecases.differentials(
+            _players(), top, no_news, conf.backtrace, conf.lookahead
+        )
         print(out.table([out.row(p) for p in ranked]))
     else:
         ranked = usecases.show(_players(), top, no_news)
@@ -97,7 +94,9 @@ def squad(
     top: int = typer.Option(3, help="Number of squads to show."),
 ) -> None:
     """Build the squads with the highest expected points (xP). Best squad last."""
-    pool, included = usecases.lineup_pool(_players(), include, exclude, conf.backtrace)
+    pool, included = usecases.lineup_pool(
+        _players(), include, exclude, conf.backtrace, conf.lookahead
+    )
     combinations = optimizer.squad_combinations(pool, included)
     with _bar(total=math.prod(len(c) for c in combinations.values())) as bar:
         squads = optimizer.lineups_xp(
@@ -132,7 +131,9 @@ def team(
     print(out.current_team(current))
     print(out.squad(squad))
     if transfers:
-        pool = usecases.transfer_pool(everyone, add, exclude, conf.backtrace)
+        pool = usecases.transfer_pool(
+            everyone, add, exclude, conf.backtrace, conf.lookahead
+        )
         for trans in usecases.best_transfers(squad, pool, add, transfers, current.bank):
             print(out.transfer(trans))
 

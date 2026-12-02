@@ -2,13 +2,12 @@
 
 from __future__ import annotations
 
-import statistics
 from typing import Sequence
 
 from tabulate import tabulate
 
 from lazyfpl.domain.models import CurrentTeam, Player, position_order
-from lazyfpl.domain.prediction import PredictionOutcome
+from lazyfpl.domain.prediction import BackEval
 from lazyfpl.domain.squad import Squad
 from lazyfpl.domain.transfer import Transfer
 
@@ -36,9 +35,9 @@ class Console:
     def row(self, player: Player) -> Row:
         return {
             "xP": player.xP,
+            "Est": "*" if player.estimated else "",  # README: estimate-only xP
             "Price": player.price,
             "TP": player.tp(),
-            "UD": player.upcoming_difficulty(self.lookahead),
             "Selected": player.selected,
             "Webname": player.webname,
             "Team": player.team,
@@ -105,19 +104,28 @@ class Console:
         lines.append(f"xP gain: {(trans.bought.xP - trans.sold.xP):.1f}")
         return "\n".join(lines)
 
-    @staticmethod
-    def backeval(results: Sequence[tuple[Player, Sequence[PredictionOutcome]]]) -> str:
-        """Accuracy of the models on each player's latest played games."""
-        outcomes = [o for _, values in results for o in values]
-        if not outcomes:
-            return "No trained models to evaluate."
-
-        rms = statistics.mean((o.predicted - o.target) ** 2 for o in outcomes) ** 0.5
-        lines = [f"RMS: {rms:.1f}"]
-        for n in range(1, 6):
-            rc = statistics.mean(
-                1 if abs(o.predicted - o.target) <= n else 0 for o in outcomes
+    def backeval(self, result: BackEval) -> str:
+        """The walk-forward check of the xP model against the last-10 mean."""
+        if not result.rows:
+            return "No finished gameweeks to score."
+        rows = [
+            [name, s.mse, s.spearman, s.slope, s.mean]
+            for name, s in (
+                ("xP model", result.model),
+                ("last-10 mean", result.baseline),
             )
-            lines.append(f"RC{n}: {rc * 100:.1f}")
-        lines.append(f"Num selected for backeval: {len(results)}")
-        return "\n".join(lines)
+        ]
+        return "\n".join(
+            (
+                "Walk-forward on "
+                + ", ".join(f"{s} GW{g}" for s, g in result.gameweeks)
+                + f": {result.rows} player-gameweeks,"
+                f" mean points {result.mean_actual:.2f}.",
+                tabulate(
+                    rows,
+                    headers=["", "MSE", "Spearman", "Slope", "Mean"],
+                    tablefmt=self.tablefmt,
+                    floatfmt=".3f",
+                ),
+            )
+        )

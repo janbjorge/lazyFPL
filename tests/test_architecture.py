@@ -9,7 +9,7 @@ from typing import Iterator
 import pytest
 
 PACKAGE = pathlib.Path(__file__).parent.parent / "lazyfpl"
-IO = ("requests", "sqlite3", "tinygrad", "tabulate", "tqdm", "typer")
+IO = ("requests", "sqlite3", "tabulate", "tqdm", "typer")
 OUTER = ("lazyfpl.adapters", "lazyfpl.cli", "lazyfpl.conf")
 FORBIDDEN = {
     "domain": (*IO, *OUTER, "lazyfpl.application"),

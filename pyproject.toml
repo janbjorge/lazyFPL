@@ -48,7 +48,6 @@ dependencies = [
     "tabulate",
     "typer",
     "pydantic-settings>=2.6.1",
-    "tinygrad>=0.14.0",
 ]
 
 
@@ -94,6 +93,9 @@ select = [
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["PLR2004"]
+# Ports of the research harness: minute bands (60) and scoring-table numbers.
+"lazyfpl/domain/features.py" = ["PLR2004"]
+"lazyfpl/domain/team_share.py" = ["PLR2004"]
 
 [tool.ruff.lint.isort]
 combine-as-imports = true

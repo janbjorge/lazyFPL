@@ -1,41 +1,25 @@
-"""Entities: games, players and summary statistics. Pure; no I/O."""
+"""Entities: games and players. Pure; no I/O."""
 
 from __future__ import annotations
 
 import dataclasses
 import datetime
 import statistics
-from typing import Iterable, Literal, get_args
+from typing import Literal, get_args
 
 import pydantic
 
 from lazyfpl.domain.ids import PlayerCode, PlayerId, Price
 
-SESSIONS = Literal["2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27"]
+SESSIONS = Literal[
+    "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27"
+]
 CURRENT_SESSION: SESSIONS = get_args(SESSIONS)[-1]
 POSITIONS = Literal["GKP", "DEF", "MID", "FWD"]
 
 
 def position_order(position: POSITIONS) -> int:
     return get_args(POSITIONS).index(position)
-
-
-@dataclasses.dataclass
-class Summary:
-    mean: float
-    std: float
-
-    @staticmethod
-    def fromiter(values: Iterable[float]) -> Summary:
-        """Creates a Summary from an iterable of float values."""
-        values = list(values)
-        return Summary(
-            mean=(mean := statistics.mean(values)),
-            std=statistics.stdev(values, mean),
-        )
-
-    def unit_variance_normalization(self, value: float) -> float:
-        return (value - self.mean) / self.std
 
 
 class Game(pydantic.BaseModel):
@@ -45,8 +29,10 @@ class Game(pydantic.BaseModel):
     minutes: int | None
     news: str
     opponent: str
+    opponent_code: int  # teams join on code across seasons, as players do
     opponent_short: str
-    opponent_strength: int
+    # The live element id. A player no longer in the game keeps that season's id,
+    # which can clash with a live one: group by player_code, not by this.
     player_id: PlayerId
     player_code: PlayerCode
     player: str
@@ -55,10 +41,28 @@ class Game(pydantic.BaseModel):
     selected: int
     session: SESSIONS
     team: str
+    team_code: int
     team_short: str
-    team_strength: int
     upcoming: bool
     webname: str
+    deadline: datetime.datetime | None = None  # upcoming: its gameweek's deadline
+    # The xP model's inputs: set on played games, None when the source lacks them.
+    fixture: int | None = None
+    goals_scored: int | None = None
+    assists: int | None = None
+    clean_sheets: int | None = None
+    goals_conceded: int | None = None
+    saves: int | None = None
+    bonus: int | None = None
+    bps: int | None = None
+    starts: int | None = None
+    expected_goals: float | None = None
+    expected_assists: float | None = None
+    expected_goals_conceded: float | None = None
+    defensive_contribution: int | None = None
+    value: int | None = None
+    team_h_score: int | None = None
+    team_a_score: int | None = None
 
 
 @dataclasses.dataclass(eq=True, unsafe_hash=True)
@@ -76,6 +80,8 @@ class Player:
     team_short: str = dataclasses.field(compare=False)
     webname: str = dataclasses.field(compare=False)
     xP: float | None = dataclasses.field(compare=False)
+    # xP is the team-then-share estimate: he is outside the model's population.
+    estimated: bool = dataclasses.field(default=False, compare=False)
 
     def tp(self, session: SESSIONS = CURRENT_SESSION) -> int:
         return sum(f.points or 0 for f in self.fixtures if f.session == session)
@@ -91,12 +97,6 @@ class Player:
             return statistics.mean(f.minutes or 0 for f in played[-last:])
         except statistics.StatisticsError:
             return 0.0
-
-    def upcoming_difficulty(self, n: int) -> int:
-        upcoming = sorted(
-            (f for f in self.fixtures if f.upcoming), key=lambda x: x.kickoff
-        )
-        return sum(f.team_strength - f.opponent_strength for f in upcoming[:n])
 
     def upcoming_opponents(self) -> list[str]:
         return [

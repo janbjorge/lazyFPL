@@ -249,7 +249,6 @@ dependencies = [
     { name = "pydantic-settings" },
     { name = "requests" },
     { name = "tabulate" },
-    { name = "tinygrad" },
     { name = "tqdm" },
     { name = "typer" },
 ]
@@ -274,7 +273,6 @@ requires-dist = [
     { name = "requests" },
     { name = "ruff", marker = "extra == 'dev'" },
     { name = "tabulate" },
-    { name = "tinygrad", specifier = ">=0.14.0" },
     { name = "tqdm" },
     { name = "tqdm-stubs", marker = "extra == 'dev'" },
     { name = "typer" },
@@ -762,15 +760,6 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/46/58/8c37dea7bbf769b20d58e7ace7e5edfe65b849442b00ffcdd56be88697c6/tabulate-0.10.0.tar.gz", hash = "sha256:e2cfde8f79420f6deeffdeda9aaec3b6bc5abce947655d17ac662b126e48a60d", size = 91754, upload-time = "2026-03-04T18:55:34.402Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/99/55/db07de81b5c630da5cbf5c7df646580ca26dfaefa593667fc6f2fe016d2e/tabulate-0.10.0-py3-none-any.whl", hash = "sha256:f0b0622e567335c8fabaaa659f1b33bcb6ddfe2e496071b743aa113f8774f2d3", size = 39814, upload-time = "2026-03-04T18:55:31.284Z" },
-]
-
-[[package]]
-name = "tinygrad"
-version = "0.14.0"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/ca/91/08bcf49cb05ddd63106552c120318e6bacfca392b0f5888c298c601310a8/tinygrad-0.14.0.tar.gz", hash = "sha256:437be6bb7481ec26e332e4f4342f6ea09e41258e62c5c09f4a9ed7aeb7829a07", size = 2660069, upload-time = "2026-08-24T22:53:11.682Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/e5/47/18446b91a1ae8cf4ce216c024e6cc93bbff6c0e5667baac7f5dacec0d065/tinygrad-0.14.0-py3-none-any.whl", hash = "sha256:d2a5bea33c637fdf105963632329876b3d3253d38295ac1ffd2ff81646d93be3", size = 2757442, upload-time = "2026-08-24T22:53:10.116Z" },
 ]
 
 [[package]]

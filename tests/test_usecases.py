@@ -1,82 +1,124 @@
 from __future__ import annotations
 
 import dataclasses
-from typing import Sequence
 
+import numpy as np
 import pytest
 
 from lazyfpl.application import usecases
 from lazyfpl.domain.ids import PlayerId, Price
 from lazyfpl.domain.models import CurrentTeam, Game, Pick
-from lazyfpl.domain.prediction import Predict, Window
+from lazyfpl.domain.prediction import BackEval, Predict
 from lazyfpl.domain.squad import Squad
-from tests.factories import game, player
+from tests.factories import KICKOFF, league, player
+
+NOW = KICKOFF  # factory upcoming games have no deadline: always open
 
 
 class MemoryRepository:
     def __init__(self, games: list[Game]) -> None:
-        self._games, self.models = games, dict[int, bytes]()
+        self._games = games
+        self.model: bytes | None = None
 
     def games(self) -> list[Game]:
         return self._games
 
     def prices(self) -> dict[int, int]:
-        return {1: 100, 2: 50}
+        return {g.player_id: 50 for g in self._games}
 
     def replace(self, games: list[Game], prices: dict[int, int]) -> None:
         raise NotImplementedError
 
-    def load_model(self, player_id: int) -> bytes | None:
-        return self.models.get(player_id)
+    def load_model(self) -> bytes | None:
+        return self.model
 
-    def save_model(self, player_id: int, model: bytes) -> None:
-        self.models[player_id] = model
+    def save_model(self, model: bytes) -> None:
+        self.model = model
 
 
 class ConstantRegressor:
     """Predicts the mean training target."""
 
-    def fit(
-        self,
-        x: Sequence[Window],
-        y: Sequence[float],
-        *,
-        epochs: int,
-        lr: float,
-        batch_size: int,
-    ) -> bytes:
-        return str(sum(y) / len(y)).encode()
+    def fit(self, x: np.ndarray, y: np.ndarray) -> bytes:
+        return str(float(y.mean())).encode()
 
     def predictor(self, model: bytes) -> Predict:
-        return lambda windows: [float(model)] * len(windows)
+        value = float(model)
+        return lambda x: np.full(len(x), value)
 
 
-def test_trained_models_give_xp() -> None:
-    games = [game(i) for i in range(8)] + [game(8 + i, upcoming=True) for i in range(3)]
-    # Player 2 has only played: no upcoming game, so not a candidate at all.
-    games += [
-        game(i, player_id=2, player="Cole Palmer", team="Chelsea", opponent="Arsenal")
-        for i in range(8)
+class CorruptRegressor(ConstantRegressor):
+    def predictor(self, model: bytes) -> Predict:
+        raise ValueError("Not a ridge model; run `fpl update`.")
+
+
+def test_trained_model_gives_xp_over_the_lookahead() -> None:
+    # gw 7, a blank gw 8, a double gw 9, gw 10
+    repo = MemoryRepository(league(6, upcoming=(1, 0, 2, 1)))
+    players, features = usecases.load_players(repo, NOW)
+
+    check = usecases.train(features, repo, ConstantRegressor(), gameweeks=2)
+    assert isinstance(check, BackEval)
+    assert repo.model is not None
+
+    rated = usecases.with_xp(players, features, repo, ConstantRegressor(), 3, NOW)
+    assert len(rated) == 12
+    assert {p.xP for p in rated} == {round(3 * float(repo.model), 1)}
+
+
+@pytest.mark.parametrize(
+    ("model", "regressor"),
+    [(None, ConstantRegressor()), (b"2.0", CorruptRegressor())],
+)
+def test_without_a_usable_model_xp_is_none(
+    model: bytes | None,
+    regressor: ConstantRegressor,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    repo = MemoryRepository(league(3, upcoming=(1,)))
+    repo.model = model
+    players, features = usecases.load_players(repo, NOW)
+    rated = usecases.with_xp(players, features, repo, regressor, 3, NOW)
+    assert [p.xP for p in rated] == [None] * 12
+    (record,) = [r for r in caplog.records if r.levelname == "WARNING"]
+    assert "fpl update" in record.getMessage()
+
+
+def test_candidates_have_a_played_and_an_upcoming_game() -> None:
+    games = league(3, upcoming=(1,))
+    live = games[0]
+    mine = [g for g in games if g.player_code == live.player_code]
+    # A departed player kept an element id a live player has now; a new signing
+    # has not played.
+    departed = [g.model_copy(update={"player_code": 1}) for g in mine[:-1]]
+    signing = [mine[-1].model_copy(update={"player_code": 2, "player_id": 99})]
+
+    players, _ = usecases.load_players(
+        MemoryRepository(games + departed + signing), NOW
+    )
+
+    assert sorted(p.code for p in players) == sorted({g.player_code for g in games})
+    (kept,) = [p for p in players if p.id == live.player_id]
+    assert kept.fixtures == mine
+    assert kept.price == 50
+
+
+def test_a_locked_gameweek_is_no_longer_upcoming() -> None:
+    games = league(3, upcoming=(1, 1))
+    deadline = min(g.kickoff for g in games if g.gw == 4)
+    games = [
+        g.model_copy(update={"deadline": deadline}) if g.gw == 4 else g for g in games
     ]
-    repo = MemoryRepository(games)
-
-    players, featurize = usecases.load_players(repo)
-    assert [(p.id, p.code) for p in players] == [(1, 223340)]
-    assert players[0].price == 100
-
-    usecases.train(players, repo, ConstantRegressor(), featurize, backtrace=3)
-    assert set(repo.models) == {1}
-
-    (player,) = usecases.with_xp(players, repo, ConstantRegressor(), featurize, 2, 3)
-    assert player.xP == round(2 * float(repo.models[1]), 1)
+    players, _ = usecases.load_players(MemoryRepository(games), deadline)
+    assert {g.gw for p in players for g in p.fixtures if g.upcoming} == {5}
 
 
-def test_players_without_model_get_no_xp() -> None:
-    games = [game(i) for i in range(5)] + [game(5, upcoming=True)]
-    repo = MemoryRepository(games)
-    players, featurize = usecases.load_players(repo)
-    (player,) = usecases.with_xp(players, repo, ConstantRegressor(), featurize, 3, 3)
-    assert player.xP is None
+def test_train_checks_the_last_finished_gameweeks() -> None:
+    repo = MemoryRepository(league(6, upcoming=(1,)))
+    _, features = usecases.load_players(repo, NOW)
+    result = usecases.train(features, repo, ConstantRegressor(), gameweeks=2)
+    assert isinstance(result, BackEval)
+    assert result.gameweeks == [("2024-25", 5), ("2024-25", 6)]
 
 
 def test_my_team_prices_players_at_their_selling_price() -> None:
@@ -136,11 +178,29 @@ def test_include_takes_players_not_teams() -> None:
     odegaard = dataclasses.replace(
         saka, id=PlayerId(2), name="Martin Odegaard", webname="Odegaard"
     )
-    _, included = usecases.lineup_pool([saka, odegaard], ["Arsenal"], [], 3)
+    _, included = usecases.lineup_pool([saka, odegaard], ["Arsenal"], [], 3, 3)
     assert included == []
 
 
 def test_name_filters_ignore_case() -> None:
     saka = dataclasses.replace(player(5, 1), xP=7.0)
-    assert usecases.transfer_pool([saka], [], ["arsenal"], 3) == []
-    assert usecases.lineup_pool([saka], ["saka"], [], 3)[1] == [saka]
+    assert usecases.transfer_pool([saka], [], ["arsenal"], 3, 3) == []
+    assert usecases.lineup_pool([saka], ["saka"], [], 3, 3)[1] == [saka]
+
+
+def test_the_xp_floor_scales_with_the_lookahead() -> None:
+    saka = dataclasses.replace(player(5, 1), xP=5.0)  # 2.0 per gameweek
+    assert usecases.transfer_pool([saka], [], [], 3, 2) == [saka]
+    assert usecases.transfer_pool([saka], [], [], 3, 3) == []
+
+
+def test_the_squad_search_takes_the_best_per_position_and_the_included() -> None:
+    mids = [
+        dataclasses.replace(
+            player(5, 1), id=PlayerId(i), webname=f"M{i}", name=f"M{i}", xP=10.0 + i
+        )
+        for i in range(4)
+    ]
+    pool, included = usecases.lineup_pool(mids, ["M0"], [], 3, 3, {"MID": 2})
+    assert sorted(p.webname for p in pool) == ["M0", "M2", "M3"]
+    assert [p.webname for p in included] == ["M0"]

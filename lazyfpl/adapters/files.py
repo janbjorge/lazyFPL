@@ -1,7 +1,7 @@
 """Repository port on a plain directory:
 
-    <root>/games.json            the populated snapshot (games + current prices)
-    <root>/models/<player>.model one trained model per player
+    <root>/games.json   the populated snapshot (games + current prices)
+    <root>/model        the trained xP model, replaced only by a newer one
 
 Everything is read whole and rebuilt whole, so no database is needed.
 """
@@ -31,8 +31,8 @@ class FileRepository:
         return self.root / "games.json"
 
     @property
-    def _models(self) -> pathlib.Path:
-        return self.root / "models"
+    def _model(self) -> pathlib.Path:
+        return self.root / "model"
 
     def _load(self) -> _Snapshot:
         if self._snapshot is None:
@@ -40,9 +40,14 @@ class FileRepository:
                 raise FileNotFoundError(
                     f"No data in {self.root}; run `fpl update` first."
                 )
-            self._snapshot = _Snapshot.model_validate_json(
-                self._games_file.read_bytes()
-            )
+            try:
+                self._snapshot = _Snapshot.model_validate_json(
+                    self._games_file.read_bytes()
+                )
+            except pydantic.ValidationError:
+                raise FileNotFoundError(
+                    f"Data in {self.root} is from an older lazyfpl; run `fpl update`."
+                ) from None  # one line, not an error per stored game
         return self._snapshot
 
     def games(self) -> list[Game]:
@@ -56,15 +61,17 @@ class FileRepository:
         self.root.mkdir(parents=True, exist_ok=True)
         tmp = self._games_file.with_suffix(".tmp")
         tmp.write_text(snapshot.model_dump_json())
-        # Player ids are only stable within a season: old models must not survive.
-        shutil.rmtree(self._models, ignore_errors=True)
         tmp.replace(self._games_file)
         self._snapshot = snapshot
+        # lazyfpl before the pooled model kept one model per player here.
+        shutil.rmtree(self.root / "models", ignore_errors=True)
 
-    def load_model(self, player_id: int) -> bytes | None:
-        path = self._models / f"{player_id}.model"
-        return path.read_bytes() if path.exists() else None
+    def load_model(self) -> bytes | None:
+        return self._model.read_bytes() if self._model.exists() else None
 
-    def save_model(self, player_id: int, model: bytes) -> None:
-        self._models.mkdir(parents=True, exist_ok=True)
-        (self._models / f"{player_id}.model").write_bytes(model)
+    def save_model(self, model: bytes) -> None:
+        """Atomic: a failed write leaves the previous model in place."""
+        self.root.mkdir(parents=True, exist_ok=True)
+        tmp = self._model.with_suffix(".tmp")
+        tmp.write_bytes(model)
+        tmp.replace(self._model)

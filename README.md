@@ -30,20 +30,22 @@ In this application, training a machine learning model is critical as it allows 
 # Architecture
 The code follows clean architecture: dependencies point inward only, and `tests/test_architecture.py` enforces it.
 
-- `lazyfpl/domain`: entities (`Game`, `Player`, `Squad`) and pure logic: scoring, features and the xP rollout (`prediction`), squad search (`optimizer`) and transfer search (`transfer`). No I/O.
+- `lazyfpl/domain`: entities (`Game`, `Player`, `Squad`) and pure logic: scoring, as-of features (`history`, `features`, `team_share`) and xP (`prediction`), squad search (`optimizer`) and transfer search (`transfer`). No I/O.
 - `lazyfpl/application`: the use cases (`usecases`, `populate`) and the ports they need (`ports`): `Repository`, `FplSource` and `Regressor`.
-- `lazyfpl/adapters`: the port implementations. `files` stores data, `fpl_api` talks to the FPL API and vaastav's history, `tinygrad_regressor` is the ML backend, `console` renders text.
+- `lazyfpl/adapters`: the port implementations. `files` stores data, `fpl_api` talks to the FPL API and vaastav's history, `ridge_regressor` is the ML backend, `console` renders text.
 - `lazyfpl/cli.py`: the composition root. It wires adapters into use cases.
 
 ## ML backend
-Each player gets a small network trained with [tinygrad](https://github.com/tinygrad/tinygrad). Weights are stored as `.npz`, and predictions run in numpy, so read-only commands never start tinygrad.
+One ridge regression, in numpy, is pooled over every player-fixture since 2020-21, including players who have left. Its features are as of each kickoff: points and minutes form, team attack and defence ratings, a minutes model, and a team-then-share expected-points estimate (team Poisson rates, the player's share of his team's goals and assists, the FPL scoring table). A player's xP is the sum of its predictions over the next `FPL_LOOKAHEAD` gameweeks whose deadline has not passed: a double gameweek counts both fixtures, a blank counts 0.
+
+The model is trained only on players who appeared in at least one of their team's last 5 matches. A player outside that group, for example one back from a long injury or a player whose last appearances were at the end of last season, gets the team-then-share estimate instead, never below 0. `fpl players` marks such players with `*` in the `Est` column. News, injuries and suspensions are not in the model: use `--no-news` to leave out players with news attached.
 
 ## Storage
-`fpl update` writes a snapshot to `FPL_DATA` (default `~/.cache/lazyfpl`): `games.json` plus one model per player in `models/`. It replaces the snapshot, drops all models and retrains them. Data from older versions (`.database.sqlite3`) is not read; run `fpl update` once.
+`fpl update` writes a snapshot to `FPL_DATA` (default `~/.cache/lazyfpl`): `games.json` plus the trained model in `model`. It replaces the snapshot, retrains the model and swaps the new one in (a failed run keeps the old one), then prints a walk-forward check over the last 5 finished gameweeks against the mean of each player's last 10 games. Data from older versions (`.database.sqlite3`) is not read; run `fpl update` once.
 
 ## Command Line Interface (CLI) Usage
 ```bash
-# Fetch the latest data, retrain the models and print their accuracy.
+# Fetch the latest data, retrain the model and print its accuracy.
 # Run it once per gameweek.
 fpl update
 
@@ -69,7 +71,7 @@ copy(localStorage[Object.keys(localStorage).find(k => k.startsWith("oidc.user:")
 The token is saved to `FPL_DATA/fpl-login.json`, readable only by you, and can act on your FPL account. Using it may sign the browser out of FPL; run `fpl login` again when it expires.
 
 ### Squad output
-Each squad shows its price and scores. SxP is the xP of the whole squad, LxP the xP of its best starting eleven (marked BIS), and CxP combines both. The schedule score counts players who meet in the same match. The team score counts players who share a team.
+Candidates need at least 2.0 xP per gameweek of the lookahead and 60 minutes a game on average. The squad search then tries every combination of the best few per position by xP (`CANDIDATES` in `lazyfpl/application/usecases.py`) plus the players you `--include`. Each squad shows its price and scores. SxP is the xP of the whole squad, LxP the xP of its best starting eleven (marked BIS), and CxP combines both. The schedule score counts players who meet in the same match. The team score counts players who share a team.
 
 ## Acknowledgments
 Special thanks to the maintainers of the [Fantasy-Premier-League](https://github.com/vaastav/Fantasy-Premier-League) library. This invaluable resource has been instrumental in providing comprehensive and up-to-date FPL player statistics, game-week specific data, and historical performance records. Their dedication to maintaining and updating this library plays a crucial role in enhancing the capabilities of our "Fantasy Premier League Team Optimizer" and the FPL community at large. Your efforts are greatly appreciated!
