@@ -10,7 +10,6 @@ from typing import NamedTuple, Protocol
 from lazyfpl.domain.models import POSITIONS, Player
 from lazyfpl.domain.squad import (
     MAX_PER_TEAM,
-    Squad,
     overall_xP,
     squad_price,
     squad_xP,
@@ -73,7 +72,7 @@ def lineups_xp(
     n_squads: int,
     *,
     progress: Progress,
-) -> list[Squad]:
+) -> list[tuple[Player, ...]]:
     """Up to `n_squads` squads within `budget`, worst first, ranked by overall xP
     among the squads whose squad xP clears the cutoff at which `n_squads`
     were found."""
@@ -180,7 +179,7 @@ def lineups_xp(
                                 ),
                             )
 
-    return [Squad(heapq.heappop(best_squads)[-1]) for _ in range(len(best_squads))]
+    return [heapq.heappop(best_squads)[-1] for _ in range(len(best_squads))]
 
 
 def squad_combinations(

@@ -8,7 +8,7 @@ import random
 from lazyfpl.domain import optimizer
 from lazyfpl.domain.ids import PlayerId
 from lazyfpl.domain.models import POSITIONS, Player
-from lazyfpl.domain.squad import Squad
+from lazyfpl.domain.squad import overall_xP, squad_price, squad_xP
 from tests.factories import player
 
 
@@ -100,11 +100,14 @@ def test_squad_search_obeys_the_limits_and_matches_brute_force() -> None:
     assert len(returned) == n_squads
     assert len(set(returned)) == n_squads
     assert set(returned) <= feasible_ids
-    cutoff = min(s.SxP() for s in got)
-    worst = min(round(s.CxP(), 1) for s in got)
-    for s in map(Squad, feasible):
-        if s.SxP() >= cutoff:
-            assert round(s.CxP(), 1) <= worst or frozenset(p.id for p in s) in returned
+    cutoff = min(squad_xP(s) for s in got)
+    worst = min(round(overall_xP(s), 1) for s in got)
+    for s in feasible:
+        if squad_xP(s) >= cutoff:
+            assert (
+                round(overall_xP(s), 1) <= worst
+                or frozenset(p.id for p in s) in returned
+            )
 
 
 def test_equal_xp_squads_keep_the_cheaper_one() -> None:
@@ -130,4 +133,4 @@ def test_equal_xp_squads_keep_the_cheaper_one() -> None:
         n_squads=1,
         progress=CountingProgress(),
     )
-    assert [s.price() for s in got] == [12 * 50 + 2 * 50 + 40]
+    assert [squad_price(s) for s in got] == [12 * 50 + 2 * 50 + 40]

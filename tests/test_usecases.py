@@ -9,7 +9,6 @@ from lazyfpl.application import usecases
 from lazyfpl.domain.ids import PlayerId, Price
 from lazyfpl.domain.models import POSITIONS, CurrentTeam, Game, Pick, Player
 from lazyfpl.domain.prediction import BackEval, Predict
-from lazyfpl.domain.squad import Squad
 from tests.factories import KICKOFF, game, league, player
 
 NOW = KICKOFF  # factory upcoming games have no deadline: always open
@@ -167,7 +166,7 @@ def test_transfers_cost_at_most_the_bank_plus_what_selling_raises() -> None:
     into = dataclasses.replace(
         out, id=PlayerId(2), name="Cole Palmer", webname="Palmer", price=60, xP=5.0
     )
-    squad = Squad([out])
+    squad = [out]
     assert usecases.best_transfers(squad, [into], [], 1, Price(9), 1) == []
     (best,) = usecases.best_transfers(squad, [into], [], 1, Price(10), 1)
     assert best.bought.players == (into,)
@@ -189,7 +188,7 @@ def test_transfers_are_ranked_after_the_hit_for_extra_transfers(
             xP=xP,
         )
 
-    squad = Squad([make(1, "DEF", 1.0), make(2, "MID", 1.0)])
+    squad = [make(1, "DEF", 1.0), make(2, "MID", 1.0)]
     pool = [make(3, "DEF", 3.5), make(4, "MID", 1.5)]  # gains 2.5 and 0.5
     best = usecases.best_transfers(squad, pool, [], 2, Price(100), free)[-1]
     assert len(best.sold.players) == last_sold
@@ -200,9 +199,7 @@ def test_transfers_never_buy_a_player_already_owned() -> None:
     owned = dataclasses.replace(player(3, 1), price=50, xP=1.0)
     market = dataclasses.replace(owned, price=55, xP=2.0)
     other = dataclasses.replace(owned, id=PlayerId(2), xP=1.5)
-    transfers = usecases.best_transfers(
-        Squad([owned]), [market, other], [], 1, Price(100), 1
-    )
+    transfers = usecases.best_transfers([owned], [market, other], [], 1, Price(100), 1)
     assert [p.id for t in transfers for p in t.bought.players] == [2]
 
 
@@ -274,7 +271,7 @@ def test_adding_a_player_already_in_the_team_is_an_error() -> None:
     owned = dataclasses.replace(player(3, 1), price=50, xP=1.0)
     market = dataclasses.replace(owned, price=55)
     with pytest.raises(ValueError, match="Bukayo Saka is already in your team"):
-        usecases.best_transfers(Squad([owned]), [market], ["Saka"], 1, Price(100), 1)
+        usecases.best_transfers([owned], [market], ["Saka"], 1, Price(100), 1)
 
 
 def test_name_filters_ignore_case() -> None:

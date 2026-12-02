@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import collections
-from typing import Generator, Sequence
+from typing import Sequence
 
 from lazyfpl.domain.models import Player
 
@@ -85,42 +85,3 @@ def team_constraint(lineup: Sequence[Player], n: int) -> bool:
     single team in the lineup does not exceed 'n'.
     """
     return max(collections.Counter(p.team for p in lineup).values()) <= n
-
-
-class Squad:
-    def __init__(self, players: Sequence[Player]):
-        self.players = players
-
-    def price(self) -> int:
-        return squad_price(self.players)
-
-    def best_lineup(self) -> list[Player]:
-        return best_lineup(self.players)
-
-    def SxP(self) -> float:
-        # Squad xP
-        return squad_xP(self.players)
-
-    def LxP(self) -> float:
-        # Lineup xP
-        return best_lineup_xP(self.players)
-
-    def CxP(self) -> float:
-        # Combined xP
-        return overall_xP(self.players)
-
-    def tscore(self) -> int:
-        return tcnt(self.players)
-
-    def sscore(self, n: int) -> int:
-        # "sscore -> "schedule score"
-        return sscore(self.players, n=n)
-
-    def tsscore(self, n: int) -> float:
-        return tsscore(self.players, n=n)
-
-    def __iter__(self) -> Generator[Player, None, None]:
-        yield from self.players
-
-    def __len__(self) -> int:
-        return len(self.players)

@@ -8,7 +8,16 @@ from tabulate import tabulate
 
 from lazyfpl.domain.models import CurrentTeam, Player, position_order
 from lazyfpl.domain.prediction import BackEval
-from lazyfpl.domain.squad import Squad
+from lazyfpl.domain.squad import (
+    best_lineup,
+    best_lineup_xP,
+    overall_xP,
+    squad_price,
+    squad_xP,
+    sscore,
+    tcnt,
+    tsscore,
+)
 from lazyfpl.domain.transfer import Transfer
 
 Row = dict[str, float | str | None]
@@ -52,20 +61,21 @@ class Console:
             [dict({"BIS": "X" if p in bis else ""} | self.row(p)) for p in players]
         )
 
-    def squad(self, squad: Squad) -> str:
+    def squad(self, squad: Sequence[Player]) -> str:
         return "\n".join(
             (
-                f"Price: {squad.price() / 10} Size: {len(squad)}",
-                f"LxP: {squad.LxP():.1f} SxP: {squad.SxP():.1f} CxP: {squad.CxP():.1f}",
-                f"Schedule score: {squad.sscore(self.lookahead)} "
-                f"Team score: {squad.tscore()} "
-                f"TSscore: {squad.tsscore(self.lookahead):.2f}",
+                f"Price: {squad_price(squad) / 10} Size: {len(squad)}",
+                f"LxP: {best_lineup_xP(squad):.1f} SxP: {squad_xP(squad):.1f} "
+                f"CxP: {overall_xP(squad):.1f}",
+                f"Schedule score: {sscore(squad, self.lookahead)} "
+                f"Team score: {tcnt(squad)} "
+                f"TSscore: {tsscore(squad, self.lookahead):.2f}",
                 self.players(
                     sorted(
                         squad,
                         key=lambda x: (-position_order(x.position), -(x.xP or 0)),
                     ),
-                    squad.best_lineup(),
+                    best_lineup(squad),
                 ),
             )
         )

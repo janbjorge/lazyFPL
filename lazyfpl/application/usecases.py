@@ -15,7 +15,6 @@ from lazyfpl.domain.features import Features
 from lazyfpl.domain.history import History
 from lazyfpl.domain.ids import Price
 from lazyfpl.domain.models import POSITIONS, CurrentTeam, Player, position_order
-from lazyfpl.domain.squad import Squad
 from lazyfpl.domain.transfer import Transfer, transfer
 
 log = logging.getLogger(__name__)
@@ -116,7 +115,7 @@ def train(
     return prediction.backeval(features, fit, gameweeks)
 
 
-def my_team(team: CurrentTeam, players: Sequence[Player]) -> Squad:
+def my_team(team: CurrentTeam, players: Sequence[Player]) -> list[Player]:
     """The team's players, priced at what selling each raises when that is known."""
     selling = {pick.player: pick.selling_price for pick in team.picks}
     missing = selling.keys() - {p.id for p in players}
@@ -124,13 +123,11 @@ def my_team(team: CurrentTeam, players: Sequence[Player]) -> Squad:
         log.warning(
             "Picks not in the data, left out of your squad: %s.", sorted(missing)
         )
-    return Squad(
-        [
-            p if (sell := selling[p.id]) is None else dataclasses.replace(p, price=sell)
-            for p in players
-            if p.id in selling
-        ]
-    )
+    return [
+        p if (sell := selling[p.id]) is None else dataclasses.replace(p, price=sell)
+        for p in players
+        if p.id in selling
+    ]
 
 
 def _top_per_position(players: Sequence[Player], top: int | None) -> list[Player]:
@@ -281,7 +278,7 @@ def transfer_pool(
 
 
 def best_transfers(
-    team: Squad,
+    team: Sequence[Player],
     pool: Sequence[Player],
     add: list[str],
     max_transfers: int,
@@ -294,12 +291,12 @@ def best_transfers(
     already in the team."""
     pool = list(set(pool))
     added = _named(pool, add, "add", True)
-    if owned := [p for p in added if p.id in {q.id for q in team.players}]:
+    if owned := [p for p in added if p.id in {q.id for q in team}]:
         raise ValueError(f"--add: {owned[0].name} is already in your team.")
     return heapq.nlargest(
         100,
         transfer(
-            current=team.players,
+            current=team,
             pool=pool,
             add=added,
             max_transfers=max_transfers,

@@ -24,7 +24,7 @@ from lazyfpl.application.ports import TeamSource
 from lazyfpl.domain import optimizer
 from lazyfpl.domain.ids import EntryId
 from lazyfpl.domain.models import Player
-from lazyfpl.domain.squad import Squad
+from lazyfpl.domain.squad import best_lineup
 
 T = TypeVar("T")
 
@@ -80,7 +80,7 @@ def players(
         print(out.table([out.row(p) for p in ranked]))
     else:
         ranked = usecases.show(_players(), top, no_news)
-        print(out.players(ranked, Squad(ranked).best_lineup()))
+        print(out.players(ranked, best_lineup(ranked)))
 
 
 @app.command()

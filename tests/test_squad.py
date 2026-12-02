@@ -110,12 +110,6 @@ def test_overall_xP(
     assert pytest.approx(helpers.overall_xP(lineup)) == expected_overall_xp
 
 
-def test_squad_methods_match_the_functions() -> None:
-    squad = helpers.Squad(lineup)
-    assert squad.CxP() == helpers.overall_xP(lineup)
-    assert squad.LxP() == helpers.best_lineup_xP(lineup)
-
-
 def test_namesakes_are_different_players() -> None:
     namesake = dataclasses.replace(player1, id=PlayerId(99))
     assert namesake != player1
