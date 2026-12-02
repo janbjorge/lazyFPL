@@ -113,7 +113,9 @@ def team(
     team_id: int | None = typer.Option(
         conf.teamid, help="Your FPL team id, from its URL. Defaults to FPL_TEAMID."
     ),
-    transfers: int = typer.Option(0, help="Suggest swaps of up to N players."),
+    transfers: int = typer.Option(
+        0, min=0, max=3, help="Suggest swaps of up to N players, at most 3."
+    ),
     add: list[str] = typer.Option([], help="Players every transfer must bring in."),
     exclude: list[str] = typer.Option([], help="Players or teams not to bring in."),
 ) -> None:

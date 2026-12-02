@@ -62,7 +62,7 @@ fpl squad --budget 1000 --include Haaland --exclude Arsenal
 fpl team --transfers 2 --add Salah --exclude Alexander-Arnold
 ```
 
-`fpl team --team-id <id>` (or `FPL_TEAMID`) shows your team; `--transfers N` adds the best transfers. Without a login it sees your team as of the last deadline. `fpl login` adds transfers made since then, your bank, free transfers and selling prices. Logged in on fantasy.premierleague.com, run this in the browser console, then `pbpaste | fpl login`:
+`fpl team --team-id <id>` (or `FPL_TEAMID`) shows your team; `--transfers N` (at most 3, the search grows too fast beyond) adds the best transfers. Without a login it sees your team as of the last deadline. `fpl login` adds transfers made since then, your bank, free transfers and selling prices. Logged in on fantasy.premierleague.com, run this in the browser console, then `pbpaste | fpl login`:
 
 ```js
 copy(localStorage[Object.keys(localStorage).find(k => k.startsWith("oidc.user:"))])
