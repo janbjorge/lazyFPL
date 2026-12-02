@@ -131,8 +131,11 @@ def team(
         pool = usecases.transfer_pool(
             everyone, add, exclude, conf.backtrace, conf.lookahead
         )
-        for trans in usecases.best_transfers(squad, pool, add, transfers, current.bank):
-            print(out.transfer(trans))
+        free = current.free_transfers
+        for trans in usecases.best_transfers(
+            squad, pool, add, transfers, current.bank, free
+        ):
+            print(out.transfer(trans, usecases.transfer_hit(trans, free)))
 
 
 @app.command()

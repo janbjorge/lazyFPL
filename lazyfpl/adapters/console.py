@@ -82,7 +82,7 @@ class Console:
         return "\n".join(lines)
 
     @staticmethod
-    def transfer(trans: Transfer) -> str:
+    def transfer(trans: Transfer, hit: int = 0) -> str:
         """The changes between the sold and bought players."""
         sold = sorted(trans.sold.players, key=lambda x: position_order(x.position))
         bought = sorted(trans.bought.players, key=lambda x: position_order(x.position))
@@ -101,7 +101,8 @@ class Console:
                 f"{b.webname:<{max_len_in_name}} - "
                 f"{b.team:<{max_len_in_team}} {b.xP or 0.0:.1f}"
             )
-        lines.append(f"xP gain: {(trans.bought.xP - trans.sold.xP):.1f}")
+        gain = f"xP gain: {(trans.bought.xP - trans.sold.xP):.1f}"
+        lines.append(f"{gain}, hit: -{hit}" if hit else gain)
         return "\n".join(lines)
 
     def backeval(self, result: BackEval) -> str:

@@ -25,6 +25,7 @@ MIN_MTM = 60.0  # mean minutes over the last `backtrace` games
 MIN_XP_PER_GW = 2.0  # times the lookahead
 # The squad search tries every combination: only the best by xP per position.
 CANDIDATES: dict[POSITIONS, int] = {"GKP": 6, "DEF": 15, "MID": 15, "FWD": 8}
+HIT = 4  # points per transfer beyond the free ones
 MIN_SELECTED = 1000  # differentials: owned by at least this many managers
 
 
@@ -246,9 +247,11 @@ def best_transfers(
     add: list[str],
     max_transfers: int,
     bank: Price,
+    free_transfers: int | None,
 ) -> list[Transfer]:
-    """The 100 transfers with the highest xP gain, best last. Each costs at most
-    the bank plus what the sold players raise."""
+    """The 100 transfers with the highest xP gain after the hit, best last. Each
+    costs at most the bank plus what the sold players raise. Unknown free
+    transfers (None) rank by the raw gain."""
     return heapq.nlargest(
         100,
         transfer(
@@ -258,5 +261,12 @@ def best_transfers(
             max_transfers=max_transfers,
             bank=bank,
         ),
-        key=lambda x: x.bought.xP - x.sold.xP,
+        key=lambda x: x.bought.xP - x.sold.xP - transfer_hit(x, free_transfers),
     )[::-1]
+
+
+def transfer_hit(trans: Transfer, free_transfers: int | None) -> int:
+    """The points a transfer costs: HIT per sold player beyond the free ones."""
+    if free_transfers is None:
+        return 0
+    return HIT * max(0, len(trans.sold.players) - free_transfers)
