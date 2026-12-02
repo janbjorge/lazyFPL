@@ -108,7 +108,11 @@ def squad(
             n_squads=top,
             progress=bar,
         )
-    print("\n\n".join(out.squad(s) for s in squads) or "No squad fits the budget.")
+    print(
+        "\n\n".join(out.squad(s) for s in squads)
+        or "No squad of the candidates fits the budget. "
+        "Raise --budget or drop an --include."
+    )
 
 
 @app.command()
