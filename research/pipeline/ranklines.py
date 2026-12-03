@@ -2,7 +2,7 @@
 
 Run from the repo root (about 17 minutes; rerun to resume after a failure):
 
-    uv run python -m research.harness.ranklines
+    uv run python -m research.pipeline.ranklines
 """
 
 from __future__ import annotations

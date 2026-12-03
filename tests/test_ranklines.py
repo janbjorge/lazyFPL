@@ -6,8 +6,8 @@ import random
 import threading
 from typing import TYPE_CHECKING, override
 
-from research.harness import ranklines
-from research.harness.ranklines import History
+from research.pipeline import ranklines
+from research.pipeline.ranklines import History
 
 if TYPE_CHECKING:
     import pathlib

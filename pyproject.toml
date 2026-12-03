@@ -68,7 +68,9 @@ Repository = "https://github.com/janbjorge/lazyFPL"
 
 [tool.ruff]
 line-length = 88
-extend-exclude = ["research"]  # research scripts, not shipped code
+# Old frozen experiments, throwaway scripts and a viewer; the rest of research is strict.
+extend-exclude = ["research/harness", "research/scratch", "research/progress.py"]
+force-exclude = true  # the pre-commit hooks pass file names; obey the excludes for them too
 
 [tool.ruff.lint]
 select = ["ALL"]
@@ -127,4 +129,4 @@ error-on-warning = true
 respect-type-ignore-comments = false
 
 [tool.ty.src]
-exclude = ["research"]
+exclude = ["research/harness", "research/scratch", "research/progress.py"]

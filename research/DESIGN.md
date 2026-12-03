@@ -68,8 +68,8 @@ Two facts carry the design:
 | 9 | Manager state | `adapters/fpl_team.py:124`, `:139` | FPL API | squad, sell prices, bank, free transfers | built; chips planned |
 | 10 | Planner | `domain/planner.py` (working name) | 7, 9, weights | `Plan` | planned |
 | 11 | Solver | `scipy.optimize.milp` (HiGHS), called from `domain/planner.py` | matrices from 10 | 0/1 answer | planned |
-| 12 | Rank lines | `research/harness/ranklines.py` (sample), `research/harness/rankreport.py` (lines) | FPL API manager histories | points of the 1% line per season, `research/results/ranklines.json` | built |
-| 13 | Scoreboard | `research/harness/season.py` | harness forecast, 10, real points, 12 | edge to the line | planned; prototype `scratch/season_sim.py` built |
+| 12 | Rank lines | `research/pipeline/ranklines.py` (sample), `research/pipeline/rankreport.py` (lines) | FPL API manager histories | points of the 1% line per season, `research/results/ranklines.json` | built |
+| 13 | Scoreboard | `research/pipeline/season.py` | harness forecast, 10, real points, 12 | edge to the line | planned; prototype `scratch/season_sim.py` built |
 | 14 | Forward log | `fpl team`, `fpl log` | 10, live results | real-season record | planned |
 
 Today's 10 is three pieces that phase 3 deletes: `domain/optimizer.py`,

@@ -164,13 +164,13 @@ Rows per season, before any filtering:
 ## 7. Manager rank lines (2026-12-03, phase 1)
 
 - **Source.** `GET {API}/entry/{id}/history/` for 5,000 entry ids drawn
-  uniformly from 1 to `total_players` (`harness/ranklines.py`; 1 drawn id
+  uniformly from 1 to `total_players` (`pipeline/ranklines.py`; 1 drawn id
   did not exist). Kept: `past` (season, total, rank, rank percentage),
   `current` (per gameweek) and `chips`. No id and no name is stored.
 - **Storage.** `.cache/model_eval/managers/history.jsonl`, not in git. A
   rank identifies a manager on the public site, so the file is not
   anonymous.
-- **Result** (`harness/rankreport.py`, output `results/ranklines.json`).
+- **Result** (`pipeline/rankreport.py`, output `results/ranklines.json`).
   A line is the season total at that rank, linear between the two nearest
   sampled managers. In brackets: sampled managers inside the line; for
   rank 10,000 also the two ranks it is read between.

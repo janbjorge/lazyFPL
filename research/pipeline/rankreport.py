@@ -2,7 +2,7 @@
 
 Run from the repo root, after ranklines has stored the sample:
 
-    uv run python -m research.harness.rankreport
+    uv run python -m research.pipeline.rankreport
 """
 
 from __future__ import annotations
@@ -18,12 +18,12 @@ from typing import TYPE_CHECKING
 import numpy as np
 import pydantic
 
-from research.harness import ranklines
+from research.pipeline import ranklines
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
-    from research.harness.ranklines import History, Past
+    from research.pipeline.ranklines import History, Past
 
 RESULT = pathlib.Path(__file__).resolve().parents[1] / "results/ranklines.json"
 SEASONS = ("2021/22", "2022/23", "2023/24", "2024/25", "2025/26")

@@ -62,7 +62,7 @@ returns `past: [{season_name, total_points, rank, rank_percentage}]`,
 bank, value, event_transfers, event_transfers_cost, points_on_bench}]`
 and `chips: [{name, time, event}]`.
 
-**Build:** `research/harness/ranklines.py`.
+**Build:** `research/pipeline/ranklines.py`.
 
 1. Draw 5,000 entry ids uniformly from 1 to `total_players` with a
    fixed seed. Fetch each history at 5 requests a second (about 17 min).
@@ -93,7 +93,7 @@ the correlation is near the published 0.42.
 **Why:** the simulator skips GW1-5, uses a wrong price and sell rule,
 has no 2025-26, and does not replay the tool's own rule.
 
-**Build:** promote the simulator to `research/harness/season.py`.
+**Build:** promote the simulator to `research/pipeline/season.py`.
 
 1. **Gameweeks.** Add cutoffs for GW1-5 of the three dev seasons, built
    like `evaluate.py:54` and passed through `Lab(cuts=...)`

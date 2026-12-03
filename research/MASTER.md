@@ -17,26 +17,19 @@ Statuses: `todo`, `doing`, `done`, `blocked` (names what blocks it),
 ## 1. State (rewrite this block at the end of every session)
 
 - **Updated:** 2026-12-03.
-- **Stage:** phase 1 is done and on `main`. Phase 2 is next.
-- **Next action:** jb and the main session settle D13 and D16 (how far
-  the strict tooling reaches into `research/`). T2.1 can start after that.
+- **Stage:** phase 1 is done and on `main`. Every decision is closed.
+  Phase 2 is next.
+- **Next action:** the main session runs the ready check for T2.1
+  (contract and failing test), then starts one worker.
 - **In progress:** nothing running. No worker is active.
-- **Not committed (`git status`, 2026-12-03):** `research/progress.py`
-  and 6 scripts in `research/scratch/` (`max_score.py`,
-  `planner_proto.py`, `reeval.py`, `reeval_loss.py`, `reeval_qa.py`,
-  `season_sim.py`). The pre-commit hooks reject them. See D16.
+- **Not committed (`git status`, 2026-12-03):** nothing.
 - **Outside the repo:** the manager sample,
   `.cache/model_eval/managers/history.jsonl` (not in git; it cannot be
   redrawn, see DATA.md section 7).
 
 ## 2. Decisions
 
-Open, waiting for jb:
-
-| ID | Question | Blocks | My recommendation |
-|---|---|---|---|
-| D13 | CI does not check the new research modules: `research` is excluded from ruff, ty and the suppression check. Narrow the exclude to the old files so CI covers the new ones? | nothing; today only the task check covers them | Yes |
-| D16 | The pre-commit hooks reject `research/progress.py` and 6 scripts in `research/scratch/` (616 ruff errors, 28 suppression comments, formatting), so they are not in git. Exclude `research/scratch/` in `.pre-commit-config.yaml` and make `progress.py` strict? | nothing; those 7 files can be lost | Yes |
+Open, waiting for jb: none.
 
 Decided:
 
@@ -58,6 +51,7 @@ Decided:
 | 2026-12-03 | D9, D15: the names `MASTER.md`, `DESIGN.md` and `rankreport.py` stay (jb) |
 | 2026-12-03 | D10: jb downloads the odds files only when T5.1 passes its gate (jb) |
 | 2026-12-03 | D12: ports and adapters stay, with three rules (DESIGN.md section 10). The solver is not passed in: `domain/planner.py` imports scipy, as it imports numpy. No `adapters/highs.py` (jb) |
+| 2026-12-03 | D13, D16: one tooling rule. Everything is strict except `research/harness/` (old, frozen experiments), `research/scratch/` (throwaway) and `research/progress.py` (a viewer). New research code lives in `research/pipeline/`. `pyproject.toml`, the pre-commit hooks and CI use the same three paths (jb) |
 | 2026-12-03 | D8: no separate parity test (jb: keep code to what has real value). The port matched the research forecast to 1.19e-12 (LEDGER.md, Phase 4), the golden tests pin the production forecast since, and T2.3 compares picks with production on 20 cutoffs |
 | 2026-12-03 | **Backwards compatibility may be broken (jb).** The rebuild is a full shift: CLI output, golden files, the stored snapshot format, ports and module layout may all change. No shims, no old path kept alive |
 | 2026-12-03 | All new code, research included, passes the strict tooling with no exceptions: ruff ALL, ty, no suppression comments, fast regression tests (jb) |
@@ -72,15 +66,15 @@ only when the gate of the phase before it is met or jb waives it.
 
 | ID | Task | Needs | Done when | Status | Owner |
 |---|---|---|---|---|---|
-| T1.1 | `research/harness/ranklines.py`: sample, fetch, store without ids | D3 | `.cache/model_eval/managers/history.jsonl` has 5,000 rows | done | Opus worker |
-| T1.2 | `research/harness/rankreport.py`: lines per season, repeat table, DATA.md section, LEDGER row | T1.1 | `research/results/ranklines.json` exists; the three checks in PLAN.md pass | done | Opus worker |
+| T1.1 | `research/pipeline/ranklines.py`: sample, fetch, store without ids | D3 | `.cache/model_eval/managers/history.jsonl` has 5,000 rows | done | Opus worker |
+| T1.2 | `research/pipeline/rankreport.py`: lines per season, repeat table, DATA.md section, LEDGER row | T1.1 | `research/results/ranklines.json` exists; the three checks in PLAN.md pass | done | Opus worker |
 | T1.3 | Pydantic at the `fpl_api` boundary: `FplSource` returns validated DTOs, no hand-written validation (rule 13) | | The task check passes; same snapshot as before on the real history files; on `main` | done | Opus worker |
 
 ### Phase 2: scoreboard (PLAN.md section 3)
 
 | ID | Task | Needs | Done when | Status | Owner |
 |---|---|---|---|---|---|
-| T2.1 | Move `scratch/season_sim.py` to `research/harness/season.py`; add GW1-5 cutoffs and 2025-26 GW1-19 | | Old-rule run still gives 6,203 points over the 98 dev gameweeks | todo | |
+| T2.1 | Rewrite `scratch/season_sim.py` as the strict module `research/pipeline/season.py` (rule 12; 173 ruff errors today); add GW1-5 cutoffs and 2025-26 GW1-19. Too large for one worker: split at the ready check | | Old-rule run still gives 6,203 points over the 98 dev gameweeks | todo | |
 | T2.2 | Real prices, sell rule (half the rise), banked transfers (cap 2; 5 from 2024-25) | T2.1 | A tiny test per rule passes | todo | |
 | T2.3 | Policy `tool`: today's decision rule, checked against production | T2.1 | Same picks as `transfer` and `best_lineup` on 20 cutoffs; where picks differ, the largest xP difference is printed | todo | |
 | T2.4 | 16 seeded paths; columns; `research/results/scoreboard.json`; table | T1.2, T2.2, T2.3 | Table printed for `tool` and `milp`; LEDGER row | todo | |
@@ -152,12 +146,15 @@ only when the gate of the phase before it is met or jb waives it.
     word.** No AI attribution in commits.
 11. **Research scripts run from the repo root:**
     `uv run --no-project --with numpy --with scipy python -I <script>`.
-    New strict modules import as `research.harness.<name>` and run with
-    `uv run python -m research.harness.<name>`.
-12. **Strict tooling, no exceptions, research included.** ruff ALL,
-    ty, `scripts/check_suppressions.py`: no `noqa`, no `type: ignore`,
-    no `Any`, no `cast`. `research/` is excluded in `pyproject.toml`, so
-    the task check passes the new files as explicit paths.
+    That is for the old scripts in `research/harness/` and
+    `research/scratch/`. Modules in `research/pipeline/` run with
+    `uv run python -m research.pipeline.<name>`.
+12. **Strict tooling, no exceptions.** ruff ALL, ty,
+    `scripts/check_suppressions.py`: no `noqa`, no `type: ignore`, no
+    `Any`, no `cast`. New research code goes in `research/pipeline/`,
+    which CI and the hooks check. Only `research/harness/`,
+    `research/scratch/` and `research/progress.py` are left out; do not
+    add new code there.
 13. **Pydantic at the boundary.** An adapter validates outside data
     with a pydantic model before it returns. No `field_validator`, no
     `isinstance` or `int(str(...))` checks. A source quirk is a type in
@@ -258,15 +255,16 @@ A worker does not edit this file.
 |---|---|
 | Tool | `lazyfpl/` (domain, application, adapters, `cli.py`) |
 | Tool tests | `tests/`; CLI goldens in `tests/golden/` (`UPDATE_GOLDEN=1`) |
-| Research harness (kept code) | `research/harness/` |
+| Research pipeline (strict, tested, checked in CI) | `research/pipeline/` |
+| Old research harness (frozen experiments, not checked) | `research/harness/` |
 | Exploratory scripts and their JSON | `research/scratch/` |
 | Kept results | `research/results/` |
 | Season simulator (prototype of T2.1) | `research/scratch/season_sim.py EXP` |
 | Planner prototype (timing only, reference for T3.2) | `research/scratch/planner_proto.py` |
 | Data caches, not in git | `.cache/model_eval/` (`fplcache/` snapshots, later `managers/`) |
 | Progress view of this file | `uv run research/progress.py` or `./research/progress.py` (`--watch` redraws) |
-| Manager sample (5,000 histories, no ids) | `.cache/model_eval/managers/history.jsonl`; `uv run python -m research.harness.ranklines` |
-| Rank lines per season | `research/results/ranklines.json`; `uv run python -m research.harness.rankreport`; DATA.md section 7 |
+| Manager sample (5,000 histories, no ids) | `.cache/model_eval/managers/history.jsonl`; `uv run python -m research.pipeline.ranklines` |
+| Rank lines per season | `research/results/ranklines.json`; `uv run python -m research.pipeline.rankreport`; DATA.md section 7 |
 | Prior work and sources | `research/PRIOR-ART.md` (section 10 is the latest survey) |
 
 ## 8. Done so far
@@ -286,4 +284,4 @@ A worker does not edit this file.
 | Date | Session did | Left open |
 |---|---|---|
 | 2026-12-03 | Wrote PLAN.md, DESIGN.md and this file. No build | D1 to D12 |
-| 2026-12-03 | Phase 1 with three Opus workers, one task each: T1.1, T1.2, T1.3 done and committed. Rules 12 to 14 added. 13 decisions closed | D13, D16 |
+| 2026-12-03 | Phase 1 with three Opus workers, one task each: T1.1, T1.2, T1.3 done and committed. Rules 12 to 14 added. Every decision closed; tooling scope set (`research/pipeline/` is strict) | nothing |

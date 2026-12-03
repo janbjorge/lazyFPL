@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import pytest
 
-from research.harness import rankreport
-from research.harness.ranklines import Chip, History, Past, Week
-from research.harness.rankreport import Line, Now, Repeat
+from research.pipeline import rankreport
+from research.pipeline.ranklines import Chip, History, Past, Week
+from research.pipeline.rankreport import Line, Now, Repeat
 
 A, B = "2024/25", "2025/26"
 
