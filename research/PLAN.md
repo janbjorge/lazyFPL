@@ -228,6 +228,24 @@ them; `tests/golden/*.txt` are regenerated.
 `fpl team` answers within 30 s.
 
 **Size (I):** about 300 new lines, about 600 deleted, plus tests.
+
+**Built (2026-12-03), where it differs from the text above:**
+
+- The bank is one row a week on the squad, with no sell or bank
+  variables, and the XI and captain variables are continuous. The
+  optimum is the same; a solve is about twice as fast (LEDGER.md row
+  "scoreboard: planner").
+- No player filter. On 12 recorded problems of about 400 players it
+  saved no time at 80, 120 or 150 kept players, and lost points at 40.
+- Decay is 1.0 and the horizon is `FPL_LOOKAHEAD` (3) until phase 5.
+- `--top N` was not built (MASTER.md D19). `--include` replaces
+  `--add` on `fpl team`; `--transfers` is gone: the planner decides.
+- `_candidate` and `MIN_XP_PER_GW` stay: `fpl players --differential`
+  uses them. `domain/squad.py` went as a whole, and so did the public
+  team source (D7).
+- `Problem.players` is a tuple of `Candidate` (id, position, team, xP
+  per week, buy price, sell price or None), and `Problem.include`
+  holds the players the first week's squad must have.
 ## 5. Phase 4: chips inside the planner
 
 **Why:** the line includes the field's chips. The napkin says about 42

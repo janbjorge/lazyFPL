@@ -126,7 +126,7 @@ predict, sum. Two details matter downstream:
 `prediction.py:128`, so the output is a matrix. Phase 5 adds one fitted
 model per week-ahead (1 to 8) instead of one model for all weeks.
 
-## 4. The planner (planned)
+## 4. The planner (built, phase 3)
 
 One mixed-integer program over the next T gameweeks. Full list of
 variables, constraints and the objective: PLAN.md section 4.
@@ -212,9 +212,9 @@ it is false.
 | P6 | One bench weight stands in for auto-substitution | objective | Bench weights 0 to 0.4: no resolvable effect (R) | Bench is under- or over-funded |
 | P7 | Vice and bench order do not change the best squad | post-solve | Follows from P6 (I) | Small |
 | P8 | Nothing matters after week T | objective | Value of a banked transfer: no resolvable effect (R) | Transfers are spent too early near the horizon |
-| P9 | The player filter (owned + top 150 + 3 cheapest per position) loses nothing | before solve | Same objective on 3 of 3 cutoffs (R). Three only | A better squad is missed silently |
+| P9 | Not in force: no player filter was built. On 12 recorded problems it saved no time at 80 to 150 kept players (R, LEDGER.md row "scoreboard: planner") | | | |
 | P10 | A 0.1% solver gap is close enough | solver option | Not compared with gap 0 (U) | Second-best plan shown as best |
-| P11 | Sell prices, bank and free transfers are known | `Problem` | Only with `fpl login`. The public source returns none of the sell prices and no free-transfer count (`fpl_team.py:139-152`, R) | Decided (D7): `fpl team` stops without login and says to run `fpl login` |
+| P11 | Sell prices, bank and free transfers are known | `Problem` | Only with `fpl login`. The public team pages return none of the sell prices and no free-transfer count (R; the public source was deleted in T3.4c) | Decided (D7): `fpl team` stops without login and says to run `fpl login` |
 
 ### Chips and field (later phases)
 

@@ -17,9 +17,9 @@ Statuses: `todo`, `doing`, `done`, `blocked` (names what blocks it),
 ## 1. State (rewrite this block at the end of every session)
 
 - **Updated:** 2026-12-03.
-- **Stage:** phase 2 is done and committed. D17 is a go: phase 3 has
-  started.
-- **Next action:** the main session runs the ready check for T3.1.
+- **Stage:** phase 3 is done and committed (D18 to D20 answered).
+  Phase 8 is next.
+- **Next action:** the main session runs the ready check for T8.1.
 - **In progress:** nothing running. No worker is active.
 - **Not committed (`git status`, 2026-12-03):** nothing.
 - **Outside the repo:** the manager sample,
@@ -58,6 +58,9 @@ Decided:
 | 2026-12-03 | All new code, research included, passes the strict tooling with no exceptions: ruff ALL, ty, no suppression comments, fast regression tests (jb) |
 | 2026-12-03 | Data crossing a boundary is validated by pydantic in the adapter; no hand-written validation; transform to DTOs after (jb). Task T1.3 |
 | 2026-12-03 | D17 (T2.6): go for phase 3, then chips in phase 4 (jb). Taken knowing the scoreboard (LEDGER.md row "scoreboard (phase 2)"): with no chips, `milp` ends 279.6 points a season below the top-1% line (95% interval 80.2 to 479.1 below), no path of 16 is above it in any season, and the target asks for a mean edge of +234.7. `milp` beats `tool` by 84.9 points a season. No planned phase has shown a gain that closes the rest |
+| 2026-12-03 | D18: the T3.5 gate is accepted (jb). `planner` minus `tool`: +2.339 realised points a gameweek, +4.335 on `base`, +4.595 on `flags`. `fpl team` within 30 s was not timed end to end; one solve took 0.2 to 1.4 s on recorded problems |
+| 2026-12-03 | D19: `fpl team --top N` is left out until it is missed (jb) |
+| 2026-12-03 | D20: phase 3 is committed to `main` (jb). Four commits by part, not one per task: `usecases.py` and `models.py` carry changes of several tasks |
 
 ## 3. Tasks
 
@@ -87,11 +90,11 @@ only when the gate of the phase before it is met or jb waives it.
 
 | ID | Task | Needs | Done when | Status | Owner |
 |---|---|---|---|---|---|
-| T3.1 | Value objects `Problem`, `Plan`, `Week`, `Rules`, `Weights` in `lazyfpl/domain/planner.py` | T2.6 | Frozen, keyword-only, turn into JSON | todo | |
-| T3.2 | `plan()`: builds the MILP and solves it with `scipy.optimize.milp`; scipy added to the dependencies | T3.1 | The four tests in PLAN.md section 4 pass with the real solver | todo | |
-| T3.3 | `expected_points` returns xP per gameweek; `Player.xP_gw` | | Sum over weeks equals today's `xP` on the golden data | todo | |
-| T3.4 | One use case returns a `Plan`; `fpl team` and `fpl squad` only print; `fpl team` stops without login (D7); old search deleted; goldens regenerated | T3.2, T3.3 | `rg` finds no import of `optimizer` or `transfer`; golden tests pass | todo | |
-| T3.5 | Scoreboard policy `planner` calls the shipped code | T3.2, T2.4 | **Gate:** beats `tool` by 1.0 per GW or more on both yardsticks; `fpl team` answers within 30 s | todo | |
+| T3.1 | Value objects `Problem`, `Candidate`, `Plan`, `Week`, `Rules`, `Weights` in `lazyfpl/domain/planner.py` | T2.6 | Frozen, keyword-only, turn into JSON | done | Main session |
+| T3.2 | `plan()`: builds the MILP and solves it with `scipy.optimize.milp` | T3.1 | `uv run pytest tests/test_planner.py -q`: the four tests in PLAN.md section 4 pass with the real solver; the optimum equals a brute force over every squad of a 20-player pool | done | Opus worker |
+| T3.3 | `expected_points` returns xP per gameweek; `Player.xP_gw` | | Sum over weeks equals today's `xP` on the golden data | done | Opus worker |
+| T3.4 | Split in three. T3.4a: the use case `usecases.plan()` returns a `Plan` (`--include`, `--exclude` as hard constraints; `Problem.include`). T3.4b: `fpl team` and `fpl squad` only print the plan; old search deleted (`optimizer.py`, `transfer.py`, `squad.py`, `toolcheck.py`); goldens regenerated. T3.4c: `fpl team` stops without login (D7); the public team source is deleted | T3.2, T3.3 | `rg` finds no import of `optimizer` or `transfer`; golden tests pass | done | Opus workers (3) |
+| T3.5 | Scoreboard policy `planner` (`research/pipeline/shipped.py`) calls the shipped code | T3.2, T2.4 | **Gate:** beats `tool` by 1.0 per GW or more on both yardsticks; `fpl team` answers within 30 s | done: gate accepted (D18) | Opus worker |
 
 ### Phase 8: forward log (PLAN.md section 9)
 
@@ -263,8 +266,9 @@ A worker does not edit this file.
 | Kept results | `research/results/` |
 | Replay data (one table per gameweek deadline) | `.cache/model_eval/season/weeks.jsonl`; `uv run python -m research.pipeline.export`; models in `research/pipeline/weeks.py` |
 | Season simulator and its old-rule check (6,203) | `research/pipeline/season.py`; `uv run python -m research.pipeline.season` |
-| Policy `tool` and its check against production | `research/pipeline/tool.py`; `uv run python -m research.pipeline.toolcheck` (deleted with the old search, T3.4) |
-| Scoreboard | `research/results/scoreboard.json`; `uv run python -m research.pipeline.scoreboard` (about 90 seconds on 10 cores) |
+| Policy `tool`: the old decision rule, kept as the baseline (its check against the old production code, `toolcheck.py`, was deleted with that code in T3.4b after 20 of 20 gameweeks agreed) | `research/pipeline/tool.py` |
+| Planner (shipped) and the scoreboard policy `planner` that calls it | `lazyfpl/domain/planner.py`; `research/pipeline/shipped.py` |
+| Scoreboard | `research/results/scoreboard.json`; `uv run python -m research.pipeline.scoreboard` (about 7 minutes on 10 cores; 80 seconds before the policy `planner` was added) |
 | Old season simulator (exploratory, frozen) | `research/scratch/season_sim.py EXP` |
 | Planner prototype (timing only, reference for T3.2) | `research/scratch/planner_proto.py` |
 | Data caches, not in git | `.cache/model_eval/` (`fplcache/` snapshots, later `managers/`) |
@@ -285,6 +289,7 @@ A worker does not edit this file.
 | 2026-12-03 | Phase 1: top-1% line per season (2,511, 2,521, 2,482, 2,505, 2,316 for 2021/22 to 2025/26) and the repeat table | DATA.md section 7, LEDGER.md row "manager rank lines" |
 | 2026-12-03 | T1.3: pydantic at the `fpl_api` boundary. Same snapshot as before on the real history files (163,072 games, same hash) | commit `f8dfecc` |
 | 2026-12-03 | Phase 2: strict season simulator (reproduces the old 6,203), real prices and sell rule, policy `tool` checked against production, scoreboard over 16 paths. `milp` ends 279.6 points a season below the top-1% line with no chips | LEDGER.md row "scoreboard (phase 2)", `results/scoreboard.json` |
+| 2026-12-03 | Phase 3: the planner (`lazyfpl/domain/planner.py`), one program over the lookahead; xP per gameweek; `fpl squad` and `fpl team` print its plan; the old search and the public team source deleted. On the scoreboard `planner` beats `tool` by 2.339 points a gameweek and ties `milp` (+0.021, SE 0.251); it ends 284.7 points a season below the top-1% line with no chips | LEDGER.md row "scoreboard: planner (T3.5, T3.5b)" |
 
 ## 9. Session log
 
@@ -293,3 +298,4 @@ A worker does not edit this file.
 | 2026-12-03 | Wrote PLAN.md, DESIGN.md and this file. No build | D1 to D12 |
 | 2026-12-03 | Phase 1 with three Opus workers, one task each: T1.1, T1.2, T1.3 done and committed. Rules 12 to 14 added. Every decision closed; tooling scope set (`research/pipeline/` is strict) | nothing |
 | 2026-12-03 | Phase 2 with five Opus workers, one task each: T2.1a, T2.1b, T2.2, T2.3, T2.4 done and checked; scoreboard run; D17: go; phase 2 committed | nothing |
+| 2026-12-03 | Phase 3 with Opus workers, one task each: T3.2, T3.2b, T3.3, T3.4a, T3.4b, T3.4c, T3.5, T3.5b; contracts and tests by the main session (T3.1). Tool tasks ran in the main checkout with file lists that did not overlap, not in worktrees | nothing; D18 to D20 answered, phase 3 committed |
