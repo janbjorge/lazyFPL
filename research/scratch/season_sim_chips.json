@@ -1,0 +1,88 @@
+{
+ "experiment": "chips",
+ "note": "exploratory; dev cutoffs; holdout not scored or read",
+ "humans_gw6_38": {
+  "2022-23": {
+   "average_manager": 1740,
+   "sum_of_weekly_highest": 4260
+  },
+  "2023-24": {
+   "average_manager": 1735,
+   "sum_of_weekly_highest": 4398
+  },
+  "2024-25": {
+   "average_manager": 1709,
+   "sum_of_weekly_highest": 4339
+  }
+ },
+ "triple_captain": {
+  "2022-23": {
+   "gw": 34,
+   "expected": 12.619115739998822,
+   "realised": 18.0,
+   "average_week_realised": 8.03125,
+   "best_week_realised": 23.0
+  },
+  "2023-24": {
+   "gw": 37,
+   "expected": 10.66873306968726,
+   "realised": 4.0,
+   "average_week_realised": 7.090909090909091,
+   "best_week_realised": 18.0
+  },
+  "2024-25": {
+   "gw": 25,
+   "expected": 15.57070723750416,
+   "realised": 20.0,
+   "average_week_realised": 9.575757575757576,
+   "best_week_realised": 29.0
+  }
+ },
+ "bench_boost": {
+  "2022-23": {
+   "gw": 34,
+   "expected": 12.748858503919692,
+   "realised": 4.0,
+   "average_week_realised": 9.125,
+   "best_week_realised": 23.0
+  },
+  "2023-24": {
+   "gw": 25,
+   "expected": 14.095991767324563,
+   "realised": 11.0,
+   "average_week_realised": 7.545454545454546,
+   "best_week_realised": 24.0
+  },
+  "2024-25": {
+   "gw": 37,
+   "expected": 12.891578810499372,
+   "realised": 11.0,
+   "average_week_realised": 10.545454545454545,
+   "best_week_realised": 30.0
+  }
+ },
+ "free_hit": {
+  "2022-23": {
+   "gw": 29,
+   "expected": 18.085832276738756,
+   "realised": 24.0,
+   "average_week_realised": 4.6875,
+   "best_week_realised": 31.0
+  },
+  "2023-24": {
+   "gw": 34,
+   "expected": 21.199629947720283,
+   "realised": 24.0,
+   "average_week_realised": 7.333333333333333,
+   "best_week_realised": 36.0
+  },
+  "2024-25": {
+   "gw": 32,
+   "expected": 8.348829735391988,
+   "realised": 24.0,
+   "average_week_realised": 0.24242424242424243,
+   "best_week_realised": 24.0
+  }
+ },
+ "runtime_s": 62.65464806556702
+}

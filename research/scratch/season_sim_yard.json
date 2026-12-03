@@ -1,0 +1,49 @@
+{
+ "experiment": "yard",
+ "note": "exploratory; dev cutoffs; holdout not scored or read",
+ "humans_gw6_38": {
+  "2022-23": {
+   "average_manager": 1740,
+   "sum_of_weekly_highest": 4260
+  },
+  "2023-24": {
+   "average_manager": 1735,
+   "sum_of_weekly_highest": 4398
+  },
+  "2024-25": {
+   "average_manager": 1709,
+   "sum_of_weekly_highest": 4339
+  }
+ },
+ "base": {
+  "realised": 63.295918367346935,
+  "valued_by_flags": 57.60147331679503,
+  "valued_by_base": 57.840474406703294
+ },
+ "per_horizon": {
+  "realised": 63.39795918367347,
+  "valued_by_flags": 57.64640613030102,
+  "valued_by_base": 57.68082195133438
+ },
+ "flags": {
+  "realised": 61.326530612244895,
+  "valued_by_flags": 58.031328126164965,
+  "valued_by_base": 56.72012163067384
+ },
+ "form_only": {
+  "realised": 56.94897959183673,
+  "valued_by_flags": 53.19830175515429,
+  "valued_by_base": 53.76155736321787
+ },
+ "fpl_ep_next": {
+  "realised": 52.54081632653061,
+  "valued_by_flags": 50.74311224677245,
+  "valued_by_base": 49.7214212875729
+ },
+ "crowd_ownership": {
+  "realised": 56.56122448979592,
+  "valued_by_flags": 50.17254838929365,
+  "valued_by_base": 50.88736596774652
+ },
+ "runtime_s": 78.70003414154053
+}

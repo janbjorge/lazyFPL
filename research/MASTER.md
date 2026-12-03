@@ -1,0 +1,290 @@
+# Master plan and tracker
+
+Goal (jb): finish in the top 1% of FPL managers in about 95% of seasons.
+
+This file is the entry point. It says where the work stands, what is next,
+who owns it and what is waiting for a decision. It does not repeat the
+other documents:
+
+- **PLAN.md**: what each phase builds, with formulas and gates.
+- **DESIGN.md**: how the parts fit, and the assumptions.
+- **LEDGER.md**: every experiment run, with its script and result.
+- **PROTOCOL.md**: the rules for model tests and the holdout.
+
+Statuses: `todo`, `doing`, `done`, `blocked` (names what blocks it),
+`dropped` (names why).
+
+## 1. State (rewrite this block at the end of every session)
+
+- **Updated:** 2026-12-03.
+- **Stage:** phase 1 is done and on `main`. Phase 2 is next.
+- **Next action:** jb answers D16 (the 7 research scripts the hooks
+  reject) and D8 (parity test). Then T2.1 starts.
+- **In progress:** nothing running. No worker is active.
+- **Not committed (`git status`, 2026-12-03):** `research/progress.py`
+  and 6 scripts in `research/scratch/` (`max_score.py`,
+  `planner_proto.py`, `reeval.py`, `reeval_loss.py`, `reeval_qa.py`,
+  `season_sim.py`). The pre-commit hooks reject them. See D16.
+- **Outside the repo:** the manager sample,
+  `.cache/model_eval/managers/history.jsonl` (not in git; it cannot be
+  redrawn, see DATA.md section 7).
+
+## 2. Decisions
+
+Open, waiting for jb:
+
+| ID | Question | Blocks | My recommendation |
+|---|---|---|---|
+| D1 | Accept scipy as a runtime dependency of the tool? | T3.2 | Yes. The solver is the core of the planner |
+| D2 | Planner module name: `planner.py`, `season_plan.py` or `transfer_plan.py`? | T3.1 | `planner.py` |
+| D4 | State the target as "chance of top 1%, with an interval" instead of a flat 95%? | reporting only | Yes. 3.5 seasons cannot test 95% |
+| D5 | Forward log: record on paper only, or follow it with the real team? | T8.1 | Paper first |
+| D6 | Write a PROTOCOL.md amendment before each phase that changes the model or the objective? | T5.1, T6.1, T7.1 | Yes |
+| D7 | Without `fpl login` the tool knows no sell prices and no free-transfer count. Refuse to plan, or assume 1 free transfer and sell price = current price? | T3.4 | Assume, and print a warning line |
+| D8 | Add a parity test: research forecast against production forecast on one cutoff? | T2.5 | Yes |
+| D9 | File names: keep `MASTER.md` and `DESIGN.md`? Options: `TRACKER.md` or `ROADMAP.md`; `ARCHITECTURE.md` or `SYSTEM.md` | nothing | Keep |
+| D10 | jb downloads the odds files by hand (this machine gets HTTP 403). List in PLAN.md section 6 | T5.2 | Only when T5.1 passes its gate |
+| D12 | Keep ports and adapters and apply the four rules in DESIGN.md section 10? | T3.1 | Yes |
+| D13 | CI does not check the new research modules: `research` is excluded from ruff, ty and the suppression check. Narrow the exclude to the old files so CI covers the new ones? | nothing; today only the task check covers them | Yes |
+| D16 | The pre-commit hooks reject `research/progress.py` and 6 scripts in `research/scratch/` (616 ruff errors, 28 suppression comments, formatting), so they are not in git. Exclude `research/scratch/` in `.pre-commit-config.yaml` and make `progress.py` strict? | nothing; those 7 files can be lost | Yes |
+| D15 | Module name `rankreport.py`? Options: `ranktable.py`, `ranklines_report.py` | nothing | Keep |
+
+Decided:
+
+| Date | Decision |
+|---|---|
+| 2026-12-03 | The optimizer is rebuilt from zero; the old search is deleted (jb) |
+| 2026-12-03 | Odds data may be used (jb) |
+| 2026-12-03 | Every phase gets a detailed plan before any build (jb) |
+| 2026-12-03 | "Solid" means about 95% of seasons (jb). See D4 |
+| 2026-12-03 | D3: phase 1 starts; one task per subagent (jb) |
+| 2026-12-03 | D14: T1.3 is committed on `main` (`f8dfecc`). History stays linear: no merge commits (jb) |
+| 2026-12-03 | D11: the research files are committed, except the 7 scripts in D16 (jb) |
+| 2026-12-03 | **Backwards compatibility may be broken (jb).** The rebuild is a full shift: CLI output, golden files, the stored snapshot format, ports and module layout may all change. No shims, no old path kept alive |
+| 2026-12-03 | All new code, research included, passes the strict tooling with no exceptions: ruff ALL, ty, no suppression comments, fast regression tests (jb) |
+| 2026-12-03 | Data crossing a boundary is validated by pydantic in the adapter; no hand-written validation; transform to DTOs after (jb). Task T1.3 |
+
+## 3. Tasks
+
+Order: phase 1, 2, 3, 8, 4, 7, 5, 6 (PLAN.md section 10). A phase starts
+only when the gate of the phase before it is met or jb waives it.
+
+### Phase 1: rank lines (PLAN.md section 2)
+
+| ID | Task | Needs | Done when | Status | Owner |
+|---|---|---|---|---|---|
+| T1.1 | `research/harness/ranklines.py`: sample, fetch, store without ids | D3 | `.cache/model_eval/managers/history.jsonl` has 5,000 rows | done | Opus worker |
+| T1.2 | `research/harness/rankreport.py`: lines per season, repeat table, DATA.md section, LEDGER row | T1.1 | `research/results/ranklines.json` exists; the three checks in PLAN.md pass | done | Opus worker |
+| T1.3 | Pydantic at the `fpl_api` boundary: `FplSource` returns validated DTOs, no hand-written validation (rule 13) | | The task check passes; same snapshot as before on the real history files; on `main` | done | Opus worker |
+
+### Phase 2: scoreboard (PLAN.md section 3)
+
+| ID | Task | Needs | Done when | Status | Owner |
+|---|---|---|---|---|---|
+| T2.1 | Move `scratch/season_sim.py` to `research/harness/season.py`; add GW1-5 cutoffs and 2025-26 GW1-19 | | Old-rule run still gives 6,203 points over the 98 dev gameweeks | todo | |
+| T2.2 | Real prices, sell rule (half the rise), banked transfers (cap 2; 5 from 2024-25) | T2.1 | A tiny test per rule passes | todo | |
+| T2.3 | Policy `tool`: today's decision rule, checked against production | T2.1 | Same picks as `transfer` and `best_lineup` on 20 cutoffs | todo | |
+| T2.4 | 16 seeded paths; columns; `research/results/scoreboard.json`; table | T1.2, T2.2, T2.3 | Table printed for `tool` and `milp`; LEDGER row | todo | |
+| T2.5 | Parity test: research forecast = production forecast on one cutoff | D8 | Test passes, or the difference is listed | blocked: D8 | |
+| T2.6 | jb reads the scoreboard: go or no-go | T2.4 | Decision written in section 2 | todo | jb |
+
+### Phase 3: the new planner (PLAN.md section 4, DESIGN.md sections 4 and 10)
+
+| ID | Task | Needs | Done when | Status | Owner |
+|---|---|---|---|---|---|
+| T3.1 | Value objects `Problem`, `Plan`, `Week`, `Rules`, `Weights` | D2, D12, T2.6 | Frozen, keyword-only, turn into JSON | blocked: D2, D12 | |
+| T3.2 | `plan()` and the HiGHS adapter | D1, T3.1 | The four tests in PLAN.md section 4 pass with the real solver | blocked: D1 | |
+| T3.3 | `expected_points` returns xP per gameweek; `Player.xP_gw` | | Sum over weeks equals today's `xP` on the golden data | todo | |
+| T3.4 | One use case returns a `Plan`; `fpl team` and `fpl squad` only print; old search deleted; goldens regenerated | T3.2, T3.3, D7 | `rg` finds no import of `optimizer` or `transfer`; golden tests pass | blocked: D7 | |
+| T3.5 | Scoreboard policy `planner` calls the shipped code | T3.2, T2.4 | **Gate:** beats `tool` by 1.0 per GW or more on both yardsticks; `fpl team` answers within 30 s | todo | |
+
+### Phase 8: forward log (PLAN.md section 9)
+
+| ID | Task | Needs | Done when | Status | Owner |
+|---|---|---|---|---|---|
+| T8.1 | `fpl team` appends the first `Week` to `decisions.jsonl`; refuses after the deadline | T3.4, D5 | One line per gameweek; a test for the refusal | todo | |
+| T8.2 | `fpl log`: score finished weeks against the average and the live 1% line | T8.1 | Prints one row per logged gameweek | todo | |
+
+### Phase 4: chips (PLAN.md section 5)
+
+| ID | Task | Needs | Done when | Status | Owner |
+|---|---|---|---|---|---|
+| T4.1 | Chip variables and reserve values in the planner | T3.5 | A toy test per chip passes | todo | |
+| T4.2 | Read available chips from `my-team` | T3.4 | Field shape confirmed on a real response | todo | |
+| T4.3 | Scoreboard scores chips; reserves tuned leaving one season out | T4.1 | **Gate:** 20 points or more per chip set, paired, with its SE | todo | |
+
+### Phase 7: injury flags (PLAN.md section 8)
+
+| ID | Task | Needs | Done when | Status | Owner |
+|---|---|---|---|---|---|
+| T7.1 | One replay with the fixed rule | T3.5, D6 | **Gate:** not negative on both yardsticks; LEDGER row | todo | |
+| T7.2 | Store the flag in `populate.py`; multiply `xP_gw` | T7.1 passes | Golden tests pass | todo | |
+
+### Phase 5: forecasts 4 to 8 weeks out (PLAN.md section 6)
+
+| ID | Task | Needs | Done when | Status | Owner |
+|---|---|---|---|---|---|
+| T5.1 | One model per week ahead (1 to 8); decay tuned leaving one season out | T3.5, D6 | **Gate:** 6 weeks beats 3 by 1.0 per GW or more on both yardsticks | todo | |
+| T5.2 | Team ratings from betting odds | T5.1 passes, D10 | Same gate, plus the PROTOCOL adoption rule on weeks 1 to 3 | blocked: D10 | |
+
+### Phase 6: play against the field (PLAN.md section 7)
+
+| ID | Task | Needs | Done when | Status | Owner |
+|---|---|---|---|---|---|
+| T6.1 | Variance term in the objective; kappa tuned leaving one season out | Mean edge to the line above zero, D6 | **Gate:** share of paths above the line rises in the left-out seasons | todo | |
+
+## 4. Rules for every worker
+
+1. **Holdout.** Never read rows or snapshots of 2025-26 GW20-38 or of
+   2026-27. Replays use 2022-23, 2023-24, 2024-25 and 2025-26 GW1-19.
+2. **Data stays out of git.** It lives in `.cache/model_eval/`.
+3. **Every number names its script.** After each experiment add one row
+   to LEDGER.md.
+4. **PROTOCOL.md changes only by an appended amendment.**
+5. **Tuned numbers are tuned leaving one season out.**
+6. **A change counts only when both yardsticks and the paired paths
+   agree.**
+7. **Tests:** tiny, real solver, no mocks. Run only the test files that
+   cover the change, never the whole suite.
+8. **Code:** frozen keyword-only dataclasses for values; smallest diff;
+   a known limit gets a `shortcut:` comment.
+9. **Search with `rg`**, not `grep`, `find` or `ls`.
+10. **No commit, push or network call outside the task without jb's
+    word.** No AI attribution in commits.
+11. **Research scripts run from the repo root:**
+    `uv run --no-project --with numpy --with scipy python -I <script>`.
+    New strict modules import as `research.harness.<name>` and run with
+    `uv run python -m research.harness.<name>`.
+12. **Strict tooling, no exceptions, research included.** ruff ALL,
+    ty, `scripts/check_suppressions.py`: no `noqa`, no `type: ignore`,
+    no `Any`, no `cast`. `research/` is excluded in `pyproject.toml`, so
+    the task check passes the new files as explicit paths.
+13. **Pydantic at the boundary.** An adapter validates outside data
+    with a pydantic model before it returns. No `field_validator`, no
+    `isinstance` or `int(str(...))` checks. A source quirk is a type in
+    a private wire model, then a typed transform to the DTO.
+14. **Backwards compatibility may be broken.** Do not add shims or
+    keep an old path alive. Say in the report what breaks.
+
+## 5. From a task row to a build
+
+A row in section 3 is not buildable yet. The main session turns it into
+a work order when its needs are met, not earlier: a work order written
+early goes stale when the tasks before it change the code.
+
+**Ready check. All five must hold before a worker starts:**
+
+1. Every entry under "Needs" is done or decided.
+2. The contract is in the code: signatures, types and docstrings, with
+   empty bodies.
+3. "Done when" is one command that fails now and passes when the task
+   is done.
+4. The change fits one worker: at most 3 source files, plus their
+   test files, and about 300 lines. Larger: split the row first.
+5. The files it may touch are listed, and no running task touches them.
+
+**Steps:**
+
+1. The main session writes the contract and the failing test (points 2
+   and 3).
+2. The main session fills the brief below and starts one worker, with
+   the model set explicitly.
+3. The worker builds, runs the command and reports.
+4. The main session reruns the command itself, reads the diff, and
+   compares `git diff --stat` with the allowed files. A report is not
+   proof.
+5. Pass: set the status to `done`; add the LEDGER row for an experiment.
+   Fail: one follow-up to the same worker with the failing output. A
+   second fail returns the task to the main session to cut it smaller.
+
+**Which model builds what:**
+
+| Who | Kind of task | Tasks |
+|---|---|---|
+| Opus | maths, game-rule logic, experiments, a judgement call | T1.2, T2.2, T2.3, T2.4, T3.2, T3.5, T4.1, T4.3, T5.1, T5.2, T6.1, T7.1 |
+| Sonnet | an exact spec, mechanical work | T1.1, T2.1, T2.5, T3.3, T3.4, T4.2, T7.2, T8.1, T8.2 |
+| Main session | contracts and checks | T3.1, every ready check, every gate reading |
+| jb | go or no-go | T2.6, section 2 |
+
+**Where a worker runs:**
+
+- Research tasks (`research/`): in the main checkout, one at a time. The
+  data cache is only there.
+- Tool tasks (`lazyfpl/`, `tests/`): each in its own git worktree and
+  branch. Nothing reaches `main` without jb's word, and history stays
+  linear: no merge commits. The worktree is a
+  sibling directory (`../lazyFPL-<task>`), never inside the repo: `ty
+  check` and pytest in the main checkout would read its files. It uses
+  the main checkout's `.venv` with `PYTHONPATH=<worktree>`. The worker
+  stages its files and does not commit: the pre-commit hook runs
+  `uv run` and the whole suite.
+- Two workers run at the same time only when their file lists do not
+  overlap.
+
+**Brief. Copy into the worker's prompt and fill the brackets:**
+
+    Task [ID] from research/MASTER.md, in [repo path or worktree path].
+    Read first: research/MASTER.md section 4 (rules), research/PLAN.md
+    section [n], research/DESIGN.md section [n], [contract file:line].
+    Build: [the task row's text].
+    Done when this passes: [the one command].
+    You may change only: [files].
+    Do not: commit to main; push; read holdout data; change the
+    contract or the test. If the contract is wrong, stop and say why.
+    Report back: files changed, each command run with its output,
+    numbers only from command output, what you did not check.
+
+A worker does not edit this file.
+
+## 6. Session protocol
+
+**Start:**
+
+1. Read section 1 and section 2 of this file.
+2. Run `git status --short` and compare with section 1.
+3. Pick the first task whose needs are all met.
+
+**End, before closing:**
+
+1. Set the status and owner of every task touched.
+2. Rewrite section 1: stage, next action, in progress, uncommitted files.
+3. Move answered decisions to "Decided" with the date.
+4. Add one line to section 9.
+5. Experiments: LEDGER.md row. Facts to keep across projects: rekal.
+6. Copy anything still needed from `/tmp` into `research/scratch/`.
+
+## 7. Where things live
+
+| What | Where |
+|---|---|
+| Tool | `lazyfpl/` (domain, application, adapters, `cli.py`) |
+| Tool tests | `tests/`; CLI goldens in `tests/golden/` (`UPDATE_GOLDEN=1`) |
+| Research harness (kept code) | `research/harness/` |
+| Exploratory scripts and their JSON | `research/scratch/` |
+| Kept results | `research/results/` |
+| Season simulator (prototype of T2.1) | `research/scratch/season_sim.py EXP` |
+| Planner prototype (timing only, reference for T3.2) | `research/scratch/planner_proto.py` |
+| Data caches, not in git | `.cache/model_eval/` (`fplcache/` snapshots, later `managers/`) |
+| Progress view of this file | `uv run research/progress.py` or `./research/progress.py` (`--watch` redraws) |
+| Manager sample (5,000 histories, no ids) | `.cache/model_eval/managers/history.jsonl`; `uv run python -m research.harness.ranklines` |
+| Rank lines per season | `research/results/ranklines.json`; `uv run python -m research.harness.rankreport`; DATA.md section 7 |
+| Prior work and sources | `research/PRIOR-ART.md` (section 10 is the latest survey) |
+
+## 8. Done so far
+
+| Date | What | Record |
+|---|---|---|
+| 2026-12-02 | Literature re-survey for new ideas | PRIOR-ART.md section 10 |
+| 2026-12-02 | Season simulator and eight experiments | LEDGER.md rows "max score", "season simulator" |
+| 2026-12-03 | Phase plan, reviewed by a second model, then rewritten with details | PLAN.md |
+| 2026-12-03 | Planner prototype: solve times at 3 and 6 weeks | PLAN.md section 4 |
+| 2026-12-03 | Design document with 31 assumptions | DESIGN.md |
+| 2026-12-03 | Phase 1: top-1% line per season (2,511, 2,521, 2,482, 2,505, 2,316 for 2021/22 to 2025/26) and the repeat table | DATA.md section 7, LEDGER.md row "manager rank lines" |
+| 2026-12-03 | T1.3: pydantic at the `fpl_api` boundary. Same snapshot as before on the real history files (163,072 games, same hash) | commit `f8dfecc` |
+
+## 9. Session log
+
+| Date | Session did | Left open |
+|---|---|---|
+| 2026-12-03 | Wrote PLAN.md, DESIGN.md and this file. No build | D1 to D12 |
+| 2026-12-03 | Phase 1 with three Opus workers, one task each: T1.1, T1.2, T1.3 done and committed. Rules 12 to 14 added | D1, D2, D4 to D10, D12, D13, D15, D16 |

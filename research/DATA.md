@@ -160,3 +160,61 @@ Rows per season, before any filtering:
 - **Decision: fplcache is admitted under A8.** It may be used for
   availability features and the `ep_next` benchmark, with the GW1 quirk
   handled.
+
+## 7. Manager rank lines (2026-12-03, phase 1)
+
+- **Source.** `GET {API}/entry/{id}/history/` for 5,000 entry ids drawn
+  uniformly from 1 to `total_players` (`harness/ranklines.py`; 1 drawn id
+  did not exist). Kept: `past` (season, total, rank, rank percentage),
+  `current` (per gameweek) and `chips`. No id and no name is stored.
+- **Storage.** `.cache/model_eval/managers/history.jsonl`, not in git. A
+  rank identifies a manager on the public site, so the file is not
+  anonymous.
+- **Result** (`harness/rankreport.py`, output `results/ranklines.json`).
+  A line is the season total at that rank, linear between the two nearest
+  sampled managers. In brackets: sampled managers inside the line; for
+  rank 10,000 also the two ranks it is read between.
+
+| Season | Sampled | Managers (estimate) | Top 1% line | Top 5% line | Rank 10,000 line | Best in sample |
+|---|---|---|---|---|---|---|
+| 2021/22 | 1443 | 9.14 M | 2511 (27) | 2352 (148) | 2626 (2; 9546 to 13306) | 2661 |
+| 2022/23 | 1817 | 11.41 M | 2521 (41) | 2413 (172) | 2610 (2; 6469 to 22008) | 2623 |
+| 2023/24 | 2151 | 10.84 M | 2482 (45) | 2365 (194) | 2574 (3; 8650 to 12128) | 2616 |
+| 2024/25 | 2606 | 11.44 M | 2505 (55) | 2400 (239) | 2600 (3; 9553 to 10876) | 2654 |
+| 2025/26 | 3268 | 12.99 M | 2316 (48) | 2225 (233) | 2398 (3; 8683 to 10079) | 2449 |
+
+- **Repeat** (R): of the sampled managers in the top 1% of a season, where
+  they finished the next season. r is the Pearson correlation of season
+  totals over the managers with both seasons (count in brackets).
+
+| Seasons | Top 1%, ranked next | Top 1% again | Top 5% | Top 10% | r |
+|---|---|---|---|---|---|
+| 2021/22 to 2022/23 | 26 | 8 (31%) | 17 (65%) | 22 (85%) | 0.51 (1321) |
+| 2022/23 to 2023/24 | 41 | 13 (32%) | 30 (73%) | 34 (83%) | 0.51 (1670) |
+| 2023/24 to 2024/25 | 45 | 8 (18%) | 27 (60%) | 36 (80%) | 0.47 (1980) |
+| 2024/25 to 2025/26 | 55 | 7 (13%) | 27 (49%) | 38 (69%) | 0.46 (2400) |
+| All four pairs | 167 | 36 (22%) | 101 (60%) | 130 (78%) | |
+
+- **This season after GW13** (descriptive only; 2026-27 is the model
+  holdout, so nothing is tuned on it): 56 sampled managers are in the top
+  1%. They average 65.7 points a gameweek (854 in total), 0.6 points
+  of hits and 127.7 bench points so far. Most common chip weeks:
+  3xc: GW3 27, GW7 16; bboost: GW1 27, GW2 8; freehit: GW3 5, GW5 5; wildcard: GW4 19, GW3 9.
+- **Checks** (all pass): points never rise with rank in any season; the
+  best sampled total is below the winner's (2,799 in 2023/24, 2,810 in
+  2024/25); r is 0.46 to 0.51 against the published 0.42.
+- **Limits.**
+  - **Survivors only.** Every sampled manager has a 2026-27 team. A
+    manager who stopped playing is missing, so the repeat shares describe
+    managers who kept playing. The share of the sample inside the 1% line
+    is 1.9%, 2.3%, 2.1%, 2.1%, 1.5% per season, not 1%.
+  - **Manager counts are estimates**: the median of rank × 100 / rank
+    percentage over the rows with a percentage of 50 or more. The API rounds the
+    percentage, so the count and the 1% rank can be off by about 1%.
+  - **Rank 10,000 rests on 2 or 3 sampled managers** per season.
+  - **2025/26 is 189 points below 2024/25** at the 1% line. The best
+    sampled total falls with it (2,449 against 2,654), so it is in the
+    data; it is not checked against a published figure.
+  - **The sample cannot be redrawn.** Ids come from the system random
+    source: a fixed seed, as PLAN.md section 2 said, would let anyone
+    recover each id from the line order.

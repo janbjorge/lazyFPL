@@ -176,3 +176,71 @@ without the orchestrator re-reading them; the agent's tags are kept.
 - Team-then-share for "who with, who against" (§2), instead of pairwise
   effects (§3): ladder R4.
 - An RMSE/MSE objective (§1), as EVIDENCE.md §4 also found.
+
+## 10. Re-survey for new ideas (two research agents, 2026-12-02)
+
+Two subagents searched and read these on 2026-12-02. They are reported here
+without the orchestrator re-reading them. R and S are the agents' tags:
+R = the agent fetched and read the page, S = search snippet only.
+
+- **Forecasts are at the noise ceiling.** FPL Review reports RMSE 2.803
+  against 2.806 for a simulated perfect model (2022/23 GW1-21, N = 3,730;
+  [R](https://docs.fplreview.com/articles/ultimate-truth/), self-published).
+- **Distribution output.** A two-component Poisson mixture transformer
+  ([ICAART 2026, R](https://www.scitepress.org/Papers/2026/143580/143580.pdf)):
+  test MSE 9.31 against 9.89 for the same network with a point output and
+  10.51 for a 5-game mean. MSE only; no calibration or log-likelihood.
+- **Season replays in points are noisy everywhere.**
+  - [bendrouet/fpl-mdp](https://github.com/bendrouet/fpl-mdp) (R):
+    2021-22 to 2025-26, no chips. +161 against the average manager
+    (SE 35). Horizons 3 and 5 beat horizon 1 by +97 (SE 56) and
+    +106 (SE 48). A banked free transfer is worth 1.7 to 2.7 points.
+  - [AkshitPareek PR 20](https://github.com/AkshitPareek/fpl-lineup-optimizer/pull/20)
+    (R): an ML blend cut MAE from 1.29 to 1.19, but the replay moved
+    −0.76 ± 2.42 points per week over 102 weeks.
+  - [Uppsala 2025](https://uu.diva-portal.org/smash/get/diva2:1972615/FULLTEXT02.pdf)
+    (R): XGBoost had the lower error but fewer points than a linear
+    model (1,256 against 1,293, GW1-21 of 2024/25).
+  - [ISE3230](https://github.com/whwlgkqjxm/ISE3230-Group5-FPL) (R):
+    a horizon-3 MILP scored 1,968 against 2,000 for a most-owned squad
+    (2025-26, one season, ownership source not stated).
+- **Solver practice.**
+  - [Open FPL solver](https://raw.githubusercontent.com/solioanalytics/open-fpl-solver/main/data/comprehensive_settings.json)
+    (R): horizon 8, decay 0.9, free-transfer value 1.5.
+  - [FPL Review](https://docs.fplreview.com/the-model/solvers/settings/)
+    (R): depth 6, decay 0.85, free-transfer value 1.75.
+  - Both re-solve with noise on the forecasts and keep the most frequent
+    move ([R](https://docs.fplreview.com/the-model/solvers/sensitivity-analysis/)).
+    Neither reports a measured gain in points.
+- **Market odds.** At match level the closing line beat Dixon-Coles and
+  Elo in 14 of 14 seasons (RPS 0.1937 against 0.1999 and 0.2002;
+  [R](https://github.com/danny23delee/pl_model)). football-data.co.uk
+  has free pre-closing 1X2 odds, collected Friday and Tuesday afternoons
+  (S). No free archive of goalscorer odds or predicted line-ups was
+  found.
+- **Rank and opponents.** Haugh & Singal
+  ([R](http://www.columbia.edu/~mh2078/DFS_Revision_1_May2019.pdf)):
+  mean-variance against a stochastic benchmark with Dirichlet-multinomial
+  opponents; it won top-heavy daily contests and lost the others over
+  17 weeks. For a fixed expected gain, ownership is a constant
+  ([AlpsCode, R](https://alpscode.com/blog/optimal-in-fpl/)). No FPL
+  rank study with results was found.
+- **Crowds.** Goldstein, McAfee & Suri
+  ([EC 2014, R](https://mc4f.ee/Papers/PDF/Smartcrowds.pdf)): the
+  plurality captain of the top managers scored above 300 points a season
+  (2012/13); a random manager 212. Past-season picks of managers are not
+  kept by the API (S).
+- **News text.** Tamimi & Tran
+  ([2025, R](https://reference-global.com/download/article/10.2478/ijcss-2025-0008.pdf)):
+  "played last match" (86.22% accuracy) beat every participation model,
+  and news did not help boosted trees (MSE 7.27 without, 7.51 with).
+- **Elite managers.** Bench Boost 23.2 points for the top 10k against
+  13.8 for the rest (O'Brien, [R](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0246698)).
+- **Nothing found** (one search each, so absence is not confirmed):
+  decision-focused learning, tree search or chip-timing optimisation for
+  FPL, or a quantile or conformal forecast paper.
+
+What we take (I): no published method beats the frozen model's kind of
+forecast by a margin that survives a season replay. The open ground is
+the decision layer and how it is measured (LEDGER.md, "explore: season
+simulator").
