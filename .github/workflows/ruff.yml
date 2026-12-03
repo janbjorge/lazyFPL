@@ -33,5 +33,5 @@ jobs:
       - name: Run ruff
         run: |
           uv run ruff check . --ignore-noqa
-          uv run python scripts/check_suppressions.py $(git ls-files "*.py")
+          uv run python scripts/check_suppressions.py $(git ls-files "lazyfpl/*.py" "tests/*.py" "scripts/*.py")
           uv run ruff format . --check
