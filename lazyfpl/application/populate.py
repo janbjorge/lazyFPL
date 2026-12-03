@@ -4,17 +4,14 @@ from __future__ import annotations
 
 import collections
 import concurrent.futures
-import datetime as dt
-from typing import get_args
+from typing import TYPE_CHECKING, get_args
 
-import pydantic
+from lazyfpl.application.ports import Track, untracked
+from lazyfpl.domain.models import CURRENT_SESSION, POSITIONS, SESSIONS, Game
 
-from lazyfpl.application.ports import FplSource, Repository, Track, untracked
-from lazyfpl.domain.models import CURRENT_SESSION, POSITIONS, SESSIONS, Game, MatchStats
+if TYPE_CHECKING:
+    from lazyfpl.application.ports import FplSource, Person, Repository, Team
 
-# vaastav writes goalkeepers as "GK"; anything else (e.g. assistant managers) is
-# not a player.
-HISTORIC_POSITIONS = {"GK", *get_args(POSITIONS)}
 # Stats that start mid-history: vaastav zero-fills gameweeks before (2022-23 GW1-15).
 LATE_STATS = (
     "starts",
@@ -22,91 +19,6 @@ LATE_STATS = (
     "expected_assists",
     "defensive_contribution",
 )
-
-
-class LiveGame(MatchStats):
-    """A played game in the FPL API's element-summary history, in Game's names."""
-
-    gw: int = pydantic.Field(alias="round")
-    is_home: bool = pydantic.Field(alias="was_home")
-    kickoff: dt.datetime = pydantic.Field(alias="kickoff_time")
-    minutes: int
-    opponent_team: int
-    points: int = pydantic.Field(alias="total_points")
-    selected: int
-
-    # A season that lacks a stat leaves it blank: None, as Game keeps it.
-    @pydantic.field_validator(*MatchStats.model_fields, mode="before")
-    @classmethod
-    def blank_to_none(cls, value: object) -> object:
-        return None if value == "" else value
-
-
-class HistoricGame(LiveGame):
-    element: int
-    gw: int = pydantic.Field(alias="GW")
-    position: POSITIONS
-    team: str
-
-    @pydantic.field_validator("position", mode="before")
-    @classmethod
-    def gk_to_gkp(cls, value: str) -> str:
-        return "GKP" if value == "GK" else value
-
-
-class Team(pydantic.BaseModel):
-    code: int
-    id: int
-    name: str
-    short_name: str
-
-
-class UpcomingGame(pydantic.BaseModel):
-    fixture: int | None = pydantic.Field(default=None, alias="id")
-    gw: int | None = pydantic.Field(alias="event")
-    kickoff_time: dt.datetime | None = pydantic.Field(default=None)
-    team_a: int
-    team_h: int
-    finished: bool = False  # only the fixtures endpoint says
-
-
-class Person(pydantic.BaseModel):
-    """The element fields a Game copies; a historic player has no more."""
-
-    code: int
-    first_name: str
-    id: int
-    news: str
-    second_name: str
-    web_name: str
-
-
-class Element(Person):
-    element_type: int
-    now_cost: int
-    team: int
-
-
-class Event(pydantic.BaseModel):
-    id: int
-    deadline_time: str
-
-
-class ElementType(pydantic.BaseModel):
-    id: int
-    singular_name_short: str
-
-
-class Bootstrap(pydantic.BaseModel):
-    element_types: list[ElementType]
-    elements: list[Element]
-    events: list[Event]
-    teams: list[Team]
-
-
-class Summary(pydantic.BaseModel):
-    fixtures: list[UpcomingGame]
-    history: list[LiveGame]
 
 
 def full_name(element: Person) -> str:
@@ -140,7 +52,7 @@ def populate(
 ) -> None:
     """Fetches everything first, then swaps the snapshot: a failed download
     leaves the previous data in place."""
-    bootstrap = Bootstrap.model_validate(source.bootstrap())
+    bootstrap = source.bootstrap()
     if (year := bootstrap.events[0].deadline_time[:4]) != CURRENT_SESSION[:4]:
         msg = (
             f"FPL is in {year}, lazyfpl knows up to {CURRENT_SESSION}:"
@@ -156,10 +68,7 @@ def populate(
 
     # vaastav lags weeks behind: this season comes from the live API only.
     past = [str(s) for s in get_args(SESSIONS) if s != CURRENT_SESSION]
-    teams = {
-        session: [Team.model_validate(t) for t in source.historic_teams(session)]
-        for session in past
-    }
+    teams = {session: source.historic_teams(session) for session in past}
     teams[CURRENT_SESSION] = bootstrap.teams
     by_name = {(s, t.name): t for s, ts in teams.items() for t in ts}
     by_id = {(s, t.id): t for s, ts in teams.items() for t in ts}
@@ -198,22 +107,10 @@ def populate(
         # This season's element id to the live element, else to the player as he
         # was then: the model trains on players who have left the game too.
         players = {
-            int(str(p["id"])): live.get(int(str(p["code"])))
-            or Person(
-                code=int(str(p["code"])),
-                first_name=str(p.get("first_name", "")),
-                id=int(str(p["id"])),
-                news="",
-                second_name=str(p.get("second_name", "")),
-                web_name=str(p.get("web_name", "")),
-            )
-            for p in source.historic_players(session)
+            p.id: live.get(p.code) or p for p in source.historic_players(session)
         }
         rows = source.historic_games(session)
-        for row in track(rows, f"Populate games: {session}", len(rows)):
-            if row.get("position") not in HISTORIC_POSITIONS:
-                continue
-            historic = HistoricGame.model_validate(row)
+        for historic in track(rows, f"Populate games: {session}", len(rows)):
             if (
                 historic.fixture is None
                 or historic.element not in players
@@ -240,19 +137,15 @@ def populate(
 
     # Before the summaries: a match that finishes in between is then left out,
     # rather than kept with the partial history fetched before it finished.
-    fixtures = {
-        f.fixture: f
-        for f in (UpcomingGame.model_validate(r) for r in source.fixtures())
-    }
+    fixtures = {f.fixture: f for f in source.fixtures()}
     with concurrent.futures.ThreadPoolExecutor() as pool:
-        summaries = [
-            Summary.model_validate(raw)
-            for raw in track(
+        summaries = list(
+            track(
                 pool.map(source.element_summary, elements),
                 "Populate this season",
                 len(elements),
             )
-        ]
+        )
 
     for element, summary in zip(elements.values(), summaries, strict=False):
         listed = {f.fixture for f in summary.fixtures}

@@ -3,21 +3,78 @@
 from __future__ import annotations
 
 import csv
+import datetime as dt
 import http
 import io
 import time
+from typing import Literal
 
 import pydantic
 import requests
 
-from lazyfpl.application.ports import Row
+from lazyfpl.application.ports import (
+    Bootstrap,
+    HistoricGame,
+    Person,
+    Summary,
+    Team,
+    UpcomingGame,
+)
+from lazyfpl.domain.models import POSITIONS
 
 API = "https://fantasy.premierleague.com/api"
 HISTORY = "https://raw.githubusercontent.com/vaastav/Fantasy-Premier-League/master/data"
 TIMEOUT = 30
 TRIES = 3
-ROW = pydantic.TypeAdapter(Row)
-ROWS = pydantic.TypeAdapter(list[Row])
+
+# vaastav's cells are text: a stat the season lacks is a blank cell or no column.
+type _Stat[T] = T | Literal[""] | None
+
+
+class _GameRow(pydantic.BaseModel):
+    """A row of vaastav's merged_gw.csv."""
+
+    element: int
+    GW: int
+    kickoff_time: dt.datetime
+    minutes: int
+    opponent_team: int
+    # Goalkeepers are "GK"; "AM" rows are assistant managers, not players.
+    position: POSITIONS | Literal["GK", "AM"]
+    selected: int
+    team: str
+    total_points: int
+    was_home: bool
+    fixture: _Stat[int] = None
+    goals_scored: _Stat[int] = None
+    assists: _Stat[int] = None
+    clean_sheets: _Stat[int] = None
+    goals_conceded: _Stat[int] = None
+    saves: _Stat[int] = None
+    bonus: _Stat[int] = None
+    starts: _Stat[int] = None
+    expected_goals: _Stat[float] = None
+    expected_assists: _Stat[float] = None
+    defensive_contribution: _Stat[int] = None
+    value: _Stat[int] = None
+    team_h_score: _Stat[int] = None
+    team_a_score: _Stat[int] = None
+
+
+class _PlayerRow(pydantic.BaseModel):
+    """A row of vaastav's players_raw.csv; some seasons lack the names."""
+
+    code: int
+    id: int
+    first_name: str = ""
+    second_name: str = ""
+    web_name: str = ""
+
+
+_FIXTURES = pydantic.TypeAdapter(list[UpcomingGame])
+_TEAMS = pydantic.TypeAdapter(list[Team])
+_GAMES = pydantic.TypeAdapter(list[_GameRow])
+_PLAYERS = pydantic.TypeAdapter(list[_PlayerRow])
 
 
 def _request(url: str, headers: dict[str, str] | None) -> requests.Response:
@@ -53,28 +110,74 @@ def _checked(response: requests.Response, url: str) -> requests.Response:
     return response
 
 
-def _csv(url: str) -> list[dict[str, str]]:
-    return [
-        {k: v for k, v in row.items() if isinstance(v, str)}
-        for row in csv.DictReader(io.StringIO(get(url).text))
-    ]
+def _csv[T](url: str, rows: pydantic.TypeAdapter[list[T]]) -> list[T]:
+    return rows.validate_python(csv.DictReader(io.StringIO(get(url).text)))
+
+
+def _stat[T](cell: _Stat[T]) -> T | None:
+    return None if cell == "" else cell
+
+
+def _historic_game(row: _GameRow, position: POSITIONS) -> HistoricGame:
+    return HistoricGame(
+        element=row.element,
+        GW=row.GW,
+        kickoff_time=row.kickoff_time,
+        minutes=row.minutes,
+        opponent_team=row.opponent_team,
+        position=position,
+        selected=row.selected,
+        team=row.team,
+        total_points=row.total_points,
+        was_home=row.was_home,
+        fixture=_stat(row.fixture),
+        goals_scored=_stat(row.goals_scored),
+        assists=_stat(row.assists),
+        clean_sheets=_stat(row.clean_sheets),
+        goals_conceded=_stat(row.goals_conceded),
+        saves=_stat(row.saves),
+        bonus=_stat(row.bonus),
+        starts=_stat(row.starts),
+        expected_goals=_stat(row.expected_goals),
+        expected_assists=_stat(row.expected_assists),
+        defensive_contribution=_stat(row.defensive_contribution),
+        value=_stat(row.value),
+        team_h_score=_stat(row.team_h_score),
+        team_a_score=_stat(row.team_a_score),
+    )
 
 
 class FplApi:
-    def bootstrap(self) -> Row:
-        return ROW.validate_json(get(f"{API}/bootstrap-static/").content)
+    def bootstrap(self) -> Bootstrap:
+        return Bootstrap.model_validate_json(get(f"{API}/bootstrap-static/").content)
 
-    def element_summary(self, element_id: int) -> Row:
-        return ROW.validate_json(get(f"{API}/element-summary/{element_id}/").content)
+    def element_summary(self, element_id: int) -> Summary:
+        url = f"{API}/element-summary/{element_id}/"
+        return Summary.model_validate_json(get(url).content)
 
-    def fixtures(self) -> list[Row]:
-        return ROWS.validate_json(get(f"{API}/fixtures/").content)
+    def fixtures(self) -> list[UpcomingGame]:
+        return _FIXTURES.validate_json(get(f"{API}/fixtures/").content)
 
-    def historic_teams(self, session: str) -> list[dict[str, str]]:
-        return _csv(f"{HISTORY}/{session}/teams.csv")
+    def historic_teams(self, session: str) -> list[Team]:
+        return _csv(f"{HISTORY}/{session}/teams.csv", _TEAMS)
 
-    def historic_games(self, session: str) -> list[dict[str, str]]:
-        return _csv(f"{HISTORY}/{session}/gws/merged_gw.csv")
+    def historic_games(self, session: str) -> list[HistoricGame]:
+        rows = _csv(f"{HISTORY}/{session}/gws/merged_gw.csv", _GAMES)
+        return [
+            _historic_game(row, "GKP" if row.position == "GK" else row.position)
+            for row in rows
+            if row.position != "AM"
+        ]
 
-    def historic_players(self, session: str) -> list[dict[str, str]]:
-        return _csv(f"{HISTORY}/{session}/players_raw.csv")
+    def historic_players(self, session: str) -> list[Person]:
+        return [
+            Person(
+                code=p.code,
+                first_name=p.first_name,
+                id=p.id,
+                news="",
+                second_name=p.second_name,
+                web_name=p.web_name,
+            )
+            for p in _csv(f"{HISTORY}/{session}/players_raw.csv", _PLAYERS)
+        ]

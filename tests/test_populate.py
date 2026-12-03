@@ -1,28 +1,37 @@
 from __future__ import annotations
 
 import datetime as dt
-from collections.abc import Mapping
-from typing import TYPE_CHECKING, get_args, override
+from typing import get_args, override
 
 import pytest
 
 from lazyfpl.application.populate import populate
+from lazyfpl.application.ports import (
+    Bootstrap,
+    Event,
+    HistoricGame,
+    Person,
+    Summary,
+    Team,
+    UpcomingGame,
+)
 from lazyfpl.domain.models import CURRENT_SESSION, SESSIONS, Game
-
-if TYPE_CHECKING:
-    from lazyfpl.application.ports import Json
 
 OLD = get_args(SESSIONS)[0]
 
 
-def _rows(value: Json) -> list[dict[str, Json]]:
-    assert isinstance(value, list)
-    return [dict(r) for r in value if isinstance(r, Mapping)]
+def unnamed(element_id: int, code: int) -> Person:
+    """A players_raw.csv row without the name columns."""
+    return Person(
+        code=code, first_name="", id=element_id, news="", second_name="", web_name=""
+    )
 
 
 class FakeSource:
-    def bootstrap(self) -> dict[str, Json]:
-        return {
+    """FplSource's DTOs, as FplApi returns them."""
+
+    def bootstrap(self) -> Bootstrap:
+        body = {
             "events": [
                 {"id": 1, "deadline_time": f"{CURRENT_SESSION[:4]}-08-14T17:30:00Z"},
                 {"id": 20, "deadline_time": "2025-01-04T13:30:00Z"},
@@ -62,8 +71,9 @@ class FakeSource:
                 },
             ],
         }
+        return Bootstrap.model_validate(body)
 
-    def element_summary(self, element_id: int) -> dict[str, Json]:
+    def element_summary(self, element_id: int) -> Summary:
         assert element_id == 7
         upcoming = {
             "code": 1,
@@ -118,7 +128,7 @@ class FakeSource:
             "was_home": True,
             "yellow_cards": 0,
         }
-        return {
+        summary = {
             "fixtures": [
                 upcoming | {"event": 20, "kickoff_time": "2025-01-04T15:00:00Z"},
                 upcoming | {"event": None},  # Postponed.
@@ -132,52 +142,53 @@ class FakeSource:
             ],
             "history": [played],
         }
+        return Summary.model_validate(summary)
 
-    def fixtures(self) -> list[dict[str, Json]]:
-        fixture: dict[str, Json] = {
+    def fixtures(self) -> list[UpcomingGame]:
+        fixture: dict[str, object] = {
             "event": 1,
             "id": 1,
             "kickoff_time": "2026-08-16T11:30:00Z",
         }
         fixture |= {"team_h": 1, "team_a": 2, "team_h_score": 2, "team_a_score": 0}
         fixture |= {"started": True, "finished": True, "finished_provisional": True}
-        not_started: dict[str, Json] = {
+        not_started: dict[str, object] = {
             "started": False,
             "finished": False,
             "finished_provisional": False,
         }
-        upcoming: dict[str, Json] = {"event": 20, "id": 201, "team_h": 2, "team_a": 1}
+        upcoming: dict[str, object] = {"event": 20, "id": 201, "team_h": 2, "team_a": 1}
         upcoming |= not_started
-        return [fixture, fixture | upcoming]
+        return [UpcomingGame.model_validate(f) for f in (fixture, fixture | upcoming)]
 
-    def historic_teams(self, session: str) -> list[dict[str, Json]]:
+    def historic_teams(self, session: str) -> list[Team]:
         assert session != CURRENT_SESSION  # vaastav lags; the API has this season
         if session != OLD:
             return []
-        team = {"code": 0, "draw": 0, "loss": 0, "played": 0, "points": 0}
-        team |= {"position": 0, "pulse_id": 0, "unavailable": False, "win": 0}
         # vaastav's team ids need not be the live ones; the codes are the same.
-        arsenal = {"id": 11, "code": 3, "name": "Arsenal", "short_name": "ARS"}
-        chelsea = {"id": 12, "code": 8, "name": "Chelsea", "short_name": "CHE"}
-        return [team | arsenal | {"strength": 4}, team | chelsea | {"strength": 5}]
+        return [
+            Team(id=11, code=3, name="Arsenal", short_name="ARS"),
+            Team(id=12, code=8, name="Chelsea", short_name="CHE"),
+        ]
 
-    def historic_players(self, session: str) -> list[dict[str, Json]]:
+    def historic_players(self, session: str) -> list[Person]:
         assert session != CURRENT_SESSION
         if session != OLD:
             return []
         # vaastav's players_raw.csv: this season's element id to the lasting code.
         return [
-            {"id": "1", "code": "223340"},
-            {
-                "id": "2",
-                "code": "999",
-                "first_name": "Bukayo",
-                "second_name": "Saka",
-                "web_name": "B.Saka",
-            },
+            unnamed(1, 223340),
+            Person(
+                code=999,
+                first_name="Bukayo",
+                id=2,
+                news="",
+                second_name="Saka",
+                web_name="B.Saka",
+            ),
         ]
 
-    def historic_games(self, session: str) -> list[dict[str, Json]]:
+    def historic_games(self, session: str) -> list[HistoricGame]:
         assert session != CURRENT_SESSION
         if session != OLD:
             return []
@@ -220,11 +231,11 @@ class FakeSource:
             "xP": 5.0,
             "yellow_cards": 0,
         }
+        game = HistoricGame.model_validate(row)
         return [
-            row,
-            row | {"name": "Mikel Arteta", "position": "AM"},
-            row | {"element": 2, "name": "Bukayo Saka"},  # a namesake who left
-            row | {"element": 3, "name": "Nobody Known"},  # no players_raw row
+            game,
+            game.model_copy(update={"element": 2}),  # a namesake who left
+            game.model_copy(update={"element": 3}),  # no players_raw row
         ]
 
 
@@ -323,62 +334,34 @@ def test_populate_keeps_players_who_left_without_a_price() -> None:
     assert prices == {7: 100}
 
 
-class TrimmedSource(FakeSource):
-    """Drops columns populate never reads: a vaastav change there must not break it."""
-
-    @override
-    def historic_games(self, session: str) -> list[dict[str, Json]]:
-        rows = super().historic_games(session)
-        return [{k: v for k, v in r.items() if k != "xP"} for r in rows]
-
-    @override
-    def historic_teams(self, session: str) -> list[dict[str, Json]]:
-        rows = super().historic_teams(session)
-        unread = {"pulse_id", "strength"}
-        return [{k: v for k, v in r.items() if k not in unread} for r in rows]
-
-    @override
-    def element_summary(self, element_id: int) -> dict[str, Json]:
-        summary = super().element_summary(element_id)
-        fixtures, history = _rows(summary["fixtures"]), _rows(summary["history"])
-        return {
-            "fixtures": [
-                {k: v for k, v in r.items() if k != "difficulty"} for r in fixtures
-            ],
-            "history": [
-                {k: v for k, v in r.items() if k != "ict_index"} for r in history
-            ],
-        }
-
-
-def test_populate_ignores_columns_it_does_not_read() -> None:
-    assert snapshot(TrimmedSource()) == snapshot(FakeSource())
-
-
 class TransferSource(FakeSource):
     """Palmer, at Arsenal now, played for Chelsea in fixture 1, at Saka's Arsenal."""
 
     @override
-    def bootstrap(self) -> dict[str, Json]:
+    def bootstrap(self) -> Bootstrap:
         bootstrap = super().bootstrap()
-        elements = _rows(bootstrap["elements"])
-        palmer = elements[0] | {"id": 9, "code": 244851, "web_name": "Palmer"}
-        return bootstrap | {"elements": [*elements, palmer]}
+        palmer = {"id": 9, "code": 244851, "web_name": "Palmer"}
+        bootstrap.elements.append(bootstrap.elements[0].model_copy(update=palmer))
+        return bootstrap
 
     @override
-    def element_summary(self, element_id: int) -> dict[str, Json]:
+    def element_summary(self, element_id: int) -> Summary:
         summary = super().element_summary(7)
         if element_id == 7:
             return summary
-        played = _rows(summary["history"])[0] | {"opponent_team": 1, "was_home": False}
-        return {"fixtures": [], "history": [played]}
+        moved = {"opponent_team": 1, "is_home": False}
+        return Summary(
+            fixtures=[], history=[summary.history[0].model_copy(update=moved)]
+        )
 
 
 def test_populate_drops_games_not_finished() -> None:
     class InProgressSource(FakeSource):
         @override
-        def fixtures(self) -> list[dict[str, Json]]:
-            return [f | {"finished": False} for f in super().fixtures()]
+        def fixtures(self) -> list[UpcomingGame]:
+            return [
+                f.model_copy(update={"finished": False}) for f in super().fixtures()
+            ]
 
     games, _ = snapshot(InProgressSource())
     assert not [g for g in games if g.session == CURRENT_SESSION and not g.upcoming]
@@ -399,15 +382,17 @@ class ZeroFilledSource(FakeSource):
     """In GW1 every player with minutes has 0 xG: vaastav lacks it there."""
 
     @override
-    def historic_games(self, session: str) -> list[dict[str, Json]]:
+    def historic_games(self, session: str) -> list[HistoricGame]:
         if session != OLD:
             return super().historic_games(session)
-        row = super().historic_games(OLD)[0]
-        row |= {"expected_goals": "0", "expected_assists": "0.1", "starts": "1"}
+        first = super().historic_games(OLD)[0]
+        row = first.model_copy(
+            update={"expected_goals": 0.0, "expected_assists": 0.1, "starts": 1}
+        )
         return [
             row,
-            row | {"element": 2, "minutes": 0, "starts": "0"},
-            row | {"GW": 2, "fixture": 2, "expected_goals": "0.3"},
+            row.model_copy(update={"element": 2, "minutes": 0, "starts": 0}),
+            row.model_copy(update={"gw": 2, "fixture": 2, "expected_goals": 0.3}),
         ]
 
 
@@ -423,9 +408,9 @@ def test_populate_blanks_zero_filled_gameweeks() -> None:
 def test_populate_drops_repeated_rows() -> None:
     class RepeatingSource(FakeSource):
         @override
-        def historic_games(self, session: str) -> list[dict[str, Json]]:
+        def historic_games(self, session: str) -> list[HistoricGame]:
             rows = super().historic_games(session)
-            return rows + [r | {"total_points": 1} for r in rows[:1]]
+            return rows + [r.model_copy(update={"points": 1}) for r in rows[:1]]
 
     games, _ = snapshot(RepeatingSource())
     assert [(g.player_code, g.points) for g in games if g.session == OLD] == [
@@ -441,21 +426,24 @@ class TwoSeasonSource(FakeSource):
     """Adds a second past season. Element 7 is a player who left; Saka is element 5."""
 
     @override
-    def historic_teams(self, session: str) -> list[dict[str, Json]]:
+    def historic_teams(self, session: str) -> list[Team]:
         return super().historic_teams(OLD if session == SECOND else session)
 
     @override
-    def historic_players(self, session: str) -> list[dict[str, Json]]:
+    def historic_players(self, session: str) -> list[Person]:
         if session != SECOND:
             return super().historic_players(session)
-        return [{"id": "5", "code": "223340"}, {"id": "7", "code": "999"}]
+        return [unnamed(5, 223340), unnamed(7, 999)]
 
     @override
-    def historic_games(self, session: str) -> list[dict[str, Json]]:
+    def historic_games(self, session: str) -> list[HistoricGame]:
         if session != SECOND:
             return super().historic_games(session)
         row = super().historic_games(OLD)[0]
-        return [row | {"element": 5}, row | {"element": 7, "total_points": 1}]
+        return [
+            row.model_copy(update={"element": 5}),
+            row.model_copy(update={"element": 7, "points": 1}),
+        ]
 
 
 def test_populate_joins_each_season_on_its_own_element_ids() -> None:
@@ -469,10 +457,10 @@ def test_populate_joins_each_season_on_its_own_element_ids() -> None:
 def test_populate_refuses_a_season_lazyfpl_does_not_know() -> None:
     class NextSeasonSource(FakeSource):
         @override
-        def bootstrap(self) -> dict[str, Json]:
+        def bootstrap(self) -> Bootstrap:
             year = int(CURRENT_SESSION[:4]) + 1
-            events = [{"id": 1, "deadline_time": f"{year}-08-14T17:30:00Z"}]
-            return super().bootstrap() | {"events": events}
+            events = [Event(id=1, deadline_time=f"{year}-08-14T17:30:00Z")]
+            return super().bootstrap().model_copy(update={"events": events})
 
     repo = MemoryRepository()
     with pytest.raises(RuntimeError, match="SESSIONS"):
