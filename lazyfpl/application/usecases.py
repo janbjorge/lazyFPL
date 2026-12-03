@@ -5,19 +5,22 @@ from __future__ import annotations
 import dataclasses
 import itertools
 import logging
+from collections import Counter
 from typing import TYPE_CHECKING
 
-from lazyfpl.domain import planner, prediction
+from lazyfpl.domain import planner, prediction, shadow as paper
 from lazyfpl.domain.features import Features
 from lazyfpl.domain.history import History
-from lazyfpl.domain.ids import Price
-from lazyfpl.domain.models import CurrentTeam, Player, position_order
+from lazyfpl.domain.ids import PlayerId, Price
+from lazyfpl.domain.models import CURRENT_SESSION, CurrentTeam, Player, position_order
 
 if TYPE_CHECKING:
     import datetime as dt
-    from collections.abc import Iterable, Sequence
+    from collections.abc import Iterable, Mapping, Sequence
 
     from lazyfpl.application.ports import Regressor, Repository
+    from lazyfpl.domain.models import Game
+    from lazyfpl.domain.shadow import Decision
 
 log = logging.getLogger(__name__)
 
@@ -269,3 +272,105 @@ def plan(
             include=tuple(included),
         )
     )
+
+
+@dataclasses.dataclass(frozen=True, kw_only=True, slots=True)
+class Scored:
+    """A finished gameweek of the forward log."""
+
+    gameweek: int
+    points: int  # shadow.score() of its decision
+    expected: float  # Decision.expected
+    average: int  # the average manager's score
+    line: int | None  # what the top-1% line gained over the gameweek; None: not known
+
+
+def shadow(
+    players: Sequence[Player],
+    decisions: Sequence[Decision],
+    *,
+    now: dt.datetime,
+    line: int | None,
+) -> tuple[Decision, planner.Plan]:
+    """The shadow team's decision for the next open gameweek, and the plan whose
+    first week it plays. `players` have xP (see with_xp).
+
+    The gameweek is the earliest of the players' upcoming fixtures, with the
+    session and deadline of that fixture. The team is shadow.team() of the last
+    decision in `decisions` of that session with an earlier gameweek, at the players'
+    prices: so a decision already logged for this gameweek is made again. The plan
+    is plan() for that team, with no include or exclude. The decision is
+    shadow.decide() with written = `now`, the given `line`, and each player's
+    xP of the first gameweek as xp.
+
+    Raises ValueError that says the deadline has passed when it is not after
+    `now`, and whatever plan() and shadow.team() raise.
+    """
+    first = min(
+        (g for p in players for g in p.fixtures if g.upcoming), key=lambda g: g.kickoff
+    )
+    if first.deadline is not None and first.deadline <= now:
+        msg = f"The deadline of gameweek {first.gw} has passed ({first.deadline})."
+        raise ValueError(msg)
+    last = next(
+        (
+            d
+            for d in reversed(decisions)
+            if d.session == first.session and d.gameweek < first.gw
+        ),
+        None,
+    )
+    prices = {p.id: Price(p.price) for p in players}
+    found = plan(players, paper.team(last, prices), include=(), exclude=())
+    decision = paper.decide(
+        last,
+        found.weeks[0],
+        session=first.session,
+        gameweek=first.gw,
+        deadline=first.deadline,
+        written=now,
+        prices=prices,
+        xp={p.id: p.xP_gw[0] if p.xP_gw else 0.0 for p in players},
+        line=line,
+    )
+    return decision, found
+
+
+def scores(
+    decisions: Sequence[Decision], games: Sequence[Game], averages: Mapping[int, int]
+) -> list[Scored]:
+    """The finished gameweeks among the decisions of CURRENT_SESSION, in their order:
+    those with an entry in `averages` (gameweek -> the average manager's score).
+
+    points: shadow.score() of the decision, with each player's points and minutes
+    summed over his played games of that session and gameweek in `games` (a
+    double has two), and his position from his games of the session. line: the
+    line of the session's decision for the next gameweek minus this decision's
+    line; None when either is missing.
+    """
+    ours = [d for d in decisions if d.session == CURRENT_SESSION]
+    lines = {d.gameweek: d.line for d in ours}
+    session = [g for g in games if g.session == CURRENT_SESSION]
+    # every game of the session: a starter without a game that gameweek needs one too
+    position = {g.player_id: g.position for g in session}
+    rows = list[Scored]()
+    for d in (d for d in ours if d.gameweek in averages):
+        played = [g for g in session if g.gw == d.gameweek and not g.upcoming]
+        points = Counter[PlayerId]()
+        minutes = Counter[PlayerId]()
+        for g in played:
+            points[g.player_id] += g.points or 0
+            minutes[g.player_id] += g.minutes or 0
+        after = lines.get(d.gameweek + 1)
+        rows.append(
+            Scored(
+                gameweek=d.gameweek,
+                points=paper.score(
+                    d, points=points, minutes=minutes, position=position
+                ),
+                expected=d.expected,
+                average=averages[d.gameweek],
+                line=None if d.line is None or after is None else after - d.line,
+            )
+        )
+    return rows

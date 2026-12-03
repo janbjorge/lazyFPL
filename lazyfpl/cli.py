@@ -13,7 +13,7 @@ from tqdm.std import tqdm
 
 from lazyfpl import conf
 from lazyfpl.adapters.console import Console
-from lazyfpl.adapters.files import FileRepository
+from lazyfpl.adapters.files import DecisionLog, FileRepository
 from lazyfpl.adapters.fpl_api import FplApi
 from lazyfpl.adapters.fpl_team import FplPrivateTeam, save_login
 from lazyfpl.adapters.ridge_regressor import RidgeRegressor
@@ -136,6 +136,37 @@ def team(
     current = FplPrivateTeam(LOGIN).current_team(EntryId(team_id))
     print(out.current_team(current))
     print(_plan(current, include, exclude))
+
+
+@app.command()
+def shadow() -> None:
+    """Plan the shadow team's next gameweek and record it in the forward log.
+    The shadow team is the tool's own team on paper: it needs no login."""
+    store = DecisionLog(conf.data)
+    everyone = _players()
+    try:
+        decision, found = usecases.shadow(
+            everyone, store.read(), now=dt.datetime.now(dt.UTC), line=FplApi().line()
+        )
+    except (ValueError, RuntimeError) as e:
+        raise typer.BadParameter(str(e)) from e
+    store.save(decision)
+    print(out.plan(found, everyone))
+
+
+@app.command()
+def log() -> None:
+    """Score the shadow team's finished gameweeks against the average manager and
+    the top-1% line."""
+    print(
+        out.log(
+            usecases.scores(
+                DecisionLog(conf.data).read(),
+                FileRepository(conf.data).games(),
+                FplApi().averages(),
+            )
+        )
+    )
 
 
 @app.command()

@@ -12,6 +12,7 @@ from lazyfpl.domain.planner import Rules
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from lazyfpl.application.usecases import Scored
     from lazyfpl.domain.ids import PlayerId
     from lazyfpl.domain.planner import Plan, Week
     from lazyfpl.domain.prediction import BackEval
@@ -122,6 +123,25 @@ class Console:
             lines.append(_headline(gw, later, what))
         return "\n".join(lines)
 
+    def log(self, scored: Sequence[Scored]) -> str:
+        """The forward log as a table, a row per finished gameweek and a last
+        row "Total": "GW", "Points", "xP" (expected, one decimal), "Average",
+        "Edge" (points minus average), "Line" (what the top-1% line gained;
+        blank when not known) and "To line" (points minus that gain; blank
+        with it). The total of "Line" and "To line" covers the rows that have
+        them. Without rows: "No finished gameweek in the log."
+        """
+        if not scored:
+            return "No finished gameweek in the log."
+        rows = [*(_logged(s.gameweek, [s]) for s in scored), _logged("Total", scored)]
+        return tabulate(
+            rows,
+            headers="keys",
+            tablefmt=self.tablefmt,
+            numalign="left",
+            floatfmt=".1f",
+        )
+
     def backeval(self, result: BackEval) -> str:
         """The walk-forward check of the xP model against the last-10 mean."""
         if not result.rows:
@@ -147,6 +167,24 @@ class Console:
                 ),
             )
         )
+
+
+def _logged(gw: int | str, scored: Sequence[Scored]) -> Row:
+    """A row of Console.log(): the sums over `scored`, "Line" and "To line" over
+    those whose line is known."""
+    points = sum(s.points for s in scored)
+    average = sum(s.average for s in scored)
+    known = [(s.points, s.line) for s in scored if s.line is not None]
+    line = sum(gain for _, gain in known) if known else None
+    return {
+        "GW": gw,
+        "Points": points,
+        "xP": sum(s.expected for s in scored),
+        "Average": average,
+        "Edge": points - average,
+        "Line": line,
+        "To line": None if line is None else sum(p for p, _ in known) - line,
+    }
 
 
 def _headline(gw: int, week: Week, what: str) -> str:

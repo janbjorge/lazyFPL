@@ -60,6 +60,13 @@ fpl squad --budget 1000 --include Haaland --exclude Arsenal
 
 # Plan your team's transfers, lineup and captain. Needs `fpl login`.
 fpl team --include Salah --exclude Arsenal
+
+# Plan the shadow team's next gameweek and record it in the forward log.
+# Run it before each deadline, after `fpl update`.
+fpl shadow
+
+# Score the shadow team's finished gameweeks.
+fpl log
 ```
 
 `fpl squad` and `fpl team` plan the next `FPL_LOOKAHEAD` gameweeks in one go: transfers, starting eleven, bench order, captain and vice. Act only on the first gameweek. Run the command again the next gameweek, when the forecasts have moved.
@@ -75,6 +82,10 @@ copy(localStorage[Object.keys(localStorage).find(k => k.startsWith("oidc.user:")
 ```
 
 The token is saved to `FPL_DATA/fpl-login.json`, readable only by you, and can act on your FPL account. Using it may sign the browser out of FPL; run `fpl login` again when it expires.
+
+The shadow team is the tool's own team on paper, not yours, so `fpl shadow` needs no login. Its first run in a season picks a new squad within 100.0m; each later run carries that squad on and plans its transfers, lineup and captain. Run `fpl update` and then `fpl shadow` before each deadline. It prints the plan as `fpl squad` does. A second run before the same deadline plans the gameweek again and replaces its entry; after the deadline it refuses.
+
+`fpl log` prints a row per finished gameweek and a total. `Points` is what the shadow team scored by the game's rules (auto-subs, the vice when the captain did not play, 4 points a hit), `xP` what the plan expected, `Average` the average manager's score and `Edge` points minus average. `Line` is what the manager on the top-1% rank gained that gameweek and `To line` points minus that; both stay blank until `fpl shadow` has run for the next gameweek. The log is the file `decisions.jsonl` in `FPL_DATA`.
 
 ## Acknowledgments
 Special thanks to the maintainers of the [Fantasy-Premier-League](https://github.com/vaastav/Fantasy-Premier-League) library. This invaluable resource has been instrumental in providing comprehensive and up-to-date FPL player statistics, game-week specific data, and historical performance records. Their dedication to maintaining and updating this library plays a crucial role in enhancing the capabilities of our "Fantasy Premier League Team Optimizer" and the FPL community at large. Your efforts are greatly appreciated!

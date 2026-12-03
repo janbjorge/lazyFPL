@@ -10,6 +10,8 @@ from typer.testing import CliRunner
 
 from lazyfpl import cli, conf
 from lazyfpl.adapters.console import Console
+from lazyfpl.adapters.files import FileRepository
+from lazyfpl.application.usecases import Scored
 from lazyfpl.domain.ids import PlayerCode, PlayerId, Price
 from lazyfpl.domain.models import CURRENT_SESSION, POSITIONS, CurrentTeam, Pick
 from tests.factories import game, player
@@ -59,11 +61,11 @@ for i, (web, pos, t, price, xp, sel, mins, news) in enumerate(ROWS, 1):
         o = (t + 1 + (i + n * 3) % 7) % 8 if n > 3 else (t + 3) % 8
         opp: dict[str, object] = {"opponent": TEAMS[o], "opponent_short": SHORT[o]}
         opp |= {"opponent_strength": 2 + o % 4, "selected": sel}
+        opp["session"] = CURRENT_SESSION
         if n > 3:
             opp["upcoming"] = True
         else:
             opp |= {"minutes": mins - n, "points": (i + n) % 7}
-            opp["session"] = CURRENT_SESSION
         fixtures.append(game(n, **ids, **opp))
     base = player(4, 3)
     weekly = (round(0.5 * xp, 2), round(0.3 * xp, 2), round(0.2 * xp, 2))
@@ -135,3 +137,42 @@ def test_team_stops_without_login(
     assert result.exit_code != 0
     assert "fpl login" in result.output
     assert len(result.output.strip().splitlines()) == 1
+
+
+class FakeApi:
+    def line(self) -> int:
+        return 1800
+
+    def averages(self) -> dict[int, int]:
+        return {}
+
+
+def test_shadow_logs_the_plan_of_a_new_squad(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
+) -> None:
+    monkeypatch.setattr(cli, "_players", lambda: POOL)
+    monkeypatch.setattr(cli, "out", Console("tsv", 3))
+    monkeypatch.setattr(conf, "data", tmp_path)
+    monkeypatch.setattr(cli, "FplApi", FakeApi)
+    for _ in range(2):  # the second run replaces the gameweek's line
+        result = CliRunner().invoke(cli.app, ["shadow"])
+        assert result.exit_code == 0, result.output
+        assert result.stdout == (GOLDEN / "squad.txt").read_text()
+    assert len((tmp_path / "decisions.jsonl").read_text().splitlines()) == 1
+    FileRepository(tmp_path).replace([g for p in POOL for g in p.fixtures], {})
+    result = CliRunner().invoke(cli.app, ["log"])
+    assert result.exit_code == 0, result.output
+    assert result.stdout == "No finished gameweek in the log.\n"
+
+
+def test_log_table_golden() -> None:
+    rows = [
+        Scored(gameweek=5, points=61, expected=55.04, average=50, line=58),
+        Scored(gameweek=6, points=44, expected=52.5, average=49, line=None),
+    ]
+    text = Console("tsv", 3).log(rows) + "\n"
+    golden = GOLDEN / "log.txt"
+    if os.environ.get("UPDATE_GOLDEN") == "1":
+        golden.write_text(text)
+    assert text == golden.read_text()
+    assert Console("tsv", 3).log([]) == "No finished gameweek in the log."

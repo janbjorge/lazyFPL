@@ -5,8 +5,9 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from lazyfpl.adapters.files import FileRepository
+from lazyfpl.adapters.files import DecisionLog, FileRepository
 from tests.factories import game
+from tests.test_shadow import FIRST, PRICES, decide, week
 
 if TYPE_CHECKING:
     import pathlib
@@ -59,3 +60,17 @@ def test_data_from_an_older_lazyfpl_says_update(tmp_path: pathlib.Path) -> None:
     (tmp_path / "games.json").write_text(json.dumps({"prices": {}, "games": [old]}))
     with pytest.raises(FileNotFoundError, match="fpl update"):
         FileRepository(tmp_path).games()
+
+
+def test_the_decision_log_keeps_one_line_per_gameweek(tmp_path: pathlib.Path) -> None:
+    log = DecisionLog(tmp_path / "data")
+    assert log.read() == []
+    one = decide(None, FIRST, PRICES, 1)
+    two = decide(one, week(), PRICES, 2)
+    log.save(one)
+    log.save(two)
+    assert DecisionLog(tmp_path / "data").read() == [one, two]
+    again = one.model_copy(update={"line": 99})  # decided again before the deadline
+    log.save(again)
+    assert log.read() == [again, two]
+    assert len((tmp_path / "data" / "decisions.jsonl").read_text().splitlines()) == 2

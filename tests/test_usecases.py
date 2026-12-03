@@ -1,14 +1,16 @@
 from __future__ import annotations
 
 import dataclasses
+import datetime as dt
 from typing import TYPE_CHECKING, override
 
 import numpy as np
 import pytest
 
 from lazyfpl.application import usecases
+from lazyfpl.domain import shadow
 from lazyfpl.domain.ids import PlayerId, Price
-from lazyfpl.domain.models import CurrentTeam, Game, Pick, Player
+from lazyfpl.domain.models import CURRENT_SESSION, CurrentTeam, Game, Pick, Player
 from lazyfpl.domain.prediction import BackEval, Predict
 from tests.factories import KICKOFF, game, league, player
 from tests.test_cli_golden import POOL, TEAM
@@ -298,3 +300,96 @@ def test_plan_needs_known_names_picks_and_xp() -> None:
         plan(dataclasses.replace(OWN, picks=gone))
     with pytest.raises(ValueError, match="fpl update"):
         plan(players=[dataclasses.replace(p, xP=None, xP_gw=()) for p in POOL])
+
+
+BY = {p.id: p for p in POOL}
+PRICES = {p.id: Price(p.price) for p in POOL}
+
+
+def test_shadow_builds_a_squad_and_then_carries_it() -> None:
+    first, found = usecases.shadow(POOL, [], now=NOW, line=1800)
+    week = found.weeks[0]
+    assert found == plan(fresh(1000))
+    assert (first.session, first.gameweek, first.deadline) == (CURRENT_SESSION, 5, None)
+    assert (first.xi, first.bench, first.captain) == (week.xi, week.bench, week.captain)
+    assert (first.buys, first.written, first.line, first.free) == (
+        week.buys,
+        NOW,
+        1800,
+        1,
+    )
+    assert first.bank == 1000 - sum(PRICE[i] for i in week.buys)
+    assert first.xp == {i: BY[i].xP_gw[0] for i in squad(week)}
+    # decided again before the deadline: the same gameweek, from nothing again
+    assert usecases.shadow(POOL, [first], now=NOW, line=1800)[0] == first
+    # the next gameweek starts from the logged squad
+    later = [
+        dataclasses.replace(
+            p, fixtures=[g for g in p.fixtures if not (g.upcoming and g.gw == 5)]
+        )
+        for p in POOL
+    ]
+    second, onward = usecases.shadow(later, [first], now=NOW, line=1850)
+    assert onward == plan(shadow.team(first, PRICES), players=later)
+    assert (second.gameweek, second.line) == (6, 1850)
+    assert squad(onward.weeks[0]) == (squad(week) - set(second.sells)) | set(
+        second.buys
+    )
+
+
+def test_shadow_refuses_after_the_deadline() -> None:
+    closed = [
+        dataclasses.replace(
+            p,
+            fixtures=[
+                g.model_copy(update={"deadline": NOW}) if g.upcoming else g
+                for g in p.fixtures
+            ],
+        )
+        for p in POOL
+    ]
+    with pytest.raises(ValueError, match="deadline"):
+        usecases.shadow(closed, [], now=NOW, line=None)
+    before = NOW - dt.timedelta(seconds=1)
+    assert usecases.shadow(closed, [], now=before, line=None)[0].deadline == NOW
+
+
+def test_scores_finished_gameweeks_by_the_real_rules() -> None:
+    first, _ = usecases.shadow(POOL, [], now=NOW, line=1800)
+    idle, twice = first.captain, first.vice  # he did not play; he played a double
+    games = [
+        g.model_copy(
+            update={
+                "upcoming": False,
+                "minutes": 0 if p.id == idle else 90,
+                "points": 0 if p.id == idle else 3,
+            }
+        )
+        for p in POOL
+        for g in p.fixtures
+        if g.upcoming and g.gw == 5
+    ]
+    second = next(g for g in games if g.player_id == twice)
+    games.append(second.model_copy(update={"points": 2, "fixture": 999}))
+    points = {p.id: 0 if p.id == idle else 3 for p in POOL} | {twice: 5}
+    minutes = {p.id: 0 if p.id == idle else 90 for p in POOL} | {twice: 180}
+    row = usecases.Scored(
+        gameweek=5,
+        points=shadow.score(
+            first,
+            points=points,
+            minutes=minutes,
+            position={p.id: p.position for p in POOL},
+        ),
+        expected=first.expected,
+        average=50,
+        line=None,
+    )
+    assert usecases.scores([first], games, {5: 50}) == [row]
+    assert usecases.scores([first], games, {4: 50}) == []  # not finished
+    after = first.model_copy(update={"gameweek": 6, "line": 1850})
+    assert usecases.scores([first, after], games, {5: 50}) == [
+        dataclasses.replace(row, line=50)
+    ]
+    old = first.model_copy(update={"session": "2024-25"})
+    assert usecases.scores([old], games, {5: 50}) == []

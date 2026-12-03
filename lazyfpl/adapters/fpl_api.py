@@ -6,6 +6,7 @@ import csv
 import datetime as dt
 import http
 import io
+import math
 import time
 from typing import Literal
 
@@ -26,6 +27,8 @@ API = "https://fantasy.premierleague.com/api"
 HISTORY = "https://raw.githubusercontent.com/vaastav/Fantasy-Premier-League/master/data"
 TIMEOUT = 30
 TRIES = 3
+OVERALL = 314
+PAGE = 50
 
 # vaastav's cells are text: a stat the season lacks is a blank cell or no column.
 type _Stat[T] = T | Literal[""] | None
@@ -69,6 +72,33 @@ class _PlayerRow(pydantic.BaseModel):
     first_name: str = ""
     second_name: str = ""
     web_name: str = ""
+
+
+class _Event(pydantic.BaseModel):
+    id: int
+    average_entry_score: int
+    finished: bool
+
+
+class _Game(pydantic.BaseModel):
+    """The two parts of bootstrap-static that only the command line reads."""
+
+    events: list[_Event]
+    total_players: int
+
+
+class _Row(pydantic.BaseModel):
+    total: int
+
+
+class _Results(pydantic.BaseModel):
+    results: list[_Row]
+
+
+class _Standings(pydantic.BaseModel):
+    """A page of a classic league's standings."""
+
+    standings: _Results
 
 
 _FIXTURES = pydantic.TypeAdapter(list[UpcomingGame])
@@ -150,6 +180,30 @@ def _historic_game(row: _GameRow, position: POSITIONS) -> HistoricGame:
 class FplApi:
     def bootstrap(self) -> Bootstrap:
         return Bootstrap.model_validate_json(get(f"{API}/bootstrap-static/").content)
+
+    def averages(self) -> dict[int, int]:
+        """Gameweek -> the average manager's score, for every finished gameweek:
+        average_entry_score of the events of bootstrap-static with finished set."""
+        game = _Game.model_validate_json(get(f"{API}/bootstrap-static/").content)
+        return {e.id: e.average_entry_score for e in game.events if e.finished}
+
+    def line(self, share: float = 0.01) -> int:
+        """The total points of the manager on the overall rank
+        ceil(share x total_players of bootstrap-static): the top-1% line.
+
+        One page of the overall league's standings holds 50 ranks:
+        leagues-classic/314/standings/?page_standings=<page>, pages from 1; the
+        points are `total` of the row at that rank's place in
+        standings.results. Raises RuntimeError when the page has no such row.
+        """
+        game = _Game.model_validate_json(get(f"{API}/bootstrap-static/").content)
+        page, place = divmod(math.ceil(share * game.total_players) - 1, PAGE)
+        url = f"{API}/leagues-classic/{OVERALL}/standings/?page_standings={page + 1}"
+        rows = _Standings.model_validate_json(get(url).content).standings.results
+        if place >= len(rows):
+            msg = f"No row {place + 1} on {url}."
+            raise RuntimeError(msg)
+        return rows[place].total
 
     def element_summary(self, element_id: int) -> Summary:
         url = f"{API}/element-summary/{element_id}/"

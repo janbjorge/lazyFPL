@@ -207,3 +207,55 @@ def test_ignores_columns_it_does_not_read(monkeypatch: pytest.MonkeyPatch) -> No
     assert api.historic_games(SESSION) == api.historic_games(SESSION)
     assert api.historic_teams(SESSION) == api.historic_teams(SESSION)
     assert api.element_summary(7) == api.element_summary(7)
+
+
+def test_averages_reads_the_finished_gameweeks(monkeypatch: pytest.MonkeyPatch) -> None:
+    events = [
+        {"id": 1, "average_entry_score": 57, "finished": True, "name": "Gameweek 1"},
+        {"id": 2, "average_entry_score": 64, "finished": True, "name": "Gameweek 2"},
+        {"id": 3, "average_entry_score": 0, "finished": False, "name": "Gameweek 3"},
+    ]
+    fake_get(monkeypatch, json_reply({"events": events, "total_players": 10_000}))
+    assert fpl_api.FplApi().averages() == {1: 57, 2: 64}
+
+
+def standings(page: int, rows: int = 50) -> Reply:
+    """A page of the overall league: rank r has 3000 - r points."""
+    first = 50 * (page - 1) + 1
+    results = [
+        {"entry": 9000 + rank, "rank": rank, "rank_sort": rank, "total": 3000 - rank}
+        for rank in range(first, first + rows)
+    ]
+    body = {"standings": {"has_next": True, "page": page, "results": results}}
+    return json_reply(body | {"league": {"id": 314}})
+
+
+@pytest.mark.parametrize(
+    ("managers", "share", "rank", "page"),
+    [(10_000, 0.01, 100, 2), (10_001, 0.01, 101, 3), (10_000, 0.05, 500, 10)],
+)
+def test_line_reads_the_points_on_the_rank(
+    monkeypatch: pytest.MonkeyPatch, managers: int, share: float, rank: int, page: int
+) -> None:
+    urls: list[str] = []
+
+    def get(url: str, **kwargs: object) -> Reply:
+        urls.append(url)
+        if "bootstrap-static" in url:
+            return json_reply({"events": [], "total_players": managers})
+        return standings(page)
+
+    monkeypatch.setattr(fpl_api.requests, "get", get)
+    assert fpl_api.FplApi().line(share) == 3000 - rank
+    assert urls[-1].endswith(f"/leagues-classic/314/standings/?page_standings={page}")
+
+
+def test_line_needs_the_rank_on_its_page(monkeypatch: pytest.MonkeyPatch) -> None:
+    def get(url: str, **kwargs: object) -> Reply:
+        if "bootstrap-static" in url:
+            return json_reply({"events": [], "total_players": 10_000})
+        return standings(2, rows=10)  # ranks 51 to 60 only
+
+    monkeypatch.setattr(fpl_api.requests, "get", get)
+    with pytest.raises(RuntimeError):
+        fpl_api.FplApi().line()

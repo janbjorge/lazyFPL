@@ -2,6 +2,7 @@
 
     <root>/games.json   the populated snapshot (games + current prices)
     <root>/model        the trained xP model, replaced only by a newer one
+    <root>/decisions.jsonl   the shadow team's decisions, one line per gameweek
 
 Everything is read whole and rebuilt whole, so no database is needed.
 """
@@ -14,6 +15,7 @@ from typing import TYPE_CHECKING
 import pydantic
 
 from lazyfpl.domain.models import Game
+from lazyfpl.domain.shadow import Decision
 
 if TYPE_CHECKING:
     import pathlib
@@ -78,3 +80,35 @@ class FileRepository:
         tmp = path.with_suffix(".tmp")
         tmp.write_bytes(data)
         tmp.replace(path)
+
+
+class DecisionLog:
+    """The forward log of the shadow team (research/PLAN.md section 9)."""
+
+    def __init__(self, root: pathlib.Path) -> None:
+        self.path = root / "decisions.jsonl"
+
+    def read(self) -> list[Decision]:
+        """The stored decisions in the order of the file; [] without a file."""
+        if not self.path.exists():
+            return []
+        lines = self.path.read_bytes().splitlines()
+        return [Decision.model_validate_json(line) for line in lines]
+
+    def save(self, decision: Decision) -> None:
+        """Stores `decision` as the line of its gameweek: in place of the line
+        with its session and gameweek, or else as a new last line. The file is
+        replaced whole, so a failed write leaves the old log."""
+        decisions = self.read()
+        key = (decision.session, decision.gameweek)
+        at = next(
+            (i for i, d in enumerate(decisions) if (d.session, d.gameweek) == key),
+            len(decisions),
+        )
+        decisions[at : at + 1] = [decision]
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = self.path.with_suffix(".tmp")
+        tmp.write_bytes(
+            b"".join(d.model_dump_json().encode() + b"\n" for d in decisions)
+        )
+        tmp.replace(self.path)

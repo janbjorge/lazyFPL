@@ -1,0 +1,4 @@
+GW   	Points  	xP   	Average  	Edge  	Line  	To line
+5    	61      	55.0 	50       	11    	58    	3
+6    	44      	52.5 	49       	-5
+Total	105     	107.5	99       	6     	58    	3
