@@ -90,10 +90,11 @@ def expected_points(
     players: Sequence[Player],
     predict: Predict,
     lookahead: int,
-) -> list[tuple[float, bool] | None]:
-    """Each player's (xP, estimated): predicted points summed over the next
-    `lookahead` gameweeks of the upcoming fixtures the players hold (a double counts
-    both fixtures, a blank 0), with features as of the window's first kickoff. None
+) -> list[tuple[tuple[float, ...], bool] | None]:
+    """Each player's (xP, estimated): xP holds his predicted points in each of the
+    `lookahead` gameweeks first, first + 1, ... (first: the earliest gameweek of the
+    upcoming fixtures the players hold; a double counts both fixtures, a blank or a
+    gameweek after the last 0), with features as of the window's first kickoff. None
     for a player with no played game. estimated: he is outside the model's population
     (no appearance in his team's last 5 matches, see active), so his xP is the
     team-then-share estimate max(ts_xp, 0) per fixture."""
@@ -104,7 +105,7 @@ def expected_points(
     t, first = min(g.kickoff for g in flat).timestamp(), min(g.gw for g in flat)
     rows = [
         (
-            i,
+            i * lookahead + g.gw - first,
             d.pidx_of[player.code],
             g.team_code,
             g.opponent_code,
@@ -117,9 +118,10 @@ def expected_points(
         for g in gs
         if first <= g.gw < first + lookahead
     ]
-    xp, estimated = np.zeros(len(players)), np.zeros(len(players), bool)
+    xp, estimated = np.zeros(len(players) * lookahead), np.zeros(len(players), bool)
     if rows:
-        owner, *cols = np.array(rows).T
+        cell, *cols = np.array(rows).T
+        owner = cell // lookahead
         q = dict(zip(("p", "team", "opp", "home", "season", "pos"), cols, strict=False))
         q["t"] = np.full(len(rows), t)
         q["n"] = d.count_before(q["p"], q["t"])
@@ -128,10 +130,13 @@ def expected_points(
         x = f.matrix(FEATURES, q)
         # The ridge never saw such rows and extrapolates them below 0.
         structural = np.maximum(x[:, FEATURES.index("ts_xp")], 0.0)
-        xp = np.bincount(owner, np.where(ok, predict(x), structural), len(players))
+        xp = np.bincount(cell, np.where(ok, predict(x), structural), len(xp))
         estimated[owner[~ok]] = True
+    weekly = xp.reshape(len(players), lookahead)
     return [
-        (float(xp[i]), bool(estimated[i])) if p.code in d.pidx_of else None
+        (tuple(map(float, weekly[i])), bool(estimated[i]))
+        if p.code in d.pidx_of
+        else None
         for i, p in enumerate(players)
     ]
 

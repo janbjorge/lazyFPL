@@ -3,32 +3,27 @@
 from __future__ import annotations
 
 import dataclasses
-import heapq
 import itertools
 import logging
 from typing import TYPE_CHECKING
 
-from lazyfpl.domain import prediction
+from lazyfpl.domain import planner, prediction
 from lazyfpl.domain.features import Features
 from lazyfpl.domain.history import History
-from lazyfpl.domain.models import POSITIONS, CurrentTeam, Player, position_order
-from lazyfpl.domain.transfer import Transfer, transfer
+from lazyfpl.domain.ids import Price
+from lazyfpl.domain.models import CurrentTeam, Player, position_order
 
 if TYPE_CHECKING:
     import datetime as dt
     from collections.abc import Iterable, Sequence
 
     from lazyfpl.application.ports import Regressor, Repository
-    from lazyfpl.domain.ids import Price
 
 log = logging.getLogger(__name__)
 
-# Candidate filters shared by every command.
+# Candidate filters of the differentials.
 MIN_MTM = 60.0  # mean minutes over the last `backtrace` games
 MIN_XP_PER_GW = 2.0  # times the gameweeks xP covers
-# The squad search tries every combination: only the best by xP per position.
-CANDIDATES: dict[POSITIONS, int] = {"GKP": 6, "DEF": 15, "MID": 15, "FWD": 8}
-HIT = 4  # points per transfer beyond the free ones
 MIN_SELECTED = 1000  # differentials: owned by at least this many managers
 
 
@@ -85,7 +80,8 @@ def with_xp(
     lookahead: int,
 ) -> list[Player]:
     """Copies of `players` (see load_players) with xP: predicted points over the next
-    `lookahead` gameweeks still open (None without a model or a played game)."""
+    `lookahead` gameweeks still open (None without a model or a played game), and
+    xP_gw: those points per gameweek."""
     if (model := repo.load_model()) is None:
         log.warning("%s", "No xP model; run `fpl update`.")
         return list(players)
@@ -96,7 +92,9 @@ def with_xp(
         log.warning("%s", e)
         return list(players)
     return [
-        p if e is None else dataclasses.replace(p, xP=round(e[0], 1), estimated=e[1])
+        p
+        if e is None
+        else dataclasses.replace(p, xP=round(sum(e[0]), 1), xP_gw=e[0], estimated=e[1])
         for p, e in zip(players, expected, strict=False)
     ]
 
@@ -116,21 +114,6 @@ def train(
         return regressor.predictor(regressor.fit(x[keep], y[keep]))
 
     return prediction.backeval(features, fit, gameweeks)
-
-
-def my_team(team: CurrentTeam, players: Sequence[Player]) -> list[Player]:
-    """The team's players, priced at what selling each raises when that is known."""
-    selling = {pick.player: pick.selling_price for pick in team.picks}
-    missing = selling.keys() - {p.id for p in players}
-    if missing:
-        log.warning(
-            "Picks not in the data, left out of your squad: %s.", sorted(missing)
-        )
-    return [
-        p if (sell := selling[p.id]) is None else dataclasses.replace(p, price=sell)
-        for p in players
-        if p.id in selling
-    ]
 
 
 def _top_per_position(players: Sequence[Player], top: int | None) -> list[Player]:
@@ -155,7 +138,7 @@ def show(players: Sequence[Player], top: int | None, *, no_news: bool) -> list[P
 
 def _open_gameweeks(players: Sequence[Player], lookahead: int) -> int:
     """The gameweeks xP covers: those of the upcoming fixtures that
-    prediction.expected_points sums, its window of `lookahead` from the first."""
+    prediction.expected_points predicts, its window of `lookahead` from the first."""
     gws = {g.gw for p in players for g in p.fixtures if g.upcoming}
     return sum(gw < min(gws) + lookahead for gw in gws)
 
@@ -228,93 +211,61 @@ def _named(
     return picked
 
 
-def lineup_pool(
+def plan(
     players: Sequence[Player],
-    include: list[str],
-    exclude: list[str],
-    backtrace: int,
-    lookahead: int,
-    candidates: dict[POSITIONS, int] = CANDIDATES,
-) -> tuple[list[Player], list[Player]]:
-    """The candidate pool, the best `candidates` per position by xP, and the
-    players that every squad must include. `include` takes webnames or names, one
-    player each; `exclude` takes webnames or teams. Raises ValueError for a name
-    that matches no player or, in `include`, several."""
-    included = list(dict.fromkeys(_named(players, include, "include", one=True)))
+    team: CurrentTeam,
+    *,
+    include: Sequence[str],
+    exclude: Sequence[str],
+) -> planner.Plan:
+    """The planner's plan for `team`. A team without picks, whose free transfers
+    are None, is a new squad: its bank is the budget.
+
+    The problem holds every player with xP (see with_xp), with his xP_gw, his
+    price to buy and, for a pick of the team, the pick's selling price. A pick
+    without xP stays in it, with 0 in every gameweek. The bank and the free
+    transfers are the team's. A player that `exclude` matches (webnames or team
+    names) is left out unless he is a pick: he is never bought. The first
+    gameweek's squad holds the players that `include` matches (webnames or names,
+    one player each).
+
+    Raises ValueError for a name that matches no player or, in `include`, several
+    (see _named, options "include" and "exclude"); for picks that are not in
+    `players`, naming their ids; and when no player has xP, saying to run
+    `fpl update`.
+    planner.plan() raises RuntimeError when no squad fits.
+    """
+    included = {p.id for p in _named(players, include, "include", one=True)}
     _named(players, exclude, "exclude", one=False)
-    gameweeks = _open_gameweeks(players, lookahead)
-    eligible = sorted(
-        (
-            p
-            for p in players
-            if _candidate(p, backtrace, gameweeks)
-            and not _matches(exclude, p.webname, p.team)
-        ),
-        key=lambda p: p.xP or 0,
-        reverse=True,
-    )
-    pool = [
-        p
-        for position, k in candidates.items()
-        for p in [p for p in eligible if p.position == position][:k]
-    ]
-    return list(set(pool + included)), included
-
-
-def transfer_pool(
-    players: Sequence[Player],
-    add: list[str],
-    exclude: list[str],
-    backtrace: int,
-    lookahead: int,
-) -> list[Player]:
-    """Transfer candidates plus the `add` players, who are webnames or names, one
-    player each; `exclude` takes webnames or team names. Raises ValueError for a
-    name that matches no player or, in `add`, several."""
-    added = _named(players, add, "add", one=True)
-    _named(players, exclude, "exclude", one=False)
-    gameweeks = _open_gameweeks(players, lookahead)
-    pool = [
-        p
-        for p in players
-        if _candidate(p, backtrace, gameweeks)
-        and not _matches(exclude, p.webname, p.team)
-    ]
-    return pool + added
-
-
-def best_transfers(
-    team: Sequence[Player],
-    pool: Sequence[Player],
-    add: list[str],
-    max_transfers: int,
-    bank: Price,
-    free_transfers: int | None,
-) -> list[Transfer]:
-    """The 100 transfers with the highest xP gain after the hit, best last. Each
-    costs at most the bank plus what the sold players raise. Unknown free
-    transfers (None) rank by the raw gain. Raises ValueError for an `add` player
-    already in the team."""
-    pool = list(set(pool))
-    added = _named(pool, add, "add", one=True)
-    if owned := [p for p in added if p.id in {q.id for q in team}]:
-        msg = f"--add: {owned[0].name} is already in your team."
+    selling = {pick.player: pick.selling_price for pick in team.picks}
+    # shortcut: a pick missing from the data stops the plan; upgrade when
+    # load_players keeps players without a played game
+    if missing := selling.keys() - {p.id for p in players}:
+        msg = f"Picks not in the data: {sorted(missing)}."
         raise ValueError(msg)
-    return heapq.nlargest(
-        100,
-        transfer(
-            current=team,
-            pool=pool,
-            add=added,
-            max_transfers=max_transfers,
-            bank=bank,
-        ),
-        key=lambda x: x.bought.xP - x.sold.xP - transfer_hit(x, free_transfers),
-    )[::-1]
-
-
-def transfer_hit(trans: Transfer, free_transfers: int | None) -> int:
-    """The points a transfer costs: HIT per sold player beyond the free ones."""
-    if free_transfers is None:
-        return 0
-    return HIT * max(0, len(trans.sold.players) - free_transfers)
+    rated = [p for p in players if p.xP is not None]
+    if not rated:
+        msg = "No player has xP; run `fpl update`."
+        raise ValueError(msg)
+    zero = (0.0,) * len(rated[0].xP_gw)
+    keep = selling.keys() | included
+    return planner.plan(
+        planner.Problem(
+            players=tuple(
+                planner.Candidate(
+                    id=p.id,
+                    position=p.position,
+                    team=p.team,
+                    xp=zero if p.xP is None else p.xP_gw,
+                    buy=Price(p.price),
+                    sell=selling.get(p.id),
+                )
+                for p in players
+                if p.id in keep
+                or (p.xP is not None and not _matches(exclude, p.webname, p.team))
+            ),
+            bank=team.bank,
+            free=team.free_transfers,
+            include=tuple(included),
+        )
+    )

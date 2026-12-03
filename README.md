@@ -30,7 +30,7 @@ In this application, training a machine learning model is critical as it allows 
 # Architecture
 The code follows clean architecture: dependencies point inward only, and `tests/test_architecture.py` enforces it.
 
-- `lazyfpl/domain`: entities (`Game`, `Player`, `Squad`) and pure logic: scoring, as-of features (`history`, `features`, `team_share`) and xP (`prediction`), squad search (`optimizer`) and transfer search (`transfer`). No I/O.
+- `lazyfpl/domain`: entities (`Game`, `Player`) and pure logic: scoring, as-of features (`history`, `features`, `team_share`), xP (`prediction`) and the planner (`planner`). No I/O.
 - `lazyfpl/application`: the use cases (`usecases`, `populate`) and the ports they need (`ports`): `Repository`, `FplSource` and `Regressor`.
 - `lazyfpl/adapters`: the port implementations. `files` stores data, `fpl_api` talks to the FPL API and vaastav's history, `ridge_regressor` is the ML backend, `console` renders text.
 - `lazyfpl/cli.py`: the composition root. It wires adapters into use cases.
@@ -55,25 +55,26 @@ fpl players --top 5 --no-news
 # Differentials: players few managers own, ranked by xP per owner.
 fpl players --differential --top 3
 
-# The 3 best squads within 100.0m that include Haaland and leave out Arsenal.
+# Plan a new squad within 100.0m that includes Haaland and leaves out Arsenal.
 fpl squad --budget 1000 --include Haaland --exclude Arsenal
 
-# Your current team, plus the best transfers of up to 2 players.
-fpl team --transfers 2 --add Salah --exclude Alexander-Arnold
+# Plan your team's transfers, lineup and captain. Needs `fpl login`.
+fpl team --include Salah --exclude Arsenal
 ```
 
-On `fpl squad` and `fpl team`, `--include` and `--add` take a webname or full name that matches one player, and `--exclude` a webname or team name. A name that matches nothing, or an ambiguous one, is an error.
+`fpl squad` and `fpl team` plan the next `FPL_LOOKAHEAD` gameweeks in one go: transfers, starting eleven, bench order, captain and vice. Act only on the first gameweek. Run the command again the next gameweek, when the forecasts have moved.
 
-`fpl team --team-id <id>` (or `FPL_TEAMID`) shows your team. `--transfers N` (at most 3, the search grows too fast beyond) adds the best transfers. Without a login it sees your team as of the last deadline. `fpl login` adds transfers made since then, your bank, free transfers and selling prices. Logged in on fantasy.premierleague.com, run this in the browser console, then `pbpaste | fpl login`:
+They print the first gameweek in full: its expected points, its transfers and a table of the 15 players. In the `Role` column, `C` is the captain, `V` the vice and `1` to `4` the bench in order. `GW` is the player's xP in that gameweek. Each later gameweek is one line: its expected points and the transfers the plan makes then. A transfer beyond the free ones costs 4 points, shown as a hit.
+
+`fpl squad` plans a new squad that costs at most `--budget`. On both commands, `--include` takes a webname or full name that matches one player: the first gameweek's squad holds him. `--exclude` takes a webname or team name: those players are never bought. A name that matches nothing, or an ambiguous one, is an error.
+
+`fpl team --team-id <id>` (or `FPL_TEAMID`) needs `fpl login` first: the plan needs your selling prices, bank and free transfers. Without a login it stops and says so. Logged in on fantasy.premierleague.com, run this in the browser console, then `pbpaste | fpl login`:
 
 ```js
 copy(localStorage[Object.keys(localStorage).find(k => k.startsWith("oidc.user:"))])
 ```
 
 The token is saved to `FPL_DATA/fpl-login.json`, readable only by you, and can act on your FPL account. Using it may sign the browser out of FPL; run `fpl login` again when it expires.
-
-### Squad output
-Candidates need at least 2.0 xP per gameweek of the lookahead (fewer at the end of the season, when fewer gameweeks are left) and 60 minutes a game on average. The squad search then tries every combination of the best few per position by xP (`CANDIDATES` in `lazyfpl/application/usecases.py`) plus the players you `--include`. Each squad shows its price and scores. SxP is the xP of the whole squad, LxP the xP of its best starting eleven (marked BIS), and CxP combines both. The schedule score counts players who meet in the same match. The team score counts players who share a team.
 
 ## Acknowledgments
 Special thanks to the maintainers of the [Fantasy-Premier-League](https://github.com/vaastav/Fantasy-Premier-League) library. This invaluable resource has been instrumental in providing comprehensive and up-to-date FPL player statistics, game-week specific data, and historical performance records. Their dedication to maintaining and updating this library plays a crucial role in enhancing the capabilities of our "Fantasy Premier League Team Optimizer" and the FPL community at large. Your efforts are greatly appreciated!

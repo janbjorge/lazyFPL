@@ -1,16 +1,22 @@
 from __future__ import annotations
 
 import dataclasses
-from typing import override
+from typing import TYPE_CHECKING, override
 
 import numpy as np
 import pytest
 
 from lazyfpl.application import usecases
 from lazyfpl.domain.ids import PlayerId, Price
-from lazyfpl.domain.models import POSITIONS, CurrentTeam, Game, Pick, Player
+from lazyfpl.domain.models import CurrentTeam, Game, Pick, Player
 from lazyfpl.domain.prediction import BackEval, Predict
 from tests.factories import KICKOFF, game, league, player
+from tests.test_cli_golden import POOL, TEAM
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from lazyfpl.domain import planner
 
 NOW = KICKOFF  # factory upcoming games have no deadline: always open
 
@@ -65,7 +71,9 @@ def test_trained_model_gives_xp_over_the_lookahead() -> None:
 
     rated = usecases.with_xp(players, features, repo, ConstantRegressor(), 3)
     assert len(rated) == 12
-    assert {p.xP for p in rated} == {round(3 * float(repo.model), 1)}
+    one = float(repo.model)
+    assert {p.xP_gw for p in rated} == {(one, 0.0, one + one)}
+    assert {p.xP for p in rated} == {round(3 * one, 1)}
 
 
 @pytest.mark.parametrize(
@@ -82,6 +90,7 @@ def test_without_a_usable_model_xp_is_none(
     players, features = usecases.load_players(repo, NOW)
     rated = usecases.with_xp(players, features, repo, regressor, 3)
     assert [p.xP for p in rated] == [None] * 12
+    assert [p.xP_gw for p in rated] == [()] * 12
     (record,) = [r for r in caplog.records if r.levelname == "WARNING"]
     assert "fpl update" in record.getMessage()
 
@@ -134,87 +143,6 @@ def test_train_checks_the_last_finished_gameweeks() -> None:
     assert result.gameweeks == [("2024-25", 5), ("2024-25", 6)]
 
 
-def test_my_team_prices_players_at_their_selling_price() -> None:
-    saka = player(3, 1)
-    palmer = dataclasses.replace(
-        saka, id=PlayerId(2), name="Cole Palmer", webname="Palmer"
-    )
-    benched = dataclasses.replace(saka, id=PlayerId(3), name="Other", webname="Other")
-    team = CurrentTeam(
-        picks=(Pick(PlayerId(1), Price(95)), Pick(PlayerId(2), None)),
-        bank=Price(0),
-        free_transfers=1,
-        pending_included=True,
-    )
-    squad = usecases.my_team(team, [saka, palmer, benched])
-    assert [(p.id, p.price) for p in squad] == [(1, 95), (2, 100)]
-
-
-def test_my_team_warns_about_picks_missing_from_the_data(
-    caplog: pytest.LogCaptureFixture,
-) -> None:
-    team = CurrentTeam(
-        picks=(Pick(PlayerId(1), None), Pick(PlayerId(7), None)),
-        bank=Price(0),
-        free_transfers=1,
-        pending_included=True,
-    )
-    usecases.my_team(team, [player(3, 1)])
-    (record,) = [r for r in caplog.records if r.levelname == "WARNING"]
-    assert "7" in record.getMessage()
-
-
-def test_transfers_cost_at_most_the_bank_plus_what_selling_raises() -> None:
-    out = dataclasses.replace(player(3, 1), price=50, xP=1.0)
-    into = dataclasses.replace(
-        out, id=PlayerId(2), name="Cole Palmer", webname="Palmer", price=60, xP=5.0
-    )
-    squad = [out]
-    assert usecases.best_transfers(squad, [into], [], 1, Price(9), 1) == []
-    (best,) = usecases.best_transfers(squad, [into], [], 1, Price(10), 1)
-    assert best.bought.players == (into,)
-
-
-@pytest.mark.parametrize(("free", "last_sold"), [(1, 1), (2, 2), (None, 2)])
-def test_transfers_are_ranked_after_the_hit_for_extra_transfers(
-    free: int | None, last_sold: int
-) -> None:
-    base = dataclasses.replace(player(3, 1), price=50, xP=1.0)
-
-    def make(i: int, position: POSITIONS, xP: float) -> Player:
-        return dataclasses.replace(
-            base,
-            id=PlayerId(i),
-            webname=f"P{i}",
-            name=f"P{i}",
-            position=position,
-            xP=xP,
-        )
-
-    squad = [make(1, "DEF", 1.0), make(2, "MID", 1.0)]
-    pool = [make(3, "DEF", 3.5), make(4, "MID", 1.5)]  # gains 2.5 and 0.5
-    best = usecases.best_transfers(squad, pool, [], 2, Price(100), free)[-1]
-    assert len(best.sold.players) == last_sold
-
-
-def test_transfers_never_buy_a_player_already_owned() -> None:
-    # The squad holds the selling price; the pool holds the market price and a new xP.
-    owned = dataclasses.replace(player(3, 1), price=50, xP=1.0)
-    market = dataclasses.replace(owned, price=55, xP=2.0)
-    other = dataclasses.replace(owned, id=PlayerId(2), xP=1.5)
-    transfers = usecases.best_transfers([owned], [market, other], [], 1, Price(100), 1)
-    assert [p.id for t in transfers for p in t.bought.players] == [2]
-
-
-def test_include_takes_players_not_teams() -> None:
-    saka = player(0, 1)
-    odegaard = dataclasses.replace(
-        saka, id=PlayerId(2), name="Martin Odegaard", webname="Odegaard"
-    )
-    with pytest.raises(ValueError, match="Arsenal"):
-        usecases.lineup_pool([saka, odegaard], ["Arsenal"], [], 3, 3)
-
-
 def _palmers() -> list[Player]:
     """Chelsea's midfielder and a goalkeeper, both webnamed Palmer."""
     mid = dataclasses.replace(
@@ -230,66 +158,14 @@ def _palmers() -> list[Player]:
     return [player(3, 1), mid, gkp]
 
 
-def test_a_name_that_matches_nothing_is_an_error() -> None:
-    saka = player(3, 1)
-    with pytest.raises(ValueError, match="--include 'Sakaa'"):
-        usecases.lineup_pool([saka], ["Sakaa"], [], 3, 3)
-    with pytest.raises(ValueError, match="--add 'Sakaa'"):
-        usecases.transfer_pool([saka], ["Sakaa"], [], 3, 3)
-    with pytest.raises(ValueError, match="--exclude 'Arsenl'"):
-        usecases.lineup_pool([saka], [], ["Arsenl"], 3, 3)
-    with pytest.raises(ValueError, match="--exclude 'Arsenl'"):
-        usecases.transfer_pool([saka], [], ["Arsenl"], 3, 3)
-
-
 def test_an_ambiguous_name_lists_the_matches_and_the_full_name_picks_one() -> None:
-    players = _palmers()
-    for call in (usecases.lineup_pool, usecases.transfer_pool):
-        with pytest.raises(ValueError, match=r"Cole Palmer, Chelsea, MID.*full name"):
-            call(players, ["Palmer"], [], 3, 3)
-    _, included = usecases.lineup_pool(players, ["Cole Palmer"], [], 3, 3)
-    assert [p.name for p in included] == ["Cole Palmer"]
-    assert [
-        p.name for p in usecases.transfer_pool(players, ["Cole Palmer"], [], 3, 3)
-    ] == ["Cole Palmer"]
+    with pytest.raises(ValueError, match=r"Cole Palmer, Chelsea, MID.*full name"):
+        plan(fresh(1000), players=_palmers(), include=["Palmer"])
+    # the full name, in any case
+    assert WEB["Palmer"].id in squad(plan(include=["PALMER NAME"]).weeks[0])
 
 
-def test_exclude_takes_a_team_name_for_all_its_players() -> None:
-    saka = dataclasses.replace(player(5, 1), xP=7.0)
-    palmer = dataclasses.replace(
-        saka, id=PlayerId(2), name="Cole Palmer", webname="Palmer", team="Chelsea"
-    )
-    chelsea = dataclasses.replace(palmer, id=PlayerId(3), webname="Other")
-    assert usecases.transfer_pool([saka, palmer, chelsea], [], ["Chelsea"], 3, 3) == [
-        saka
-    ]
-
-
-def test_add_takes_a_full_name() -> None:
-    saka = player(3, 1)  # no xP: only an added player is in the pool
-    assert usecases.transfer_pool([saka], ["bukayo saka"], [], 3, 3) == [saka]
-
-
-def test_adding_a_player_already_in_the_team_is_an_error() -> None:
-    owned = dataclasses.replace(player(3, 1), price=50, xP=1.0)
-    market = dataclasses.replace(owned, price=55)
-    with pytest.raises(ValueError, match="Bukayo Saka is already in your team"):
-        usecases.best_transfers([owned], [market], ["Saka"], 1, Price(100), 1)
-
-
-def test_name_filters_ignore_case() -> None:
-    saka = dataclasses.replace(player(5, 1), xP=7.0)
-    assert usecases.transfer_pool([saka], [], ["arsenal"], 3, 3) == []
-    assert usecases.lineup_pool([saka], ["saka"], [], 3, 3)[1] == [saka]
-
-
-def test_the_xp_floor_scales_with_the_lookahead() -> None:
-    saka = dataclasses.replace(player(5, 3), xP=5.0)  # 2.0 per gameweek
-    assert usecases.transfer_pool([saka], [], [], 3, 2) == [saka]
-    assert usecases.transfer_pool([saka], [], [], 3, 3) == []
-
-
-def test_a_player_on_the_floors_is_a_candidate_everywhere() -> None:
+def test_a_player_on_the_floors_is_a_differential() -> None:
     lookahead = 3
     saka = player(3, 3)
     saka = dataclasses.replace(
@@ -305,8 +181,6 @@ def test_a_player_on_the_floors_is_a_candidate_everywhere() -> None:
     assert usecases.differentials(
         [saka], None, no_news=False, backtrace=3, lookahead=lookahead
     ) == [saka]
-    assert saka in usecases.lineup_pool([saka], [], [], 3, lookahead)[0]
-    assert usecases.transfer_pool([saka], [], [], 3, lookahead) == [saka]
 
 
 def test_the_xp_floor_follows_the_gameweeks_left() -> None:
@@ -323,12 +197,10 @@ def test_the_xp_floor_follows_the_gameweeks_left() -> None:
     assert usecases.differentials(
         [saka], None, no_news=False, backtrace=3, lookahead=3
     ) == [saka]
-    assert saka in usecases.lineup_pool([saka], [], [], 3, 3)[0]
-    assert usecases.transfer_pool([saka], [], [], 3, 3) == [saka]
 
 
 def test_a_blank_does_not_shrink_the_gameweeks_xp_covers() -> None:
-    both = dataclasses.replace(player(3, 2), xP=3.0)
+    both = dataclasses.replace(player(3, 2), xP=3.0, selected=usecases.MIN_SELECTED + 1)
     blank = dataclasses.replace(
         both,
         id=PlayerId(2),
@@ -336,18 +208,93 @@ def test_a_blank_does_not_shrink_the_gameweeks_xp_covers() -> None:
         name="Blank",
         fixtures=[f for f in both.fixtures if f.gw != 4],  # no game in gw 4
     )
-    # Two gameweeks open for the league, so the floor is 4.0 for him too.
-    assert usecases.transfer_pool([both, blank], [], [], 3, 2) == []
-    assert usecases.transfer_pool([blank], [], [], 3, 2) == [blank]
 
-
-def test_the_squad_search_takes_the_best_per_position_and_the_included() -> None:
-    mids = [
-        dataclasses.replace(
-            player(5, 1), id=PlayerId(i), webname=f"M{i}", name=f"M{i}", xP=10.0 + i
+    def found(players: list[Player]) -> list[Player]:
+        return usecases.differentials(
+            players, None, no_news=False, backtrace=3, lookahead=2
         )
-        for i in range(4)
+
+    assert both.mtm(3) == usecases.MIN_MTM
+    # Two gameweeks open for the league, so the floor is 4.0 for him too.
+    assert found([both, blank]) == []
+    assert found([blank]) == [blank]
+
+
+WEB = {p.webname: p for p in POOL}
+PRICE = {p.id: p.price for p in POOL}
+OWN = TEAM
+SELL = {pick.player: pick.selling_price for pick in OWN.picks}
+
+
+def plan(
+    team: CurrentTeam = OWN,
+    *,
+    players: Sequence[Player] = POOL,
+    include: Sequence[str] = (),
+    exclude: Sequence[str] = (),
+) -> planner.Plan:
+    return usecases.plan(players, team, include=include, exclude=exclude)
+
+
+def fresh(budget: int) -> CurrentTeam:
+    """No squad yet, and `budget` to build one."""
+    return CurrentTeam(picks=(), bank=Price(budget), free_transfers=None)
+
+
+def squad(week: planner.Week) -> set[PlayerId]:
+    return set(week.xi) | set(week.bench)
+
+
+def bought(result: planner.Plan) -> set[PlayerId]:
+    return {i for week in result.weeks for i in week.buys}
+
+
+def test_plan_moves_the_team_over_the_lookahead() -> None:
+    result = plan()
+    first = result.weeks[0]
+    assert len(result.weeks) == 3
+    assert bought(result)
+    assert squad(first) == (SELL.keys() - set(first.sells)) | set(first.buys)
+    # sold at the selling price, not at today's price
+    paid = sum(PRICE[i] for i in first.buys) - sum(SELL[i] for i in first.sells)
+    assert paid <= OWN.bank
+
+
+def test_plan_holds_an_included_player_in_the_first_gameweek() -> None:
+    spare = next(p for p in POOL if p.id not in squad(plan().weeks[0]))
+    assert spare.id in squad(plan(include=[spare.webname]).weeks[0])
+
+
+def test_plan_builds_a_new_squad_within_the_budget() -> None:
+    first = plan(fresh(995)).weeks[0]
+    assert (len(first.buys), first.sells, first.hits) == (15, (), 0)
+    assert sum(PRICE[i] for i in first.buys) <= 995
+    with pytest.raises(RuntimeError):
+        plan(fresh(500))
+
+
+def test_a_pick_without_xp_stays_in_the_problem() -> None:
+    pool = [
+        dataclasses.replace(p, xP=None, xP_gw=()) if p.webname == "Botman" else p
+        for p in POOL
     ]
-    pool, included = usecases.lineup_pool(mids, ["M0"], [], 3, 3, {"MID": 2})
-    assert sorted(p.webname for p in pool) == ["M0", "M2", "M3"]
-    assert [p.webname for p in included] == ["M0"]
+    assert len(plan(players=pool).weeks) == 3
+
+
+def test_plan_never_buys_an_excluded_player_or_team() -> None:
+    name = next(p.webname for p in POOL if p.id in bought(plan()))
+    assert WEB[name].id not in bought(plan(exclude=[name]))
+    club = {p.id for p in POOL if p.team == WEB[name].team}
+    assert not club & bought(plan(exclude=[WEB[name].team.lower()]))
+
+
+def test_plan_needs_known_names_picks_and_xp() -> None:
+    with pytest.raises(ValueError, match="--include 'Arsenal'"):  # a team
+        plan(include=["Arsenal"])
+    with pytest.raises(ValueError, match="--exclude 'Arsenl'"):
+        plan(exclude=["Arsenl"])
+    gone = (*OWN.picks[1:], Pick(PlayerId(999), Price(50)))
+    with pytest.raises(ValueError, match="999"):
+        plan(dataclasses.replace(OWN, picks=gone))
+    with pytest.raises(ValueError, match="fpl update"):
+        plan(players=[dataclasses.replace(p, xP=None, xP_gw=()) for p in POOL])

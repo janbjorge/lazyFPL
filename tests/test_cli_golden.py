@@ -66,8 +66,11 @@ for i, (web, pos, t, price, xp, sel, mins, news) in enumerate(ROWS, 1):
             opp["session"] = CURRENT_SESSION
         fixtures.append(game(n, **ids, **opp))
     base = player(4, 3)
+    weekly = (round(0.5 * xp, 2), round(0.3 * xp, 2), round(0.2 * xp, 2))
     POOL.append(
-        dataclasses.replace(base, id=PlayerId(i), code=PlayerCode(1000 + i), xP=xp)
+        dataclasses.replace(
+            base, id=PlayerId(i), code=PlayerCode(1000 + i), xP=xp, xP_gw=weekly
+        )
     )
     POOL[-1].fixtures, POOL[-1].name, POOL[-1].news = fixtures, f"{web} Name", news
     POOL[-1].position, POOL[-1].price, POOL[-1].selected = pos, price, sel
@@ -76,31 +79,29 @@ SELL = {"Saka": 94, "Trent": 66, "Botman": 50}
 PICKS = "Raya Alisson Gabriel Colwill Trent Porro Botman Saka Foden Maddison Gordon"
 PICKS += " Almiron Isak Solanke Watkins"
 by_web = {p.webname: p.id for p in POOL}
+price = {p.webname: p.price for p in POOL}
 TEAM = CurrentTeam(
-    picks=tuple(
-        Pick(by_web[w], Price(SELL[w]) if w in SELL else None) for w in PICKS.split()
-    ),
+    picks=tuple(Pick(by_web[w], Price(SELL.get(w, price[w]))) for w in PICKS.split()),
     bank=Price(15),
     free_transfers=1,
-    pending_included=False,
 )
 CASES = {
     "players": "players",
     "players_top_no_news": "players --top 2 --no-news",
     "players_differential": "players --differential",
-    "squad_top": "squad --top 2",
+    "squad": "squad",
     "squad_budget_include_exclude": (
         "squad --budget 995 --include Isak --exclude 'West Ham'"
     ),
     "team": "team",
-    "team_transfers_1": "team --transfers 1",
-    "team_transfers_2_add_exclude": (
-        "team --transfers 2 --add Palmer --exclude Liverpool"
-    ),
+    "team_include_exclude": "team --include Palmer --exclude Liverpool",
 }
 
 
 class FakeTeam:
+    def __init__(self, login: pathlib.Path) -> None:
+        assert login.exists()
+
     def current_team(self, entry: int) -> CurrentTeam:
         return TEAM
 
@@ -112,8 +113,9 @@ def test_cli_golden(
     monkeypatch.setattr(cli, "_players", lambda: POOL)
     monkeypatch.setattr(cli, "out", Console("tsv", 3))
     monkeypatch.setattr(conf, "backtrace", 3)
-    monkeypatch.setattr(cli, "LOGIN", tmp_path / "missing.json")
-    monkeypatch.setattr(cli, "FplPublicTeam", FakeTeam)
+    (tmp_path / "login.json").write_text("{}")
+    monkeypatch.setattr(cli, "LOGIN", tmp_path / "login.json")
+    monkeypatch.setattr(cli, "FplPrivateTeam", FakeTeam)
     args = shlex.split(CASES[name]) + (["--team-id", "1"] if name[0] == "t" else [])
     result = CliRunner().invoke(cli.app, args)
     assert result.exit_code == 0, result.output
@@ -122,3 +124,14 @@ def test_cli_golden(
         golden.parent.mkdir(exist_ok=True)
         golden.write_text(result.stdout)
     assert result.stdout == golden.read_text()
+
+
+def test_team_stops_without_login(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
+) -> None:
+    monkeypatch.setattr(cli, "_players", lambda: POOL)
+    monkeypatch.setattr(cli, "LOGIN", tmp_path / "missing.json")
+    result = CliRunner().invoke(cli.app, ["team", "--team-id", "1"])
+    assert result.exit_code != 0
+    assert "fpl login" in result.output
+    assert len(result.output.strip().splitlines()) == 1

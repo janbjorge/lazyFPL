@@ -1,8 +1,8 @@
-"""TeamSource port over HTTP: a manager's squad on FPL.
+"""A manager's squad on FPL, over HTTP.
 
 FplPrivateTeam reads `/my-team/` with the manager's own login. Only that endpoint has
 the transfers made since the last deadline, the bank, free transfers and selling
-prices. FplPublicTeam needs no login but sees the squad as of the last deadline.
+prices.
 """
 
 from __future__ import annotations
@@ -56,23 +56,6 @@ class _Transfers(pydantic.BaseModel):
 class _MyTeam(pydantic.BaseModel):
     picks: list[_MyPick]
     transfers: _Transfers
-
-
-class _Entry(pydantic.BaseModel):
-    current_event: int | None
-
-
-class _EntryHistory(pydantic.BaseModel):
-    bank: int
-
-
-class _PublicPick(pydantic.BaseModel):
-    element: int
-
-
-class _PublicPicks(pydantic.BaseModel):
-    entry_history: _EntryHistory
-    picks: list[_PublicPick]
 
 
 def save_login(path: pathlib.Path, browser_entry: str) -> None:
@@ -135,23 +118,4 @@ class FplPrivateTeam:
             ),
             bank=Price(team.transfers.bank),
             free_transfers=None if limit is None else max(limit - made, 0),
-            pending_included=True,
-        )
-
-
-class FplPublicTeam:
-    def current_team(self, entry: EntryId) -> CurrentTeam:
-        entry_page = _Entry.model_validate_json(get(f"{API}/entry/{entry}/").text)
-        gw = entry_page.current_event
-        if gw is None:
-            msg = f"Team {entry} has no picks yet this season."
-            raise RuntimeError(msg)
-        picks = _PublicPicks.model_validate_json(
-            get(f"{API}/entry/{entry}/event/{gw}/picks/").text
-        )
-        return CurrentTeam(
-            picks=tuple(Pick(PlayerId(p.element), None) for p in picks.picks),
-            bank=Price(picks.entry_history.bank),
-            free_transfers=None,
-            pending_included=False,
         )

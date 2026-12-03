@@ -1,9 +1,9 @@
-BIS  	xP  	Est  	Price  	TP  	Selected  	Webname  	Team     	Position  	Upcoming opponents  	News
-X    	12.9	     	140    	9   	85000     	Haaland  	Man City 	FWD       	ARS - TOT - WHU
-X    	9.1 	     	80     	6   	20000     	Isak     	Newcastle	FWD       	MCI - WHU - LIV
-X    	11.4	     	120    	6   	70000     	Salah    	Liverpool	MID       	ARS - TOT - WHU
-X    	10.6	     	95     	9   	60000     	Palmer   	Chelsea  	MID       	AVL - LIV - NEW
-X    	9.3 	     	70     	6   	45000     	Trent    	Liverpool	DEF       	ARS - TOT - WHU
-X    	8.2 	     	61     	9   	12000     	Gvardiol 	Man City 	DEF       	ARS - TOT - WHU
-X    	7.6 	     	56     	14  	18000     	Alisson  	Liverpool	GKP       	MCI - AVL - CHE
-     	7.1 	     	55     	10  	5200      	Raya     	Arsenal  	GKP       	WHU - MCI - AVL
+xP  	Est  	Price  	TP  	Selected  	Webname  	Team     	Position  	Upcoming opponents  	News
+12.9	     	140    	9   	85000     	Haaland  	Man City 	FWD       	ARS - TOT - WHU
+9.1 	     	80     	6   	20000     	Isak     	Newcastle	FWD       	MCI - WHU - LIV
+11.4	     	120    	6   	70000     	Salah    	Liverpool	MID       	ARS - TOT - WHU
+10.6	     	95     	9   	60000     	Palmer   	Chelsea  	MID       	AVL - LIV - NEW
+9.3 	     	70     	6   	45000     	Trent    	Liverpool	DEF       	ARS - TOT - WHU
+8.2 	     	61     	9   	12000     	Gvardiol 	Man City 	DEF       	ARS - TOT - WHU
+7.6 	     	56     	14  	18000     	Alisson  	Liverpool	GKP       	MCI - AVL - CHE
+7.1 	     	55     	10  	5200      	Raya     	Arsenal  	GKP       	WHU - MCI - AVL

@@ -13,8 +13,7 @@ from lazyfpl.domain.models import POSITIONS, MatchStats
 if TYPE_CHECKING:
     import numpy as np
 
-    from lazyfpl.domain.ids import EntryId
-    from lazyfpl.domain.models import CurrentTeam, Game
+    from lazyfpl.domain.models import Game
     from lazyfpl.domain.prediction import Predict
 
 # Progress reporting: wraps an iterable, given a label and its length.
@@ -127,12 +126,6 @@ class FplSource(Protocol):
     def historic_teams(self, session: str) -> Sequence[Team]: ...
     def historic_games(self, session: str) -> Sequence[HistoricGame]: ...
     def historic_players(self, session: str) -> Sequence[Person]: ...
-
-
-class TeamSource(Protocol):
-    """A manager's FPL squad."""
-
-    def current_team(self, entry: EntryId) -> CurrentTeam: ...
 
 
 class Regressor(Protocol):

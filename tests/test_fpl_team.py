@@ -79,7 +79,6 @@ def test_private_team_reuses_a_fresh_token(
         picks=(Pick(PlayerId(7), Price(101)), Pick(PlayerId(9), Price(45))),
         bank=Price(12),
         free_transfers=1,
-        pending_included=True,
     )
     assert seen["url"] == f"{fpl_team.API}/my-team/5/"
     assert seen["headers"] == {"X-API-Authorization": "Bearer a1"}
@@ -129,27 +128,3 @@ def test_expired_login_says_to_log_in_again(
     with pytest.raises(RuntimeError, match="fpl login") as error:
         fpl_team.FplPrivateTeam(path).current_team(EntryId(5))
     assert "r1" not in str(error.value)
-
-
-def test_public_team_is_the_squad_at_the_last_deadline(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    pages = {
-        "/entry/5/": {"current_event": 14},
-        "/entry/5/event/14/picks/": {
-            "entry_history": {"bank": 3},
-            "picks": [{"element": 7}],
-        },
-    }
-
-    def get(url: str, **kwargs: object) -> Reply:
-        return Reply(200, pages[url.removeprefix(fpl_team.API)])
-
-    monkeypatch.setattr(fpl_team.requests, "get", get)
-
-    assert fpl_team.FplPublicTeam().current_team(EntryId(5)) == CurrentTeam(
-        picks=(Pick(PlayerId(7), None),),
-        bank=Price(3),
-        free_transfers=None,
-        pending_included=False,
-    )

@@ -86,6 +86,8 @@ class Player:
     xP: float | None = dataclasses.field(compare=False)
     # xP is the team-then-share estimate: he is outside the model's population.
     estimated: bool = dataclasses.field(default=False, compare=False)
+    # xP per gameweek of the lookahead, the next first; () while xP is None.
+    xP_gw: tuple[float, ...] = dataclasses.field(default=(), compare=False)
 
     def tp(self, session: SESSIONS = CURRENT_SESSION) -> int:
         return sum(f.points or 0 for f in self.fixtures if f.session == session)
@@ -116,7 +118,7 @@ class Player:
 @dataclasses.dataclass(frozen=True, slots=True)
 class Pick:
     player: PlayerId
-    selling_price: Price | None  # None: the source does not know it
+    selling_price: Price
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
@@ -125,5 +127,4 @@ class CurrentTeam:
 
     picks: tuple[Pick, ...]
     bank: Price
-    free_transfers: int | None  # None: the source does not know it
-    pending_included: bool  # False: the squad at the last deadline, not later transfers
+    free_transfers: int | None  # None: the game sets no limit

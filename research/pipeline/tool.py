@@ -1,9 +1,10 @@
 """The scoreboard policy `tool`: the decision rule of the tool as it stands.
 
-`fpl team` ranks single transfers by the gain in xP summed over the next
-three gameweeks, and best_lineup() fields the XI greedily. The rule is
-rebuilt here on arrays, so the baseline outlives the old search (T3.4).
-research.pipeline.toolcheck compares it with the tool's own code.
+Until phase 3, `fpl team` ranked single transfers by the gain in xP summed
+over the next three gameweeks and fielded the XI greedily. That code is
+deleted (T3.4); the rule is kept here, on arrays, as the scoreboard's
+baseline. It made the same squad, XI and captain as that code on 20 of 20
+gameweeks (LEDGER.md, row "scoreboard (phase 2)").
 """
 
 from __future__ import annotations
@@ -88,7 +89,7 @@ def pick(
         )
         out, bought = np.nonzero(ok)
         if out.size:
-            # equal gains: the order lazyfpl's transfer() yields them in
+            # equal gains: the order the deleted transfer search yielded them in
             first = np.lexsort(
                 (bought, price[bought], out, price[sold[out]], -gain[out, bought])
             )[0]

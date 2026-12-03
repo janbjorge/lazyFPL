@@ -7,22 +7,14 @@ from typing import TYPE_CHECKING
 from tabulate import tabulate
 
 from lazyfpl.domain.models import CurrentTeam, Player, position_order
-from lazyfpl.domain.squad import (
-    best_lineup,
-    best_lineup_xP,
-    overall_xP,
-    squad_price,
-    squad_xP,
-    sscore,
-    tcnt,
-    tsscore,
-)
+from lazyfpl.domain.planner import Rules
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from lazyfpl.domain.ids import PlayerId
+    from lazyfpl.domain.planner import Plan, Week
     from lazyfpl.domain.prediction import BackEval
-    from lazyfpl.domain.transfer import Transfer
 
 Row = dict[str, float | str | None]
 
@@ -59,68 +51,75 @@ class Console:
             "News": player.news,
         }
 
-    def players(self, players: Sequence[Player], bis: Sequence[Player]) -> str:
-        """Players, marking those in the best starting eleven (BIS)."""
-        return self.table(
-            [dict({"BIS": "X" if p in bis else ""} | self.row(p)) for p in players]
-        )
-
-    def squad(self, squad: Sequence[Player]) -> str:
-        return "\n".join(
-            (
-                f"Price: {squad_price(squad) / 10} Size: {len(squad)}",
-                (
-                    f"LxP: {best_lineup_xP(squad):.1f} SxP: {squad_xP(squad):.1f} "
-                    f"CxP: {overall_xP(squad):.1f}"
-                ),
-                (
-                    f"Schedule score: {sscore(squad, self.lookahead)} "
-                    f"Team score: {tcnt(squad)} "
-                    f"TSscore: {tsscore(squad, self.lookahead):.2f}"
-                ),
-                self.players(
-                    sorted(
-                        squad,
-                        key=lambda x: (-position_order(x.position), -(x.xP or 0)),
-                    ),
-                    best_lineup(squad),
-                ),
-            )
-        )
+    def players(self, players: Sequence[Player]) -> str:
+        return self.table([self.row(p) for p in players])
 
     @staticmethod
     def current_team(team: CurrentTeam) -> str:
-        free = "unknown" if team.free_transfers is None else team.free_transfers
-        lines = [f"Bank: {team.bank / 10} Free transfers: {free}"]
-        if not team.pending_included:
-            lines.append(
-                "No login: this is your team at the last deadline, at today's prices. "
-                "Run `fpl login` to see transfers made since."
+        free = "no limit" if team.free_transfers is None else team.free_transfers
+        return f"Bank: {team.bank / 10} Free transfers: {free}"
+
+    def plan(self, plan: Plan, players: Sequence[Player]) -> str:
+        """The first gameweek of `plan` in full, then one line per later gameweek.
+
+        Gameweek numbers count up from the earliest upcoming fixture of `players`,
+        who hold every player of the plan.
+
+        The first gameweek:
+        - a headline, "GW 12: 61.2 xP" with Week.expected, then ", new squad, price
+          99.5" when the week buys all 15, otherwise ", no transfers" or
+          ", 2 transfers"; then ", hit -4" when transfers are paid for;
+        - unless it is a new squad, one line per transfer: the sold and the bought
+          player of one position, with team and xP;
+        - the table of the 15: the starters by position (FWD first) and xP, then
+          the bench in its order. Columns: "Role" ("C" the captain, "V" the vice,
+          "" another starter, "1" to "4" on the bench), "GW" (his xP in that
+          gameweek), then the columns of row().
+
+        A later gameweek is one line: "GW 13: 58.0 xP, no transfers", or
+        "GW 13: 58.0 xP, out: Almiron, Colwill, in: Bowen, VanDijk, hit -4".
+        """
+        by_id = {p.id: p for p in players}
+        first = min(g.gw for p in players for g in p.fixtures if g.upcoming)
+        week = plan.weeks[0]
+        if len(week.buys) == len(week.xi) + len(week.bench):
+            price = sum(by_id[i].price for i in week.buys) / 10
+            lines = [_headline(first, week, f"new squad, price {price}")]
+        else:
+            moves = _moves(week, by_id)
+            count = {0: "no transfers", 1: "1 transfer"}.get(
+                len(moves), f"{len(moves)} transfers"
             )
-        return "\n".join(lines)
-
-    @staticmethod
-    def transfer(trans: Transfer, hit: int = 0) -> str:
-        """The changes between the sold and bought players."""
-        sold = sorted(trans.sold.players, key=lambda x: position_order(x.position))
-        bought = sorted(trans.bought.players, key=lambda x: position_order(x.position))
-
-        max_len_in_name = max(len(p.webname) for p in bought)
-        max_len_in_team = max(len(p.team) for p in bought)
-        max_len_out_name = max(len(p.webname) for p in sold)
-        max_len_out_team = max(len(p.team) for p in sold)
-
-        lines = ["-" * 75]
-        for s, b in zip(sold, bought, strict=False):
-            lines.append(
-                f"{s.position}: {s.webname:<{max_len_out_name}} "
-                f"- {s.team:<{max_len_out_team}} {s.xP or 0.0:<5.1f}"
-                "  -->>  "
-                f"{b.webname:<{max_len_in_name}} - "
-                f"{b.team:<{max_len_in_team}} {b.xP or 0.0:.1f}"
+            lines = [_headline(first, week, count)]
+            lines += [
+                f"{s.position}: {s.webname} ({s.team}, {s.xP or 0.0:.1f} xP) -> "
+                f"{b.webname} ({b.team}, {b.xP or 0.0:.1f} xP)"
+                for s, b in moves
+            ]
+        role = {week.captain: "C", week.vice: "V"}
+        role |= {pid: str(n) for n, pid in enumerate(week.bench, 1)}
+        xi = sorted(
+            (by_id[i] for i in week.xi),
+            key=lambda p: (-position_order(p.position), -(p.xP or 0)),
+        )
+        lines.append(
+            self.table(
+                [
+                    {
+                        "Role": role.get(p.id, ""),
+                        "GW": round(p.xP_gw[0], 1) if p.xP_gw else 0.0,
+                        **self.row(p),
+                    }
+                    for p in [*xi, *(by_id[i] for i in week.bench)]
+                ]
             )
-        gain = f"xP gain: {(trans.bought.xP - trans.sold.xP):.1f}"
-        lines.append(f"{gain}, hit: -{hit}" if hit else gain)
+        )
+        for gw, later in enumerate(plan.weeks[1:], first + 1):
+            moves = _moves(later, by_id)
+            outs = ", ".join(s.webname for s, _ in moves)
+            ins = ", ".join(b.webname for _, b in moves)
+            what = f"out: {outs}, in: {ins}" if moves else "no transfers"
+            lines.append(_headline(gw, later, what))
         return "\n".join(lines)
 
     def backeval(self, result: BackEval) -> str:
@@ -148,3 +147,20 @@ class Console:
                 ),
             )
         )
+
+
+def _headline(gw: int, week: Week, what: str) -> str:
+    hit = f", hit -{Rules().hit * week.hits}" if week.hits else ""
+    return f"GW {gw}: {week.expected:.1f} xP, {what}{hit}"
+
+
+def _moves(week: Week, by_id: dict[PlayerId, Player]) -> list[tuple[Player, Player]]:
+    """The sold and the bought player of each transfer, paired by position, FWD
+    first."""
+
+    def fwd_first(ids: tuple[PlayerId, ...]) -> list[Player]:
+        return sorted(
+            (by_id[i] for i in ids), key=lambda p: -position_order(p.position)
+        )
+
+    return list(zip(fwd_first(week.sells), fwd_first(week.buys), strict=True))

@@ -95,10 +95,8 @@ def test_training_features_use_only_earlier_games() -> None:
     np.testing.assert_array_equal(x[t < before], x2[t2 < before])
 
 
-@pytest.mark.parametrize(("lookahead", "fixtures"), [(1, 1), (2, 1), (3, 3), (4, 4)])
-def test_expected_points_sum_the_lookahead_gameweeks(
-    lookahead: int, fixtures: int
-) -> None:
+@pytest.mark.parametrize("lookahead", [1, 2, 3, 4, 5])
+def test_expected_points_are_per_gameweek_of_the_lookahead(lookahead: int) -> None:
     # gw 5, a blank gw 6, a double gw 7, gw 8
     games = league(4, upcoming=(1, 0, 2, 1))
     first = games[0].player_code
@@ -111,7 +109,9 @@ def test_expected_points_sum_the_lookahead_gameweeks(
     squad = players(games + signing)
     f = features(games + signing)
     xp = prediction.expected_points(f, squad, ones, lookahead)
-    assert xp == [None] + [(float(fixtures), False)] * (len(squad) - 1)
+    # one per fixture; 0 for the blank and for a gameweek after the last one
+    weekly = (1.0, 0.0, 2.0, 1.0, 0.0)[:lookahead]
+    assert xp == [None] + [(weekly, False)] * (len(squad) - 1)
 
 
 def test_a_player_out_of_the_team_gets_the_structural_estimate() -> None:
@@ -133,7 +133,9 @@ def test_a_player_out_of_the_team_gets_the_structural_estimate() -> None:
     q |= {"pos": np.array([POSITION_NAMES.index(g.position)])}
     structural = max(float(f.matrix(("ts_xp",), q)[0, 0]), 0.0)
     xp = prediction.expected_points(f, squad, ones, 1)
-    assert xp == [(pytest.approx(structural), True)] + [(1.0, False)] * (len(squad) - 1)
+    assert xp == [((pytest.approx(structural),), True)] + [((1.0,), False)] * (
+        len(squad) - 1
+    )
     assert structural != 1.0  # not the model's prediction
 
 

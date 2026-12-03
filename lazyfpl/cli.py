@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import datetime as dt
 import logging
-import math
 import sys
 from typing import TYPE_CHECKING, TypeVar
 
@@ -16,23 +15,21 @@ from lazyfpl import conf
 from lazyfpl.adapters.console import Console
 from lazyfpl.adapters.files import FileRepository
 from lazyfpl.adapters.fpl_api import FplApi
-from lazyfpl.adapters.fpl_team import FplPrivateTeam, FplPublicTeam, save_login
+from lazyfpl.adapters.fpl_team import FplPrivateTeam, save_login
 from lazyfpl.adapters.ridge_regressor import RidgeRegressor
 from lazyfpl.application import usecases
 from lazyfpl.application.populate import populate
-from lazyfpl.domain import optimizer
-from lazyfpl.domain.ids import EntryId
-from lazyfpl.domain.squad import best_lineup
+from lazyfpl.domain.ids import EntryId, Price
+from lazyfpl.domain.models import CurrentTeam
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
-    from lazyfpl.application.ports import TeamSource
     from lazyfpl.domain.models import Player
 
 T = TypeVar("T")
 
-app = typer.Typer(help="Fantasy Premier League team optimizer.", no_args_is_help=True)
+app = typer.Typer(help="Fantasy Premier League team planner.", no_args_is_help=True)
 out = Console(conf.tabulate_format, conf.lookahead)
 LOGIN = conf.data / "fpl-login.json"  # FPL tokens, written by `fpl login`
 
@@ -88,39 +85,29 @@ def players(
         print(out.table([out.row(p) for p in ranked]))
     else:
         ranked = usecases.show(_players(), top, no_news=no_news)
-        print(out.players(ranked, best_lineup(ranked)))
+        print(out.players(ranked))
+
+
+def _plan(team: CurrentTeam, include: list[str], exclude: list[str]) -> str:
+    """The plan for `team`, as text."""
+    everyone = _players()
+    try:
+        found = usecases.plan(everyone, team, include=include, exclude=exclude)
+    except (ValueError, RuntimeError) as e:
+        raise typer.BadParameter(str(e)) from e
+    return out.plan(found, everyone)
 
 
 @app.command()
 def squad(
     budget: int = typer.Option(1000, help="Budget in tenths of a million."),
-    include: list[str] = typer.Option([], help="Players every squad must include."),
+    include: list[str] = typer.Option([], help="Players the squad must include."),
     exclude: list[str] = typer.Option([], help="Players or teams to leave out."),
-    top: int = typer.Option(3, help="Number of squads to show."),
 ) -> None:
-    """Build the squads with the highest expected points (xP). Best squad last."""
-    try:
-        pool, included = usecases.lineup_pool(
-            _players(), include, exclude, conf.backtrace, conf.lookahead
-        )
-    except ValueError as e:
-        raise typer.BadParameter(str(e)) from e
-    combinations = optimizer.squad_combinations(pool, included)
-    with _bar(total=math.prod(len(c) for c in combinations.values())) as bar:
-        squads = optimizer.lineups_xp(
-            gkp_combinations=combinations["GKP"],
-            def_combinations=combinations["DEF"],
-            mid_combinations=combinations["MID"],
-            fwd_combinations=combinations["FWD"],
-            budget=budget,
-            n_squads=top,
-            progress=bar,
-        )
-    print(
-        "\n\n".join(out.squad(s) for s in squads)
-        or "No squad of the candidates fits the budget. "
-        "Raise --budget or drop an --include."
-    )
+    """Plan a new squad within the budget for the next FPL_LOOKAHEAD gameweeks.
+    Act on the first gameweek; the later ones show where the plan leads."""
+    new = CurrentTeam(picks=(), bank=Price(budget), free_transfers=None)
+    print(_plan(new, include, exclude))
 
 
 @app.command()
@@ -128,45 +115,35 @@ def team(
     team_id: int | None = typer.Option(
         conf.teamid, help="Your FPL team id, from its URL. Defaults to FPL_TEAMID."
     ),
-    transfers: int = typer.Option(
-        0, min=0, max=3, help="Suggest swaps of up to N players, at most 3."
+    include: list[str] = typer.Option(
+        [], help="Players to own after this gameweek's transfers."
     ),
-    add: list[str] = typer.Option([], help="Players every transfer must bring in."),
-    exclude: list[str] = typer.Option([], help="Players or teams not to bring in."),
+    exclude: list[str] = typer.Option([], help="Players or teams not to buy."),
 ) -> None:
-    """Show your current team and, with --transfers, the best transfers.
-    Best transfer last. Without `fpl login`: your team at the last deadline."""
+    """Plan your transfers, lineup and captain for the next FPL_LOOKAHEAD
+    gameweeks. Act on the first gameweek; the later ones show where the plan
+    leads. Needs `fpl login`."""
     if team_id is None:
         msg = "Give --team-id or set FPL_TEAMID."
         raise typer.BadParameter(msg)
-    source: TeamSource = FplPrivateTeam(LOGIN) if LOGIN.exists() else FplPublicTeam()
-    current = source.current_team(EntryId(team_id))
-    everyone = _players()
-    squad = usecases.my_team(current, everyone)
+    if not LOGIN.exists():
+        print(
+            "`fpl team` needs your selling prices and free transfers: "
+            "run `fpl login` first.",
+            file=sys.stderr,
+        )
+        raise typer.Exit(1)
+    current = FplPrivateTeam(LOGIN).current_team(EntryId(team_id))
     print(out.current_team(current))
-    print(out.squad(squad))
-    if transfers:
-        free = current.free_transfers
-        try:
-            pool = usecases.transfer_pool(
-                everyone, add, exclude, conf.backtrace, conf.lookahead
-            )
-            found = usecases.best_transfers(
-                squad, pool, add, transfers, current.bank, free
-            )
-        except ValueError as e:
-            raise typer.BadParameter(str(e)) from e
-        for trans in found:
-            print(out.transfer(trans, usecases.transfer_hit(trans, free)))
-        if not found:
-            print("No transfers found.")
+    print(_plan(current, include, exclude))
 
 
 @app.command()
 def login() -> None:
-    """Save your FPL login from stdin, so `fpl team` sees transfers made since
-    the deadline. The README says how to copy it from the browser. The saved token
-    can act on your FPL account: it is kept in FPL_DATA, readable only by you."""
+    """Save your FPL login from stdin: `fpl team` needs it for your selling
+    prices, free transfers and transfers made since the deadline. The README says
+    how to copy it from the browser. The saved token can act on your FPL account:
+    it is kept in FPL_DATA, readable only by you."""
     save_login(LOGIN, sys.stdin.read())
     print(f"Saved to {LOGIN}.")
 
