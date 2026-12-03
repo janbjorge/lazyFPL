@@ -1,16 +1,24 @@
 from __future__ import annotations
 
+import collections
+import dataclasses
 from typing import TYPE_CHECKING, Literal
 
 import numpy as np
 import pytest
 
-from research.pipeline import season
+from lazyfpl.domain.planner import Chip
+from research.pipeline import season, tool
 from research.pipeline.season import Rules, Score
 from research.pipeline.weeks import Player, Week
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
+
     import numpy.typing as npt
+
+    from lazyfpl.domain.planner import Kind
+    from research.pipeline.season import Bools, Floats, Ints, Policy
 
 type Pick = tuple[list[int], list[int], int]  # squad, XI, captain as indices
 
@@ -68,7 +76,7 @@ def solve(
     free: int | None = None,
     rules: Rules = PLAIN,
 ) -> Pick:
-    squad, xi, captain = season.solve(
+    squad, xi, captain, _ = season.solve(
         xp,
         position=POSITION,
         team=team,
@@ -77,6 +85,7 @@ def solve(
         owned=owned,
         free=free,
         rules=rules,
+        chips=(),
     )
     return np.flatnonzero(squad).tolist(), np.flatnonzero(xi).tolist(), captain
 
@@ -344,7 +353,8 @@ def test_play_tells_the_policy_how_many_free_transfers_can_be_held(
         owned: npt.NDArray[np.bool_],
         free: int | None,
         rules: Rules,
-    ) -> tuple[npt.NDArray[np.bool_], npt.NDArray[np.bool_], int]:
+        chips: Sequence[Chip],
+    ) -> tuple[npt.NDArray[np.bool_], npt.NDArray[np.bool_], int, Kind | None]:
         seen.append(rules.banked)
         return season.solve(
             xp,
@@ -355,8 +365,268 @@ def test_play_tells_the_policy_how_many_free_transfers_can_be_held(
             owned=owned,
             free=free,
             rules=rules,
+            chips=chips,
         )
 
     weeks = [week(1, name="2023-24"), week(2, name="2023-24"), week(1), week(2)]
     season.play(weeks, rules=rules, policy=policy)
     assert seen == caps
+
+
+CHIPS = Rules(chips=True)
+KINDS: tuple[Kind, ...] = ("wildcard", "freehit", "bboost", "3xc")
+
+
+@dataclasses.dataclass(frozen=True, kw_only=True)
+class Seen:
+    """What play() gave a scripted policy in one call."""
+
+    chips: tuple[Chip, ...]
+    owned: npt.NDArray[np.bool_]
+    free: int | None
+    budget: float
+
+
+def scripted(
+    seen: list[Seen],
+    plays: Sequence[Kind | None] = (),
+    picks: Mapping[int, Pick] | None = None,
+) -> Policy:
+    """A Policy that appends what it is given to `seen`. In call c (from 0) it
+    plays plays[c], None past the end, with the pick picks[c] when there is
+    one. Otherwise it holds its squad, or takes season.solve()'s when it has
+    none, and fields tool.lineup() of it with the best xP as captain."""
+
+    def policy(
+        xp: Floats,
+        *,
+        position: Ints,
+        team: Ints,
+        price: Floats,
+        budget: float,
+        owned: Bools,
+        free: int | None,
+        rules: Rules,
+        chips: Sequence[Chip],
+    ) -> tuple[Bools, Bools, int, Kind | None]:
+        call = len(seen)
+        seen.append(
+            Seen(chips=tuple(chips), owned=owned.copy(), free=free, budget=budget)
+        )
+        chip = plays[call] if call < len(plays) else None
+        if picks is not None and call in picks:
+            squad, xi, captain = picks[call]
+            return (
+                np.isin(np.arange(N), squad),
+                np.isin(np.arange(N), xi),
+                captain,
+                chip,
+            )
+        if free is None:
+            owned = season.solve(
+                xp,
+                position=position,
+                team=team,
+                price=price,
+                budget=budget,
+                owned=owned,
+                free=free,
+                rules=rules,
+                chips=(),
+            )[0]
+        xi = tool.lineup(xp[:, 0], position, owned)
+        return owned, xi, int(np.flatnonzero(xi)[np.argmax(xp[xi, 0])]), chip
+
+    return policy
+
+
+def elsewhere() -> Pick:
+    """A squad far from SQUAD: solve()'s when the order of the players is turned."""
+    return solve(XP[::-1])
+
+
+def offered(
+    kinds: Sequence[Kind], weeks: tuple[bool, ...], reserve: float
+) -> list[Chip]:
+    return [Chip(kind=kind, weeks=weeks, reserve=reserve) for kind in kinds]
+
+
+def test_play_offers_no_chip_without_the_rule() -> None:
+    seen: list[Seen] = []
+    season.play([week(1), week(2)], rules=PLAIN, policy=scripted(seen))
+    assert [one.chips for one in seen] == [(), ()]
+
+
+@pytest.mark.parametrize(
+    ("name", "gameweek", "chips"),
+    [
+        # the second wildcard starts in GW20; the first and the free hit in GW2
+        (
+            "2024-25",
+            1,
+            [
+                *offered(("wildcard", "freehit"), (False, True, True), 1.0),
+                *offered(("bboost", "3xc"), (True, True, True), 1.0),
+            ],
+        ),
+        # the first set ends in GW19, the second starts in GW20
+        (
+            "2025-26",
+            18,
+            [
+                *offered(KINDS, (True, True, False), 0.0),
+                *offered(KINDS, (False, False, True), 1.0),
+            ],
+        ),
+    ],
+    ids=["2024-25 gameweek 1", "2025-26 gameweek 18"],
+)
+def test_play_offers_the_chips_in_hand_with_their_horizons(
+    name: str, gameweek: int, chips: list[Chip]
+) -> None:
+    seen: list[Seen] = []
+    season.play([week(gameweek, name=name)], rules=CHIPS, policy=scripted(seen))
+    assert collections.Counter(seen[0].chips) == collections.Counter(chips)
+
+
+def test_play_no_longer_offers_a_chip_once_played() -> None:
+    seen: list[Seen] = []
+    season.play([week(1), week(2)], rules=CHIPS, policy=scripted(seen, ("3xc",)))
+    assert collections.Counter(seen[1].chips) == collections.Counter(
+        offered(("wildcard", "freehit", "bboost"), (True, True, True), 1.0)
+    )
+
+
+def test_play_no_longer_offers_a_chip_whose_last_gameweek_has_passed() -> None:
+    # 2024-25: the first wildcard ends in GW19, the second starts in GW20
+    seen: list[Seen] = []
+    season.play([week(19), week(20)], rules=CHIPS, policy=scripted(seen))
+    rest = offered(("freehit", "bboost", "3xc"), (True, True, True), 1.0)
+    assert collections.Counter(seen[0].chips) == collections.Counter(
+        [
+            Chip(kind="wildcard", weeks=(True, False, False), reserve=0.0),
+            Chip(kind="wildcard", weeks=(False, True, True), reserve=1.0),
+            *rest,
+        ]
+    )
+    assert collections.Counter(seen[1].chips) == collections.Counter(
+        [Chip(kind="wildcard", weeks=(True, True, True), reserve=1.0), *rest]
+    )
+
+
+@pytest.mark.parametrize(
+    "idle", [(), (FIRST[2],)], ids=["captain plays", "captain out"]
+)
+def test_play_counts_the_triple_captain_or_his_vice_three_times(
+    idle: tuple[int, ...],
+) -> None:
+    # the squad of the first week is FIRST's; its captain plays in the second or not
+    policy = scripted([], (None, "3xc"), {1: FIRST})
+    played = season.play([week(1), week(2, idle=idle)], rules=CHIPS, policy=policy)
+    assert (played[1].chip, played[1].points, played[1].captain) == (
+        "3xc",
+        FULL + EACH,
+        2 * EACH,
+    )
+
+
+@pytest.mark.parametrize("out", [0, 1])
+def test_play_adds_the_bench_that_played_under_a_bench_boost(out: int) -> None:
+    bench = sorted(set(FIRST[0]) - set(FIRST[1]))
+    policy = scripted([], (None, "bboost"), {1: FIRST})
+    second = week(2, idle=tuple(bench[:out]))
+    played = season.play([week(1), second], rules=CHIPS, policy=policy)
+    assert (played[1].chip, played[1].points) == ("bboost", FULL + (4 - out) * EACH)
+
+
+def test_play_pays_no_hit_for_the_transfers_of_a_wildcard() -> None:
+    seen: list[Seen] = []
+    other = elsewhere()
+    policy = scripted(seen, (None, "wildcard"), {1: other})
+    played = season.play([week(1), week(2)], rules=CHIPS, policy=policy)[1]
+    bought = len(set(other[0]) - set(np.flatnonzero(seen[1].owned).tolist()))
+    assert (seen[1].free, bought > 1) == (1, True)  # more than the free one
+    assert (played.chip, played.transfers, played.hits, played.points) == (
+        "wildcard",
+        bought,
+        0,
+        FULL,
+    )
+
+
+def test_play_returns_to_the_held_squad_and_bank_after_a_free_hit() -> None:
+    seen: list[Seen] = []
+    other = elsewhere()
+    # the free hit squad costs less than the held one, and the held players it
+    # leaves out do not play
+    new = set(other[0]) - set(SQUAD)
+    gone = tuple(sorted(set(SQUAD) - set(other[0])))
+    second = week(2, idle=gone, cost=dict.fromkeys(new, 40.0))
+    played = season.play(
+        [week(1), second, week(3)],
+        rules=Rules(chips=True, real_prices=True),
+        policy=scripted(seen, (None, "freehit"), {1: other}),
+    )
+    assert (played[1].chip, played[1].hits, played[1].points) == ("freehit", 0, FULL)
+    assert np.array_equal(seen[2].owned, seen[1].owned)
+    assert seen[2].budget == seen[1].budget
+
+
+@pytest.mark.parametrize(("name", "after"), [("2023-24", 1), ("2024-25", 2)])
+@pytest.mark.parametrize("moved", [False, True], ids=["held", "moved"])
+@pytest.mark.parametrize("chip", ["wildcard", "freehit"])
+def test_play_gives_the_free_transfers_of_the_chip_week_after_it_from_2024(
+    name: str, after: int, *, moved: bool, chip: Kind
+) -> None:
+    # 2 free transfers in hand in GW3, the chip played there with the squad
+    # held or with many moves
+    seen: list[Seen] = []
+    policy = scripted(seen, (None, None, chip), {2: elsewhere()} if moved else None)
+    weeks = [week(gameweek, name=name) for gameweek in (1, 2, 3, 4)]
+    season.play(weeks, rules=Rules(bank=True, chips=True), policy=policy)
+    assert [one.free for one in seen] == [None, 1, 2, after]
+
+
+@pytest.mark.parametrize(("name", "free"), [(season.TOPPED_UP[0], 5), ("2024-25", 1)])
+def test_play_tops_the_free_transfers_up_to_five_in_one_gameweek(
+    name: str, free: int
+) -> None:
+    seen: list[Seen] = []
+    gameweek = season.TOPPED_UP[1]
+    weeks = [week(gameweek - 1, name=name), week(gameweek, name=name)]
+    season.play(weeks, rules=Rules(bank=True, chips=True), policy=scripted(seen))
+    assert [one.free for one in seen] == [None, free]
+
+
+@pytest.mark.parametrize(
+    ("rules", "weeks", "plays"),
+    [
+        (PLAIN, [week(1)], ("3xc",)),
+        (CHIPS, [week(1), week(2)], ("3xc", "3xc")),
+        (CHIPS, [week(1)], ("wildcard",)),
+        (CHIPS, [week(1)], ("freehit",)),
+        # 2022-23 GW17: the second wildcard is offered for GW18 and GW19
+        (CHIPS, [week(17, name="2022-23")], ("wildcard",)),
+    ],
+    ids=[
+        "no chips",
+        "played before",
+        "wildcard in gameweek 1",
+        "freehit in gameweek 1",
+        "between the wildcards",
+    ],
+)
+def test_play_refuses_a_chip_not_offered_or_not_playable_this_week(
+    rules: Rules, weeks: list[Week], plays: tuple[Kind, ...]
+) -> None:
+    with pytest.raises(RuntimeError):
+        season.play(weeks, rules=rules, policy=scripted([], plays))
+
+
+@pytest.mark.parametrize("chip", KINDS)
+def test_play_names_the_chip_and_values_the_pick_without_it(chip: Kind) -> None:
+    weeks = [week(1), week(2)]
+    plain = season.play(weeks, rules=CHIPS, policy=scripted([]))[1]
+    chipped = season.play(weeks, rules=CHIPS, policy=scripted([], (None, chip)))[1]
+    assert (plain.chip, chipped.chip) == (None, chip)
+    assert chipped.valued == plain.valued

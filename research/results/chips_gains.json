@@ -1,0 +1,3125 @@
+{
+  "gains": [
+    {
+      "season": "2022-23",
+      "gameweek": 1,
+      "kind": "bboost",
+      "gain": 6.268797413005075
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 1,
+      "kind": "3xc",
+      "gain": 6.651002245421807
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 2,
+      "kind": "wildcard",
+      "gain": 6.556634977933413
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 2,
+      "kind": "freehit",
+      "gain": 3.184094438902946
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 2,
+      "kind": "bboost",
+      "gain": 3.553816304016891
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 2,
+      "kind": "3xc",
+      "gain": 5.9571178870031645
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 3,
+      "kind": "wildcard",
+      "gain": 10.574207322155331
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 3,
+      "kind": "freehit",
+      "gain": 3.4407422003041574
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 3,
+      "kind": "bboost",
+      "gain": 1.910291280636244
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 3,
+      "kind": "3xc",
+      "gain": 6.067934673395769
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 4,
+      "kind": "wildcard",
+      "gain": 12.582918497631397
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 4,
+      "kind": "freehit",
+      "gain": 6.160539115395352
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 4,
+      "kind": "bboost",
+      "gain": 4.719849033458445
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 4,
+      "kind": "3xc",
+      "gain": 7.580959836729505
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 5,
+      "kind": "wildcard",
+      "gain": 5.890671077495924
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 5,
+      "kind": "freehit",
+      "gain": 3.795133458438116
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 5,
+      "kind": "bboost",
+      "gain": 3.6995886367994473
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 5,
+      "kind": "3xc",
+      "gain": 6.559907755600463
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 6,
+      "kind": "wildcard",
+      "gain": 13.293517341286531
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 6,
+      "kind": "freehit",
+      "gain": 1.6493057220652076
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 6,
+      "kind": "bboost",
+      "gain": 5.41301748968678
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 6,
+      "kind": "3xc",
+      "gain": 6.357694570846775
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 8,
+      "kind": "wildcard",
+      "gain": 19.88646022816593
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 8,
+      "kind": "freehit",
+      "gain": 7.271775837020385
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 8,
+      "kind": "bboost",
+      "gain": 2.3645129830833866
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 8,
+      "kind": "3xc",
+      "gain": 5.9996207518662175
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 9,
+      "kind": "wildcard",
+      "gain": 11.926095425120337
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 9,
+      "kind": "freehit",
+      "gain": 3.5819111884727306
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 9,
+      "kind": "bboost",
+      "gain": 6.677988110996495
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 9,
+      "kind": "3xc",
+      "gain": 6.549386020484263
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 10,
+      "kind": "wildcard",
+      "gain": 14.981695118817811
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 10,
+      "kind": "freehit",
+      "gain": 2.4699234902361695
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 10,
+      "kind": "bboost",
+      "gain": 6.0944784966146415
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 10,
+      "kind": "3xc",
+      "gain": 7.707032848240289
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 11,
+      "kind": "wildcard",
+      "gain": 14.235243861521383
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 11,
+      "kind": "freehit",
+      "gain": 3.514512969729452
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 11,
+      "kind": "bboost",
+      "gain": 6.414705046108679
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 11,
+      "kind": "3xc",
+      "gain": 5.861574960180661
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 12,
+      "kind": "wildcard",
+      "gain": 8.509626739859755
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 12,
+      "kind": "freehit",
+      "gain": 6.607774655812733
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 12,
+      "kind": "bboost",
+      "gain": 5.330635041156768
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 12,
+      "kind": "3xc",
+      "gain": 5.362763703690291
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 13,
+      "kind": "wildcard",
+      "gain": 6.683300829231882
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 13,
+      "kind": "freehit",
+      "gain": 3.7856393203582854
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 13,
+      "kind": "bboost",
+      "gain": 6.920357839264227
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 13,
+      "kind": "3xc",
+      "gain": 6.539133408544956
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 14,
+      "kind": "wildcard",
+      "gain": 2.8299896062209484
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 14,
+      "kind": "freehit",
+      "gain": 2.524067693136743
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 14,
+      "kind": "bboost",
+      "gain": 9.097479684127677
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 14,
+      "kind": "3xc",
+      "gain": 6.38372302700256
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 15,
+      "kind": "wildcard",
+      "gain": 4.000081634559336
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 15,
+      "kind": "freehit",
+      "gain": 2.43233795450422
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 15,
+      "kind": "bboost",
+      "gain": 9.31245151688205
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 15,
+      "kind": "3xc",
+      "gain": 6.859407910794687
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 16,
+      "kind": "wildcard",
+      "gain": 4.170029612789904
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 16,
+      "kind": "freehit",
+      "gain": 1.0903782351330165
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 16,
+      "kind": "bboost",
+      "gain": 8.632018385067084
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 16,
+      "kind": "3xc",
+      "gain": 6.6967864250720766
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 17,
+      "kind": "freehit",
+      "gain": 1.078073240533456
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 17,
+      "kind": "bboost",
+      "gain": 8.843621552675899
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 17,
+      "kind": "3xc",
+      "gain": 6.37395681272838
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 18,
+      "kind": "wildcard",
+      "gain": 21.813957481007435
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 18,
+      "kind": "freehit",
+      "gain": 0.0
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 18,
+      "kind": "bboost",
+      "gain": 8.254402938066562
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 18,
+      "kind": "3xc",
+      "gain": 6.535851643061278
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 19,
+      "kind": "wildcard",
+      "gain": 11.675656502626083
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 19,
+      "kind": "freehit",
+      "gain": 8.501741091582687
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 19,
+      "kind": "bboost",
+      "gain": 9.054348555355233
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 19,
+      "kind": "3xc",
+      "gain": 7.145358115445788
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 20,
+      "kind": "wildcard",
+      "gain": 12.872945735871042
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 20,
+      "kind": "freehit",
+      "gain": 6.272746509585801
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 20,
+      "kind": "bboost",
+      "gain": 8.612878612971826
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 20,
+      "kind": "3xc",
+      "gain": 12.024605216387158
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 21,
+      "kind": "wildcard",
+      "gain": 20.90127783755841
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 21,
+      "kind": "freehit",
+      "gain": 0.47190938912916636
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 21,
+      "kind": "bboost",
+      "gain": 8.589798858829766
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 21,
+      "kind": "3xc",
+      "gain": 6.3777959358565965
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 22,
+      "kind": "wildcard",
+      "gain": 10.851076008331233
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 22,
+      "kind": "freehit",
+      "gain": 9.551530166223358
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 22,
+      "kind": "bboost",
+      "gain": 10.553401939001617
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 22,
+      "kind": "3xc",
+      "gain": 9.534363584544991
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 23,
+      "kind": "wildcard",
+      "gain": 17.123667815482634
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 23,
+      "kind": "freehit",
+      "gain": 2.3169905433150575
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 23,
+      "kind": "bboost",
+      "gain": 9.108804747709314
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 23,
+      "kind": "3xc",
+      "gain": 11.204026005976345
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 24,
+      "kind": "wildcard",
+      "gain": 13.850222670534322
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 24,
+      "kind": "freehit",
+      "gain": 1.0922769771507035
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 24,
+      "kind": "bboost",
+      "gain": 7.592537330974125
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 24,
+      "kind": "3xc",
+      "gain": 5.586085808041531
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 25,
+      "kind": "wildcard",
+      "gain": 27.654373828166882
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 25,
+      "kind": "freehit",
+      "gain": 18.03767002836946
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 25,
+      "kind": "bboost",
+      "gain": 7.039003909034079
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 25,
+      "kind": "3xc",
+      "gain": 11.858306194774514
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 26,
+      "kind": "wildcard",
+      "gain": 21.706480188826532
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 26,
+      "kind": "freehit",
+      "gain": 0.0
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 26,
+      "kind": "bboost",
+      "gain": 8.825784904999978
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 26,
+      "kind": "3xc",
+      "gain": 5.841561527001744
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 27,
+      "kind": "wildcard",
+      "gain": 23.796554399445114
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 27,
+      "kind": "freehit",
+      "gain": 9.450283107298986
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 27,
+      "kind": "bboost",
+      "gain": 10.384693190847798
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 27,
+      "kind": "3xc",
+      "gain": 8.558954985059557
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 28,
+      "kind": "wildcard",
+      "gain": 12.198611987095944
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 28,
+      "kind": "freehit",
+      "gain": 7.96963800330721
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 28,
+      "kind": "bboost",
+      "gain": 0.8400036898958092
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 28,
+      "kind": "3xc",
+      "gain": 4.73522921776123
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 29,
+      "kind": "wildcard",
+      "gain": 8.578179273475826
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 29,
+      "kind": "freehit",
+      "gain": 6.3903720187308295
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 29,
+      "kind": "bboost",
+      "gain": 17.788003533690357
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 29,
+      "kind": "3xc",
+      "gain": 10.46851179077754
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 30,
+      "kind": "wildcard",
+      "gain": 6.67485164754757
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 30,
+      "kind": "freehit",
+      "gain": 1.6132130437413537
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 30,
+      "kind": "bboost",
+      "gain": 11.147937980764937
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 30,
+      "kind": "3xc",
+      "gain": 4.998921883823044
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 31,
+      "kind": "wildcard",
+      "gain": 4.2276709955173715
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 31,
+      "kind": "freehit",
+      "gain": 1.3019517851870148
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 31,
+      "kind": "bboost",
+      "gain": 10.204017665711206
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 31,
+      "kind": "3xc",
+      "gain": 6.0961882808795735
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 32,
+      "kind": "wildcard",
+      "gain": 9.506589779015542
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 32,
+      "kind": "freehit",
+      "gain": 1.5974351866482834
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 32,
+      "kind": "bboost",
+      "gain": 6.618955145623346
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 32,
+      "kind": "3xc",
+      "gain": 6.341836696036125
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 33,
+      "kind": "wildcard",
+      "gain": 10.28785630437227
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 33,
+      "kind": "freehit",
+      "gain": 0.0
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 33,
+      "kind": "bboost",
+      "gain": 11.086701964130668
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 33,
+      "kind": "3xc",
+      "gain": 5.803814868778488
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 34,
+      "kind": "wildcard",
+      "gain": 13.707251415644464
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 34,
+      "kind": "freehit",
+      "gain": 12.561532842698455
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 34,
+      "kind": "bboost",
+      "gain": 12.30384990177825
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 34,
+      "kind": "3xc",
+      "gain": 12.619115739998819
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 35,
+      "kind": "wildcard",
+      "gain": 18.12104449085379
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 35,
+      "kind": "freehit",
+      "gain": 0.0
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 35,
+      "kind": "bboost",
+      "gain": 10.233298369431338
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 35,
+      "kind": "3xc",
+      "gain": 7.166720649697396
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 36,
+      "kind": "wildcard",
+      "gain": 21.04638458308358
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 36,
+      "kind": "freehit",
+      "gain": 6.686337182572771
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 36,
+      "kind": "bboost",
+      "gain": 9.982022862403198
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 36,
+      "kind": "3xc",
+      "gain": 7.930513633535156
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 37,
+      "kind": "wildcard",
+      "gain": 13.037147434599063
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 37,
+      "kind": "freehit",
+      "gain": 11.352961253671396
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 37,
+      "kind": "bboost",
+      "gain": 11.182914750675252
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 37,
+      "kind": "3xc",
+      "gain": 11.580392381479953
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 38,
+      "kind": "wildcard",
+      "gain": 5.742067158591979
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 38,
+      "kind": "freehit",
+      "gain": 5.768394436792782
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 38,
+      "kind": "bboost",
+      "gain": 10.174161749393683
+    },
+    {
+      "season": "2022-23",
+      "gameweek": 38,
+      "kind": "3xc",
+      "gain": 6.479113926209493
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 1,
+      "kind": "bboost",
+      "gain": 7.143414727961698
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 1,
+      "kind": "3xc",
+      "gain": 5.817317095100066
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 2,
+      "kind": "wildcard",
+      "gain": 24.095538005608944
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 2,
+      "kind": "freehit",
+      "gain": 5.313088617194751
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 2,
+      "kind": "bboost",
+      "gain": 3.9834802973517753
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 2,
+      "kind": "3xc",
+      "gain": 6.352013620004186
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 3,
+      "kind": "wildcard",
+      "gain": 9.947170676074307
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 3,
+      "kind": "freehit",
+      "gain": 3.951143257957682
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 3,
+      "kind": "bboost",
+      "gain": 3.334541527939308
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 3,
+      "kind": "3xc",
+      "gain": 6.0148656978875294
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 4,
+      "kind": "wildcard",
+      "gain": 7.351788330250685
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 4,
+      "kind": "freehit",
+      "gain": 2.1259320263534107
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 4,
+      "kind": "bboost",
+      "gain": 1.6318628912846407
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 4,
+      "kind": "3xc",
+      "gain": 6.48132201032152
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 5,
+      "kind": "wildcard",
+      "gain": 10.554841352300684
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 5,
+      "kind": "freehit",
+      "gain": 1.9406787642496113
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 5,
+      "kind": "bboost",
+      "gain": 3.7831342105758665
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 5,
+      "kind": "3xc",
+      "gain": 6.155512226438248
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 6,
+      "kind": "wildcard",
+      "gain": 9.488633035650537
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 6,
+      "kind": "freehit",
+      "gain": 1.8074961026272547
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 6,
+      "kind": "bboost",
+      "gain": 5.756466448125764
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 6,
+      "kind": "3xc",
+      "gain": 6.855536443343567
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 7,
+      "kind": "wildcard",
+      "gain": 7.054271439319507
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 7,
+      "kind": "freehit",
+      "gain": 5.380353611448896
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 7,
+      "kind": "bboost",
+      "gain": 8.443857842421465
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 7,
+      "kind": "3xc",
+      "gain": 7.095369821231117
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 8,
+      "kind": "wildcard",
+      "gain": 7.816363901660452
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 8,
+      "kind": "freehit",
+      "gain": 2.788281909158627
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 8,
+      "kind": "bboost",
+      "gain": 7.237993758380185
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 8,
+      "kind": "3xc",
+      "gain": 5.5567415655460195
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 9,
+      "kind": "wildcard",
+      "gain": 6.952455884699816
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 9,
+      "kind": "freehit",
+      "gain": 1.0212362194139075
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 9,
+      "kind": "bboost",
+      "gain": 5.84199123322972
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 9,
+      "kind": "3xc",
+      "gain": 6.396816124664667
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 10,
+      "kind": "wildcard",
+      "gain": 10.235642086703876
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 10,
+      "kind": "freehit",
+      "gain": 5.453561379714074
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 10,
+      "kind": "bboost",
+      "gain": 4.536424553478383
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 10,
+      "kind": "3xc",
+      "gain": 6.727622482366968
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 11,
+      "kind": "wildcard",
+      "gain": 9.220946595075645
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 11,
+      "kind": "freehit",
+      "gain": 2.5759459006510497
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 11,
+      "kind": "bboost",
+      "gain": 3.6386710805588507
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 11,
+      "kind": "3xc",
+      "gain": 7.214171126664155
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 12,
+      "kind": "wildcard",
+      "gain": 12.166661679086388
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 12,
+      "kind": "freehit",
+      "gain": 5.808642775526323
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 12,
+      "kind": "bboost",
+      "gain": 5.90277302011819
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 12,
+      "kind": "3xc",
+      "gain": 6.307789238342906
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 13,
+      "kind": "wildcard",
+      "gain": 4.568205403175483
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 13,
+      "kind": "freehit",
+      "gain": 1.7028776505189
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 13,
+      "kind": "bboost",
+      "gain": 7.046693658153231
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 13,
+      "kind": "3xc",
+      "gain": 5.389590927561585
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 14,
+      "kind": "wildcard",
+      "gain": 8.098040206511598
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 14,
+      "kind": "freehit",
+      "gain": 3.4270435408942888
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 14,
+      "kind": "bboost",
+      "gain": 7.382053673752296
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 14,
+      "kind": "3xc",
+      "gain": 6.899190752849535
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 15,
+      "kind": "wildcard",
+      "gain": 6.678753755531034
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 15,
+      "kind": "freehit",
+      "gain": 3.1204540773901215
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 15,
+      "kind": "bboost",
+      "gain": 8.844582845677166
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 15,
+      "kind": "3xc",
+      "gain": 7.341844346930401
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 16,
+      "kind": "wildcard",
+      "gain": 9.992235144357124
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 16,
+      "kind": "freehit",
+      "gain": 2.6038251450897576
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 16,
+      "kind": "bboost",
+      "gain": 6.746547588567694
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 16,
+      "kind": "3xc",
+      "gain": 5.854582517823729
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 17,
+      "kind": "wildcard",
+      "gain": 8.598426926458274
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 17,
+      "kind": "freehit",
+      "gain": 3.246363866849009
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 17,
+      "kind": "bboost",
+      "gain": 6.693364024587794
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 17,
+      "kind": "3xc",
+      "gain": 6.409537520712519
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 18,
+      "kind": "wildcard",
+      "gain": 9.004039611844235
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 18,
+      "kind": "freehit",
+      "gain": 5.793917311175733
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 18,
+      "kind": "bboost",
+      "gain": 0.5870498795172807
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 18,
+      "kind": "3xc",
+      "gain": 5.882709512021705
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 19,
+      "kind": "wildcard",
+      "gain": 5.309698248940435
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 19,
+      "kind": "freehit",
+      "gain": 2.121399002505484
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 19,
+      "kind": "bboost",
+      "gain": 7.195068996846771
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 19,
+      "kind": "3xc",
+      "gain": 6.553152934853671
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 20,
+      "kind": "wildcard",
+      "gain": 4.477306588270324
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 20,
+      "kind": "freehit",
+      "gain": 1.8417929576376082
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 20,
+      "kind": "bboost",
+      "gain": 6.430305586772363
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 20,
+      "kind": "3xc",
+      "gain": 6.275023510698276
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 21,
+      "kind": "wildcard",
+      "gain": 3.5198376316006943
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 21,
+      "kind": "freehit",
+      "gain": 2.2668892125990965
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 21,
+      "kind": "bboost",
+      "gain": 8.069301972242954
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 21,
+      "kind": "3xc",
+      "gain": 6.440182668775975
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 22,
+      "kind": "wildcard",
+      "gain": 7.9537643961097615
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 22,
+      "kind": "freehit",
+      "gain": 2.2145857173967443
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 22,
+      "kind": "bboost",
+      "gain": 6.961113365828652
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 22,
+      "kind": "3xc",
+      "gain": 5.2658282202056625
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 23,
+      "kind": "wildcard",
+      "gain": 10.797147618512838
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 23,
+      "kind": "freehit",
+      "gain": 2.7116617876981195
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 23,
+      "kind": "bboost",
+      "gain": 7.424548001660753
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 23,
+      "kind": "3xc",
+      "gain": 4.897116405161796
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 24,
+      "kind": "wildcard",
+      "gain": 13.781774673132503
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 24,
+      "kind": "freehit",
+      "gain": 0.9680564427717115
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 24,
+      "kind": "bboost",
+      "gain": 7.470916844366883
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 24,
+      "kind": "3xc",
+      "gain": 5.364613961526345
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 25,
+      "kind": "wildcard",
+      "gain": 12.42810853859848
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 25,
+      "kind": "freehit",
+      "gain": 8.514798261013453
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 25,
+      "kind": "bboost",
+      "gain": 10.595964723437334
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 25,
+      "kind": "3xc",
+      "gain": 12.188648432682811
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 26,
+      "kind": "wildcard",
+      "gain": 15.51838338017248
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 26,
+      "kind": "freehit",
+      "gain": 2.8977353093973477
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 26,
+      "kind": "bboost",
+      "gain": 3.4979387091403567
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 26,
+      "kind": "3xc",
+      "gain": 6.285038630708925
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 27,
+      "kind": "wildcard",
+      "gain": 22.113167515979285
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 27,
+      "kind": "freehit",
+      "gain": 0.0
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 27,
+      "kind": "bboost",
+      "gain": 8.177451814027762
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 27,
+      "kind": "3xc",
+      "gain": 5.992843637290463
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 28,
+      "kind": "wildcard",
+      "gain": 24.295537500278698
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 28,
+      "kind": "freehit",
+      "gain": 9.279799729850794
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 28,
+      "kind": "bboost",
+      "gain": 9.674856933297661
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 28,
+      "kind": "3xc",
+      "gain": 9.55016522238725
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 29,
+      "kind": "wildcard",
+      "gain": 15.719997827756487
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 29,
+      "kind": "freehit",
+      "gain": 8.398554819319344
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 29,
+      "kind": "bboost",
+      "gain": 1.7378110053246871
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 29,
+      "kind": "3xc",
+      "gain": 5.26303065646286
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 30,
+      "kind": "wildcard",
+      "gain": 9.176914204874976
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 30,
+      "kind": "freehit",
+      "gain": 1.109658118780544
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 30,
+      "kind": "bboost",
+      "gain": 9.052257112568498
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 30,
+      "kind": "3xc",
+      "gain": 6.102346544253521
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 31,
+      "kind": "wildcard",
+      "gain": 11.66993734653775
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 31,
+      "kind": "freehit",
+      "gain": 6.295278838233315
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 31,
+      "kind": "bboost",
+      "gain": 7.411212431921314
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 31,
+      "kind": "3xc",
+      "gain": 5.997150950401789
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 32,
+      "kind": "wildcard",
+      "gain": 25.614430151079603
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 32,
+      "kind": "freehit",
+      "gain": 0.0
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 32,
+      "kind": "bboost",
+      "gain": 11.24091179627223
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 32,
+      "kind": "3xc",
+      "gain": 5.624888395600408
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 33,
+      "kind": "wildcard",
+      "gain": 18.583117627393136
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 33,
+      "kind": "freehit",
+      "gain": 0.5116732815433522
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 33,
+      "kind": "bboost",
+      "gain": 9.413104531925427
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 33,
+      "kind": "3xc",
+      "gain": 6.435025908283706
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 34,
+      "kind": "wildcard",
+      "gain": 7.398289126260693
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 34,
+      "kind": "freehit",
+      "gain": 6.6748120817418055
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 34,
+      "kind": "bboost",
+      "gain": 7.922158107517163
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 34,
+      "kind": "3xc",
+      "gain": 11.946280275446156
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 35,
+      "kind": "wildcard",
+      "gain": 23.104790983155624
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 35,
+      "kind": "freehit",
+      "gain": 2.910861971015038
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 35,
+      "kind": "bboost",
+      "gain": 11.702844867589192
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 35,
+      "kind": "3xc",
+      "gain": 8.041645079469617
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 36,
+      "kind": "wildcard",
+      "gain": 14.402625927134466
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 36,
+      "kind": "freehit",
+      "gain": 0.0
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 36,
+      "kind": "bboost",
+      "gain": 10.292196043080025
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 36,
+      "kind": "3xc",
+      "gain": 5.369334875408498
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 37,
+      "kind": "wildcard",
+      "gain": 12.914301482791757
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 37,
+      "kind": "freehit",
+      "gain": 13.187244927186953
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 37,
+      "kind": "bboost",
+      "gain": 10.646830772659854
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 37,
+      "kind": "3xc",
+      "gain": 10.66873306968725
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 38,
+      "kind": "wildcard",
+      "gain": 3.2844486270666096
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 38,
+      "kind": "freehit",
+      "gain": 3.2837828320980407
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 38,
+      "kind": "bboost",
+      "gain": 11.25528608481504
+    },
+    {
+      "season": "2023-24",
+      "gameweek": 38,
+      "kind": "3xc",
+      "gain": 6.415754201455769
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 1,
+      "kind": "bboost",
+      "gain": 8.038214821242377
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 1,
+      "kind": "3xc",
+      "gain": 5.414218067599478
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 2,
+      "kind": "wildcard",
+      "gain": 8.795707787105385
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 2,
+      "kind": "freehit",
+      "gain": 3.673682702192309
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 2,
+      "kind": "bboost",
+      "gain": 6.520708266848914
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 2,
+      "kind": "3xc",
+      "gain": 6.446660139552307
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 3,
+      "kind": "wildcard",
+      "gain": 8.66471391427362
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 3,
+      "kind": "freehit",
+      "gain": 3.355032171219108
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 3,
+      "kind": "bboost",
+      "gain": 4.092273868832507
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 3,
+      "kind": "3xc",
+      "gain": 5.851694271580499
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 4,
+      "kind": "wildcard",
+      "gain": 9.260486336975504
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 4,
+      "kind": "freehit",
+      "gain": 3.0130064291219867
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 4,
+      "kind": "bboost",
+      "gain": 5.802713210323361
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 4,
+      "kind": "3xc",
+      "gain": 6.628419423872828
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 5,
+      "kind": "wildcard",
+      "gain": 11.07665519377079
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 5,
+      "kind": "freehit",
+      "gain": 3.7071304738986157
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 5,
+      "kind": "bboost",
+      "gain": 5.806511632324771
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 5,
+      "kind": "3xc",
+      "gain": 6.632390138940309
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 6,
+      "kind": "wildcard",
+      "gain": 8.281247084523471
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 6,
+      "kind": "freehit",
+      "gain": 2.238451559795692
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 6,
+      "kind": "bboost",
+      "gain": 6.579906317089808
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 6,
+      "kind": "3xc",
+      "gain": 6.579634554837526
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 7,
+      "kind": "wildcard",
+      "gain": 11.567213347317875
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 7,
+      "kind": "freehit",
+      "gain": 2.8005367805583603
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 7,
+      "kind": "bboost",
+      "gain": 4.610630430921759
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 7,
+      "kind": "3xc",
+      "gain": 7.040983918141478
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 8,
+      "kind": "wildcard",
+      "gain": 9.37638067403924
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 8,
+      "kind": "freehit",
+      "gain": 2.0840207136119204
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 8,
+      "kind": "bboost",
+      "gain": 5.016643565838592
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 8,
+      "kind": "3xc",
+      "gain": 7.156432817969147
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 9,
+      "kind": "wildcard",
+      "gain": 9.009693872601844
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 9,
+      "kind": "freehit",
+      "gain": 4.058390153672576
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 9,
+      "kind": "bboost",
+      "gain": 4.192375788476994
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 9,
+      "kind": "3xc",
+      "gain": 8.022079348626704
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 10,
+      "kind": "wildcard",
+      "gain": 9.112625351486116
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 10,
+      "kind": "freehit",
+      "gain": 3.166176304849216
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 10,
+      "kind": "bboost",
+      "gain": 6.387162072490867
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 10,
+      "kind": "3xc",
+      "gain": 6.563503526442645
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 11,
+      "kind": "wildcard",
+      "gain": 8.840805588670918
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 11,
+      "kind": "freehit",
+      "gain": 5.10015495889391
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 11,
+      "kind": "bboost",
+      "gain": 5.891933622580126
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 11,
+      "kind": "3xc",
+      "gain": 6.479358835813571
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 12,
+      "kind": "wildcard",
+      "gain": 8.807298263950969
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 12,
+      "kind": "freehit",
+      "gain": 3.601127820830982
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 12,
+      "kind": "bboost",
+      "gain": 6.517514249295488
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 12,
+      "kind": "3xc",
+      "gain": 6.793778797463602
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 13,
+      "kind": "wildcard",
+      "gain": 9.375251862249627
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 13,
+      "kind": "freehit",
+      "gain": 4.165990124272184
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 13,
+      "kind": "bboost",
+      "gain": 6.455267272363869
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 13,
+      "kind": "3xc",
+      "gain": 6.152342633756263
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 14,
+      "kind": "wildcard",
+      "gain": 10.91826368524002
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 14,
+      "kind": "freehit",
+      "gain": 2.9291877170789746
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 14,
+      "kind": "bboost",
+      "gain": 6.022072766984593
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 14,
+      "kind": "3xc",
+      "gain": 6.597683414029291
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 15,
+      "kind": "wildcard",
+      "gain": 6.669864447834385
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 15,
+      "kind": "freehit",
+      "gain": 3.4733252707478925
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 15,
+      "kind": "bboost",
+      "gain": 6.297013489426149
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 15,
+      "kind": "3xc",
+      "gain": 6.033373920723136
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 16,
+      "kind": "wildcard",
+      "gain": 6.990477267036965
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 16,
+      "kind": "freehit",
+      "gain": 2.3222687946814062
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 16,
+      "kind": "bboost",
+      "gain": 4.398092964636902
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 16,
+      "kind": "3xc",
+      "gain": 7.253689483502569
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 17,
+      "kind": "wildcard",
+      "gain": 4.943657128250351
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 17,
+      "kind": "freehit",
+      "gain": 1.2535762856176405
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 17,
+      "kind": "bboost",
+      "gain": 6.427792178562385
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 17,
+      "kind": "3xc",
+      "gain": 6.600078117129982
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 18,
+      "kind": "wildcard",
+      "gain": 3.218577419204678
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 18,
+      "kind": "freehit",
+      "gain": 1.441172502664955
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 18,
+      "kind": "bboost",
+      "gain": 6.921715731149391
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 18,
+      "kind": "3xc",
+      "gain": 8.601424095893037
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 19,
+      "kind": "wildcard",
+      "gain": 2.6864944991272637
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 19,
+      "kind": "freehit",
+      "gain": 2.503120446516647
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 19,
+      "kind": "bboost",
+      "gain": 7.505842061350222
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 19,
+      "kind": "3xc",
+      "gain": 7.450901792631072
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 20,
+      "kind": "wildcard",
+      "gain": 2.3598989855663888
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 20,
+      "kind": "freehit",
+      "gain": 1.1970336251949334
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 20,
+      "kind": "bboost",
+      "gain": 7.45604486706489
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 20,
+      "kind": "3xc",
+      "gain": 7.776142544713252
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 21,
+      "kind": "wildcard",
+      "gain": 4.3249382131362495
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 21,
+      "kind": "freehit",
+      "gain": 2.7258015751040716
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 21,
+      "kind": "bboost",
+      "gain": 7.855008543789268
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 21,
+      "kind": "3xc",
+      "gain": 7.024193567268185
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 22,
+      "kind": "wildcard",
+      "gain": 11.184203006360008
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 22,
+      "kind": "freehit",
+      "gain": 0.0
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 22,
+      "kind": "bboost",
+      "gain": 7.918912996285599
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 22,
+      "kind": "3xc",
+      "gain": 7.3131239186024
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 23,
+      "kind": "wildcard",
+      "gain": 18.350115517895347
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 23,
+      "kind": "freehit",
+      "gain": 0.0
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 23,
+      "kind": "bboost",
+      "gain": 7.347230890243935
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 23,
+      "kind": "3xc",
+      "gain": 8.571634885206208
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 24,
+      "kind": "wildcard",
+      "gain": 15.208983129651415
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 24,
+      "kind": "freehit",
+      "gain": 9.07627713208393
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 24,
+      "kind": "bboost",
+      "gain": 9.696604763298154
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 24,
+      "kind": "3xc",
+      "gain": 14.003124975357025
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 25,
+      "kind": "wildcard",
+      "gain": 7.422951948954079
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 25,
+      "kind": "freehit",
+      "gain": 5.7269198690024155
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 25,
+      "kind": "bboost",
+      "gain": 7.588451779135426
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 25,
+      "kind": "3xc",
+      "gain": 15.570707237504166
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 26,
+      "kind": "wildcard",
+      "gain": 4.076342709128312
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 26,
+      "kind": "freehit",
+      "gain": 2.976700262507535
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 26,
+      "kind": "bboost",
+      "gain": 7.5120895017328735
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 26,
+      "kind": "3xc",
+      "gain": 6.784242987189941
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 27,
+      "kind": "wildcard",
+      "gain": 5.390012741660854
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 27,
+      "kind": "freehit",
+      "gain": 0.0
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 27,
+      "kind": "bboost",
+      "gain": 7.377855081285986
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 27,
+      "kind": "3xc",
+      "gain": 7.626634747392728
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 28,
+      "kind": "wildcard",
+      "gain": 9.65993509942993
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 28,
+      "kind": "freehit",
+      "gain": 1.004905625225291
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 28,
+      "kind": "bboost",
+      "gain": 8.001404619789383
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 28,
+      "kind": "3xc",
+      "gain": 9.498181742438675
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 29,
+      "kind": "wildcard",
+      "gain": 6.6204226715354935
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 29,
+      "kind": "freehit",
+      "gain": 8.654281888050775
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 29,
+      "kind": "bboost",
+      "gain": 0.19784323094617662
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 29,
+      "kind": "3xc",
+      "gain": 5.086879113587884
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 30,
+      "kind": "wildcard",
+      "gain": 11.26913018889121
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 30,
+      "kind": "freehit",
+      "gain": 0.36636673095608785
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 30,
+      "kind": "bboost",
+      "gain": 8.839337160735681
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 30,
+      "kind": "3xc",
+      "gain": 7.637438517365695
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 31,
+      "kind": "wildcard",
+      "gain": 22.03408335424669
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 31,
+      "kind": "freehit",
+      "gain": 0.3433800202173529
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 31,
+      "kind": "bboost",
+      "gain": 10.35564441198406
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 31,
+      "kind": "3xc",
+      "gain": 7.271588731088741
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 32,
+      "kind": "wildcard",
+      "gain": 11.095507130036708
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 32,
+      "kind": "freehit",
+      "gain": 2.521398350925267
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 32,
+      "kind": "bboost",
+      "gain": 10.182197256323292
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 32,
+      "kind": "3xc",
+      "gain": 9.939456464894732
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 33,
+      "kind": "wildcard",
+      "gain": 9.96151923624285
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 33,
+      "kind": "freehit",
+      "gain": 20.365416282211328
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 33,
+      "kind": "bboost",
+      "gain": 11.513267627898756
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 33,
+      "kind": "3xc",
+      "gain": 9.35094931992279
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 34,
+      "kind": "wildcard",
+      "gain": 4.836053236648354
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 34,
+      "kind": "freehit",
+      "gain": 5.127445753032617
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 34,
+      "kind": "bboost",
+      "gain": 0.0
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 34,
+      "kind": "3xc",
+      "gain": 7.632537989562991
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 35,
+      "kind": "wildcard",
+      "gain": 7.11402855273883
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 35,
+      "kind": "freehit",
+      "gain": 1.5859697091758562
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 35,
+      "kind": "bboost",
+      "gain": 10.703565267155398
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 35,
+      "kind": "3xc",
+      "gain": 6.779366955047237
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 36,
+      "kind": "wildcard",
+      "gain": 6.595289248038938
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 36,
+      "kind": "freehit",
+      "gain": 2.5087268718766893
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 36,
+      "kind": "bboost",
+      "gain": 10.496889193206158
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 36,
+      "kind": "3xc",
+      "gain": 6.4581326284806835
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 37,
+      "kind": "wildcard",
+      "gain": 6.358407150406919
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 37,
+      "kind": "freehit",
+      "gain": 2.995618483253608
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 37,
+      "kind": "bboost",
+      "gain": 10.1682631519202
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 37,
+      "kind": "3xc",
+      "gain": 6.960149042018372
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 38,
+      "kind": "wildcard",
+      "gain": 5.381495704665781
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 38,
+      "kind": "freehit",
+      "gain": 5.381495704665781
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 38,
+      "kind": "bboost",
+      "gain": 9.833223399547592
+    },
+    {
+      "season": "2024-25",
+      "gameweek": 38,
+      "kind": "3xc",
+      "gain": 7.019190859653989
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 1,
+      "kind": "bboost",
+      "gain": 7.111402032263811
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 1,
+      "kind": "3xc",
+      "gain": 7.047998817399417
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 2,
+      "kind": "wildcard",
+      "gain": 10.319066120542658
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 2,
+      "kind": "freehit",
+      "gain": 3.5535924891576656
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 2,
+      "kind": "bboost",
+      "gain": 3.305818597570095
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 2,
+      "kind": "3xc",
+      "gain": 6.543540784411675
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 3,
+      "kind": "wildcard",
+      "gain": 8.875163144147166
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 3,
+      "kind": "freehit",
+      "gain": 2.7328306264699336
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 3,
+      "kind": "bboost",
+      "gain": 4.200300378405245
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 3,
+      "kind": "3xc",
+      "gain": 6.2821857192408
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 4,
+      "kind": "wildcard",
+      "gain": 12.631194796340225
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 4,
+      "kind": "freehit",
+      "gain": 3.7722729372138417
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 4,
+      "kind": "bboost",
+      "gain": 3.363875932247737
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 4,
+      "kind": "3xc",
+      "gain": 7.584869676496766
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 5,
+      "kind": "wildcard",
+      "gain": 11.349201199165691
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 5,
+      "kind": "freehit",
+      "gain": 2.5868787920384193
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 5,
+      "kind": "bboost",
+      "gain": 3.1211433354923486
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 5,
+      "kind": "3xc",
+      "gain": 6.8648593634239035
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 6,
+      "kind": "wildcard",
+      "gain": 11.66552265800658
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 6,
+      "kind": "freehit",
+      "gain": 4.42858438798487
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 6,
+      "kind": "bboost",
+      "gain": 3.1788165796012606
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 6,
+      "kind": "3xc",
+      "gain": 6.454406529390127
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 7,
+      "kind": "wildcard",
+      "gain": 14.295432692705901
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 7,
+      "kind": "freehit",
+      "gain": 5.093518785009593
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 7,
+      "kind": "bboost",
+      "gain": 4.606093953740441
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 7,
+      "kind": "3xc",
+      "gain": 6.352927628331827
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 8,
+      "kind": "wildcard",
+      "gain": 7.486207516025274
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 8,
+      "kind": "freehit",
+      "gain": 2.971986232250458
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 8,
+      "kind": "bboost",
+      "gain": 7.820814705771056
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 8,
+      "kind": "3xc",
+      "gain": 7.085951394421443
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 9,
+      "kind": "wildcard",
+      "gain": 8.655537517632268
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 9,
+      "kind": "freehit",
+      "gain": 1.9865764219524635
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 9,
+      "kind": "bboost",
+      "gain": 6.862136896464619
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 9,
+      "kind": "3xc",
+      "gain": 6.340443040501697
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 10,
+      "kind": "wildcard",
+      "gain": 5.374184562912916
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 10,
+      "kind": "freehit",
+      "gain": 1.115755884449868
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 10,
+      "kind": "bboost",
+      "gain": 7.78134318447664
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 10,
+      "kind": "3xc",
+      "gain": 6.563300847558679
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 11,
+      "kind": "wildcard",
+      "gain": 5.722371121859453
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 11,
+      "kind": "freehit",
+      "gain": 3.0698457036020272
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 11,
+      "kind": "bboost",
+      "gain": 8.939389205642925
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 11,
+      "kind": "3xc",
+      "gain": 5.715538984517792
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 12,
+      "kind": "wildcard",
+      "gain": 5.478197292750139
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 12,
+      "kind": "freehit",
+      "gain": 1.7453039493009612
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 12,
+      "kind": "bboost",
+      "gain": 7.541479224317158
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 12,
+      "kind": "3xc",
+      "gain": 6.95724501107216
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 13,
+      "kind": "wildcard",
+      "gain": 8.57276813964586
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 13,
+      "kind": "freehit",
+      "gain": 4.556693358322889
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 13,
+      "kind": "bboost",
+      "gain": 7.036266398399761
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 13,
+      "kind": "3xc",
+      "gain": 6.597809802068355
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 14,
+      "kind": "wildcard",
+      "gain": 11.708211521700605
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 14,
+      "kind": "freehit",
+      "gain": 2.321870482613974
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 14,
+      "kind": "bboost",
+      "gain": 8.332653411128206
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 14,
+      "kind": "3xc",
+      "gain": 6.037815202799038
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 15,
+      "kind": "wildcard",
+      "gain": 9.521964637819138
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 15,
+      "kind": "freehit",
+      "gain": 4.430037935653502
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 15,
+      "kind": "bboost",
+      "gain": 6.681820266728266
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 15,
+      "kind": "3xc",
+      "gain": 6.532611675076993
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 16,
+      "kind": "wildcard",
+      "gain": 3.464691399989789
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 16,
+      "kind": "freehit",
+      "gain": 2.429976000000437
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 16,
+      "kind": "bboost",
+      "gain": 10.434926396055687
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 16,
+      "kind": "3xc",
+      "gain": 5.633235375312324
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 17,
+      "kind": "wildcard",
+      "gain": 3.1981536940752164
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 17,
+      "kind": "freehit",
+      "gain": 2.48803508011099
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 17,
+      "kind": "bboost",
+      "gain": 7.879009862120654
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 17,
+      "kind": "3xc",
+      "gain": 6.834444528159281
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 18,
+      "kind": "wildcard",
+      "gain": 4.923246389435519
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 18,
+      "kind": "freehit",
+      "gain": 3.3510632931091493
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 18,
+      "kind": "bboost",
+      "gain": 8.181397903254663
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 18,
+      "kind": "3xc",
+      "gain": 6.203058606600351
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 19,
+      "kind": "wildcard",
+      "gain": 5.489948298804393
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 19,
+      "kind": "freehit",
+      "gain": 5.489948298804393
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 19,
+      "kind": "bboost",
+      "gain": 7.190731743267584
+    },
+    {
+      "season": "2025-26",
+      "gameweek": 19,
+      "kind": "3xc",
+      "gain": 6.21452514331672
+    }
+  ],
+  "totals": {
+    "2022-23": 2315.0,
+    "2023-24": 2227.0,
+    "2024-25": 2307.0,
+    "2025-26": 956.0
+  },
+  "limited": 0
+}

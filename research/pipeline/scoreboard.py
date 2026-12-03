@@ -13,6 +13,7 @@ from __future__ import annotations
 import functools
 import lzma
 import math
+import multiprocessing
 import os
 import pathlib
 import statistics
@@ -219,7 +220,10 @@ def run(
     seeds = [seed for _ in POLICIES for seed in range(paths)]
     replay = functools.partial(_replay, weeks)
     if workers > 1:
-        with ProcessPoolExecutor(workers) as pool:
+        # spawn on every platform: a forked child can hang on the solver's threads
+        with ProcessPoolExecutor(
+            workers, mp_context=multiprocessing.get_context("spawn")
+        ) as pool:
             replays = list(pool.map(replay, picks, seeds))
     else:
         replays = list(map(replay, picks, seeds))

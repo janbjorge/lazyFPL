@@ -1,0 +1,1766 @@
+{
+  "runs": [
+    {
+      "season": "2022-23",
+      "quantile": 0.6,
+      "seed": 0,
+      "total": 2234.0,
+      "chips": [
+        [
+          "wildcard",
+          3
+        ],
+        [
+          "3xc",
+          4
+        ],
+        [
+          "bboost",
+          6
+        ],
+        [
+          "freehit",
+          8
+        ],
+        [
+          "wildcard",
+          18
+        ]
+      ],
+      "limited": 0
+    },
+    {
+      "season": "2022-23",
+      "quantile": 0.6,
+      "seed": 1,
+      "total": 2280.0,
+      "chips": [
+        [
+          "freehit",
+          2
+        ],
+        [
+          "wildcard",
+          3
+        ],
+        [
+          "3xc",
+          4
+        ],
+        [
+          "bboost",
+          6
+        ],
+        [
+          "wildcard",
+          18
+        ]
+      ],
+      "limited": 0
+    },
+    {
+      "season": "2022-23",
+      "quantile": 0.6,
+      "seed": 2,
+      "total": 2181.0,
+      "chips": [
+        [
+          "freehit",
+          2
+        ],
+        [
+          "wildcard",
+          3
+        ],
+        [
+          "3xc",
+          4
+        ],
+        [
+          "bboost",
+          6
+        ],
+        [
+          "wildcard",
+          18
+        ]
+      ],
+      "limited": 0
+    },
+    {
+      "season": "2022-23",
+      "quantile": 0.6,
+      "seed": 3,
+      "total": 2294.0,
+      "chips": [
+        [
+          "wildcard",
+          3
+        ],
+        [
+          "3xc",
+          4
+        ],
+        [
+          "bboost",
+          6
+        ],
+        [
+          "freehit",
+          8
+        ],
+        [
+          "wildcard",
+          18
+        ]
+      ],
+      "limited": 0
+    },
+    {
+      "season": "2022-23",
+      "quantile": 0.75,
+      "seed": 0,
+      "total": 2271.0,
+      "chips": [
+        [
+          "wildcard",
+          3
+        ],
+        [
+          "3xc",
+          4
+        ],
+        [
+          "bboost",
+          5
+        ],
+        [
+          "freehit",
+          8
+        ],
+        [
+          "wildcard",
+          18
+        ]
+      ],
+      "limited": 0
+    },
+    {
+      "season": "2022-23",
+      "quantile": 0.75,
+      "seed": 1,
+      "total": 2165.0,
+      "chips": [
+        [
+          "wildcard",
+          3
+        ],
+        [
+          "3xc",
+          4
+        ],
+        [
+          "bboost",
+          5
+        ],
+        [
+          "freehit",
+          8
+        ],
+        [
+          "wildcard",
+          18
+        ]
+      ],
+      "limited": 0
+    },
+    {
+      "season": "2022-23",
+      "quantile": 0.75,
+      "seed": 2,
+      "total": 2183.0,
+      "chips": [
+        [
+          "wildcard",
+          4
+        ],
+        [
+          "bboost",
+          6
+        ],
+        [
+          "freehit",
+          8
+        ],
+        [
+          "3xc",
+          10
+        ],
+        [
+          "wildcard",
+          18
+        ]
+      ],
+      "limited": 0
+    },
+    {
+      "season": "2022-23",
+      "quantile": 0.75,
+      "seed": 3,
+      "total": 2294.0,
+      "chips": [
+        [
+          "wildcard",
+          3
+        ],
+        [
+          "3xc",
+          4
+        ],
+        [
+          "bboost",
+          6
+        ],
+        [
+          "freehit",
+          8
+        ],
+        [
+          "wildcard",
+          18
+        ]
+      ],
+      "limited": 0
+    },
+    {
+      "season": "2022-23",
+      "quantile": 0.9,
+      "seed": 0,
+      "total": 2368.0,
+      "chips": [
+        [
+          "freehit",
+          4
+        ],
+        [
+          "wildcard",
+          8
+        ],
+        [
+          "wildcard",
+          18
+        ],
+        [
+          "bboost",
+          19
+        ],
+        [
+          "3xc",
+          20
+        ]
+      ],
+      "limited": 0
+    },
+    {
+      "season": "2022-23",
+      "quantile": 0.9,
+      "seed": 1,
+      "total": 2272.0,
+      "chips": [
+        [
+          "freehit",
+          4
+        ],
+        [
+          "wildcard",
+          11
+        ],
+        [
+          "wildcard",
+          18
+        ],
+        [
+          "bboost",
+          19
+        ],
+        [
+          "3xc",
+          20
+        ]
+      ],
+      "limited": 0
+    },
+    {
+      "season": "2022-23",
+      "quantile": 0.9,
+      "seed": 2,
+      "total": 2223.0,
+      "chips": [
+        [
+          "freehit",
+          8
+        ],
+        [
+          "wildcard",
+          14
+        ],
+        [
+          "wildcard",
+          18
+        ],
+        [
+          "bboost",
+          19
+        ],
+        [
+          "3xc",
+          20
+        ]
+      ],
+      "limited": 0
+    },
+    {
+      "season": "2022-23",
+      "quantile": 0.9,
+      "seed": 3,
+      "total": 2342.0,
+      "chips": [
+        [
+          "freehit",
+          4
+        ],
+        [
+          "wildcard",
+          8
+        ],
+        [
+          "wildcard",
+          18
+        ],
+        [
+          "bboost",
+          19
+        ],
+        [
+          "3xc",
+          20
+        ]
+      ],
+      "limited": 0
+    },
+    {
+      "season": "2023-24",
+      "quantile": 0.6,
+      "seed": 0,
+      "total": 2389.0,
+      "chips": [
+        [
+          "wildcard",
+          2
+        ],
+        [
+          "bboost",
+          3
+        ],
+        [
+          "freehit",
+          4
+        ],
+        [
+          "3xc",
+          7
+        ],
+        [
+          "wildcard",
+          23
+        ]
+      ],
+      "limited": 0
+    },
+    {
+      "season": "2023-24",
+      "quantile": 0.6,
+      "seed": 1,
+      "total": 2215.0,
+      "chips": [
+        [
+          "wildcard",
+          2
+        ],
+        [
+          "bboost",
+          3
+        ],
+        [
+          "freehit",
+          7
+        ],
+        [
+          "3xc",
+          11
+        ],
+        [
+          "wildcard",
+          25
+        ]
+      ],
+      "limited": 0
+    },
+    {
+      "season": "2023-24",
+      "quantile": 0.6,
+      "seed": 2,
+      "total": 2400.0,
+      "chips": [
+        [
+          "wildcard",
+          2
+        ],
+        [
+          "bboost",
+          3
+        ],
+        [
+          "freehit",
+          4
+        ],
+        [
+          "3xc",
+          7
+        ],
+        [
+          "wildcard",
+          23
+        ]
+      ],
+      "limited": 0
+    },
+    {
+      "season": "2023-24",
+      "quantile": 0.6,
+      "seed": 3,
+      "total": 2349.0,
+      "chips": [
+        [
+          "wildcard",
+          2
+        ],
+        [
+          "bboost",
+          3
+        ],
+        [
+          "freehit",
+          4
+        ],
+        [
+          "3xc",
+          7
+        ],
+        [
+          "wildcard",
+          24
+        ]
+      ],
+      "limited": 0
+    },
+    {
+      "season": "2023-24",
+      "quantile": 0.75,
+      "seed": 0,
+      "total": 2311.0,
+      "chips": [
+        [
+          "wildcard",
+          2
+        ],
+        [
+          "bboost",
+          3
+        ],
+        [
+          "freehit",
+          7
+        ],
+        [
+          "3xc",
+          25
+        ],
+        [
+          "wildcard",
+          26
+        ]
+      ],
+      "limited": 0
+    },
+    {
+      "season": "2023-24",
+      "quantile": 0.75,
+      "seed": 1,
+      "total": 2388.0,
+      "chips": [
+        [
+          "wildcard",
+          2
+        ],
+        [
+          "bboost",
+          3
+        ],
+        [
+          "freehit",
+          7
+        ],
+        [
+          "3xc",
+          25
+        ],
+        [
+          "wildcard",
+          26
+        ]
+      ],
+      "limited": 0
+    },
+    {
+      "season": "2023-24",
+      "quantile": 0.75,
+      "seed": 2,
+      "total": 2155.0,
+      "chips": [
+        [
+          "wildcard",
+          5
+        ],
+        [
+          "bboost",
+          7
+        ],
+        [
+          "freehit",
+          10
+        ],
+        [
+          "wildcard",
+          25
+        ],
+        [
+          "3xc",
+          28
+        ]
+      ],
+      "limited": 0
+    },
+    {
+      "season": "2023-24",
+      "quantile": 0.75,
+      "seed": 3,
+      "total": 2415.0,
+      "chips": [
+        [
+          "wildcard",
+          2
+        ],
+        [
+          "bboost",
+          3
+        ],
+        [
+          "freehit",
+          7
+        ],
+        [
+          "wildcard",
+          24
+        ],
+        [
+          "3xc",
+          25
+        ]
+      ],
+      "limited": 0
+    },
+    {
+      "season": "2023-24",
+      "quantile": 0.9,
+      "seed": 0,
+      "total": 2253.0,
+      "chips": [
+        [
+          "wildcard",
+          2
+        ],
+        [
+          "bboost",
+          3
+        ],
+        [
+          "freehit",
+          25
+        ],
+        [
+          "wildcard",
+          26
+        ],
+        [
+          "3xc",
+          28
+        ]
+      ],
+      "limited": 0
+    },
+    {
+      "season": "2023-24",
+      "quantile": 0.9,
+      "seed": 1,
+      "total": 2370.0,
+      "chips": [
+        [
+          "wildcard",
+          2
+        ],
+        [
+          "bboost",
+          3
+        ],
+        [
+          "freehit",
+          25
+        ],
+        [
+          "wildcard",
+          26
+        ],
+        [
+          "3xc",
+          28
+        ]
+      ],
+      "limited": 0
+    },
+    {
+      "season": "2023-24",
+      "quantile": 0.9,
+      "seed": 2,
+      "total": 2310.0,
+      "chips": [
+        [
+          "bboost",
+          7
+        ],
+        [
+          "wildcard",
+          18
+        ],
+        [
+          "wildcard",
+          24
+        ],
+        [
+          "3xc",
+          25
+        ],
+        [
+          "freehit",
+          28
+        ]
+      ],
+      "limited": 0
+    },
+    {
+      "season": "2023-24",
+      "quantile": 0.9,
+      "seed": 3,
+      "total": 2323.0,
+      "chips": [
+        [
+          "bboost",
+          7
+        ],
+        [
+          "wildcard",
+          18
+        ],
+        [
+          "wildcard",
+          24
+        ],
+        [
+          "3xc",
+          25
+        ],
+        [
+          "freehit",
+          29
+        ]
+      ],
+      "limited": 0
+    },
+    {
+      "season": "2024-25",
+      "quantile": 0.6,
+      "seed": 0,
+      "total": 2428.0,
+      "chips": [
+        [
+          "wildcard",
+          2
+        ],
+        [
+          "bboost",
+          4
+        ],
+        [
+          "freehit",
+          5
+        ],
+        [
+          "3xc",
+          6
+        ],
+        [
+          "wildcard",
+          22
+        ]
+      ],
+      "limited": 0
+    },
+    {
+      "season": "2024-25",
+      "quantile": 0.6,
+      "seed": 1,
+      "total": 2364.0,
+      "chips": [
+        [
+          "bboost",
+          1
+        ],
+        [
+          "freehit",
+          5
+        ],
+        [
+          "wildcard",
+          6
+        ],
+        [
+          "3xc",
+          9
+        ],
+        [
+          "wildcard",
+          23
+        ]
+      ],
+      "limited": 0
+    },
+    {
+      "season": "2024-25",
+      "quantile": 0.6,
+      "seed": 2,
+      "total": 2347.0,
+      "chips": [
+        [
+          "wildcard",
+          5
+        ],
+        [
+          "bboost",
+          6
+        ],
+        [
+          "3xc",
+          9
+        ],
+        [
+          "freehit",
+          11
+        ],
+        [
+          "wildcard",
+          23
+        ]
+      ],
+      "limited": 0
+    },
+    {
+      "season": "2024-25",
+      "quantile": 0.6,
+      "seed": 3,
+      "total": 2458.0,
+      "chips": [
+        [
+          "wildcard",
+          5
+        ],
+        [
+          "bboost",
+          6
+        ],
+        [
+          "3xc",
+          9
+        ],
+        [
+          "freehit",
+          11
+        ],
+        [
+          "wildcard",
+          27
+        ]
+      ],
+      "limited": 0
+    },
+    {
+      "season": "2024-25",
+      "quantile": 0.75,
+      "seed": 0,
+      "total": 2369.0,
+      "chips": [
+        [
+          "wildcard",
+          2
+        ],
+        [
+          "3xc",
+          12
+        ],
+        [
+          "freehit",
+          15
+        ],
+        [
+          "bboost",
+          20
+        ],
+        [
+          "wildcard",
+          23
+        ]
+      ],
+      "limited": 0
+    },
+    {
+      "season": "2024-25",
+      "quantile": 0.75,
+      "seed": 1,
+      "total": 2176.0,
+      "chips": [
+        [
+          "bboost",
+          1
+        ],
+        [
+          "wildcard",
+          7
+        ],
+        [
+          "3xc",
+          9
+        ],
+        [
+          "freehit",
+          13
+        ],
+        [
+          "wildcard",
+          23
+        ]
+      ],
+      "limited": 0
+    },
+    {
+      "season": "2024-25",
+      "quantile": 0.75,
+      "seed": 2,
+      "total": 2364.0,
+      "chips": [
+        [
+          "freehit",
+          9
+        ],
+        [
+          "3xc",
+          12
+        ],
+        [
+          "wildcard",
+          14
+        ],
+        [
+          "wildcard",
+          23
+        ],
+        [
+          "bboost",
+          25
+        ]
+      ],
+      "limited": 0
+    },
+    {
+      "season": "2024-25",
+      "quantile": 0.75,
+      "seed": 3,
+      "total": 2452.0,
+      "chips": [
+        [
+          "3xc",
+          9
+        ],
+        [
+          "wildcard",
+          17
+        ],
+        [
+          "bboost",
+          19
+        ],
+        [
+          "freehit",
+          25
+        ],
+        [
+          "wildcard",
+          27
+        ]
+      ],
+      "limited": 0
+    },
+    {
+      "season": "2024-25",
+      "quantile": 0.9,
+      "seed": 0,
+      "total": 2328.0,
+      "chips": [
+        [
+          "wildcard",
+          17
+        ],
+        [
+          "bboost",
+          19
+        ],
+        [
+          "3xc",
+          25
+        ],
+        [
+          "freehit",
+          29
+        ],
+        [
+          "wildcard",
+          36
+        ]
+      ],
+      "limited": 0
+    },
+    {
+      "season": "2024-25",
+      "quantile": 0.9,
+      "seed": 1,
+      "total": 2314.0,
+      "chips": [
+        [
+          "bboost",
+          1
+        ],
+        [
+          "freehit",
+          13
+        ],
+        [
+          "wildcard",
+          17
+        ],
+        [
+          "3xc",
+          25
+        ],
+        [
+          "wildcard",
+          36
+        ]
+      ],
+      "limited": 0
+    },
+    {
+      "season": "2024-25",
+      "quantile": 0.9,
+      "seed": 2,
+      "total": 2370.0,
+      "chips": [
+        [
+          "wildcard",
+          17
+        ],
+        [
+          "bboost",
+          20
+        ],
+        [
+          "freehit",
+          24
+        ],
+        [
+          "3xc",
+          25
+        ],
+        [
+          "wildcard",
+          36
+        ]
+      ],
+      "limited": 0
+    },
+    {
+      "season": "2024-25",
+      "quantile": 0.9,
+      "seed": 3,
+      "total": 2327.0,
+      "chips": [
+        [
+          "wildcard",
+          17
+        ],
+        [
+          "bboost",
+          23
+        ],
+        [
+          "3xc",
+          25
+        ],
+        [
+          "freehit",
+          34
+        ],
+        [
+          "wildcard",
+          36
+        ]
+      ],
+      "limited": 0
+    },
+    {
+      "season": "2025-26",
+      "quantile": 0.6,
+      "seed": 0,
+      "total": 986.0,
+      "chips": [
+        [
+          "3xc",
+          1
+        ],
+        [
+          "wildcard",
+          2
+        ],
+        [
+          "freehit",
+          4
+        ],
+        [
+          "bboost",
+          18
+        ]
+      ],
+      "limited": 0
+    },
+    {
+      "season": "2025-26",
+      "quantile": 0.6,
+      "seed": 1,
+      "total": 980.0,
+      "chips": [
+        [
+          "3xc",
+          1
+        ],
+        [
+          "wildcard",
+          2
+        ],
+        [
+          "freehit",
+          6
+        ],
+        [
+          "bboost",
+          18
+        ]
+      ],
+      "limited": 0
+    },
+    {
+      "season": "2025-26",
+      "quantile": 0.6,
+      "seed": 2,
+      "total": 974.0,
+      "chips": [
+        [
+          "3xc",
+          1
+        ],
+        [
+          "wildcard",
+          2
+        ],
+        [
+          "freehit",
+          6
+        ],
+        [
+          "bboost",
+          18
+        ]
+      ],
+      "limited": 0
+    },
+    {
+      "season": "2025-26",
+      "quantile": 0.6,
+      "seed": 3,
+      "total": 995.0,
+      "chips": [
+        [
+          "3xc",
+          1
+        ],
+        [
+          "wildcard",
+          2
+        ],
+        [
+          "freehit",
+          4
+        ],
+        [
+          "bboost",
+          18
+        ]
+      ],
+      "limited": 0
+    },
+    {
+      "season": "2025-26",
+      "quantile": 0.75,
+      "seed": 0,
+      "total": 988.0,
+      "chips": [
+        [
+          "wildcard",
+          2
+        ],
+        [
+          "3xc",
+          4
+        ],
+        [
+          "freehit",
+          15
+        ],
+        [
+          "bboost",
+          18
+        ]
+      ],
+      "limited": 0
+    },
+    {
+      "season": "2025-26",
+      "quantile": 0.75,
+      "seed": 1,
+      "total": 991.0,
+      "chips": [
+        [
+          "wildcard",
+          2
+        ],
+        [
+          "3xc",
+          4
+        ],
+        [
+          "freehit",
+          15
+        ],
+        [
+          "bboost",
+          18
+        ]
+      ],
+      "limited": 0
+    },
+    {
+      "season": "2025-26",
+      "quantile": 0.75,
+      "seed": 2,
+      "total": 978.0,
+      "chips": [
+        [
+          "3xc",
+          4
+        ],
+        [
+          "wildcard",
+          9
+        ],
+        [
+          "bboost",
+          12
+        ],
+        [
+          "freehit",
+          17
+        ]
+      ],
+      "limited": 0
+    },
+    {
+      "season": "2025-26",
+      "quantile": 0.75,
+      "seed": 3,
+      "total": 960.0,
+      "chips": [
+        [
+          "wildcard",
+          3
+        ],
+        [
+          "3xc",
+          4
+        ],
+        [
+          "bboost",
+          15
+        ],
+        [
+          "freehit",
+          17
+        ]
+      ],
+      "limited": 0
+    },
+    {
+      "season": "2025-26",
+      "quantile": 0.9,
+      "seed": 0,
+      "total": 925.0,
+      "chips": [
+        [
+          "wildcard",
+          17
+        ],
+        [
+          "bboost",
+          18
+        ],
+        [
+          "3xc",
+          19
+        ]
+      ],
+      "limited": 0
+    },
+    {
+      "season": "2025-26",
+      "quantile": 0.9,
+      "seed": 1,
+      "total": 915.0,
+      "chips": [
+        [
+          "wildcard",
+          17
+        ],
+        [
+          "bboost",
+          18
+        ],
+        [
+          "3xc",
+          19
+        ]
+      ],
+      "limited": 0
+    },
+    {
+      "season": "2025-26",
+      "quantile": 0.9,
+      "seed": 2,
+      "total": 905.0,
+      "chips": [
+        [
+          "wildcard",
+          17
+        ],
+        [
+          "bboost",
+          18
+        ],
+        [
+          "3xc",
+          19
+        ]
+      ],
+      "limited": 0
+    },
+    {
+      "season": "2025-26",
+      "quantile": 0.9,
+      "seed": 3,
+      "total": 905.0,
+      "chips": [
+        [
+          "freehit",
+          17
+        ],
+        [
+          "wildcard",
+          18
+        ],
+        [
+          "bboost",
+          19
+        ]
+      ],
+      "limited": 0
+    }
+  ],
+  "seasons": [
+    {
+      "season": "2022-23",
+      "quantile": 0.6,
+      "share": 1.0,
+      "planner": [
+        2315.0,
+        2168.0,
+        2189.0,
+        2171.0
+      ],
+      "chips": [
+        2234.0,
+        2280.0,
+        2181.0,
+        2294.0
+      ],
+      "difference": 36.5,
+      "se": 49.13332202623117,
+      "whole": 36.5,
+      "played": [
+        [
+          [
+            "wildcard",
+            3
+          ],
+          [
+            "3xc",
+            4
+          ],
+          [
+            "bboost",
+            6
+          ],
+          [
+            "freehit",
+            8
+          ],
+          [
+            "wildcard",
+            18
+          ]
+        ],
+        [
+          [
+            "freehit",
+            2
+          ],
+          [
+            "wildcard",
+            3
+          ],
+          [
+            "3xc",
+            4
+          ],
+          [
+            "bboost",
+            6
+          ],
+          [
+            "wildcard",
+            18
+          ]
+        ],
+        [
+          [
+            "freehit",
+            2
+          ],
+          [
+            "wildcard",
+            3
+          ],
+          [
+            "3xc",
+            4
+          ],
+          [
+            "bboost",
+            6
+          ],
+          [
+            "wildcard",
+            18
+          ]
+        ],
+        [
+          [
+            "wildcard",
+            3
+          ],
+          [
+            "3xc",
+            4
+          ],
+          [
+            "bboost",
+            6
+          ],
+          [
+            "freehit",
+            8
+          ],
+          [
+            "wildcard",
+            18
+          ]
+        ]
+      ],
+      "limited": 0
+    },
+    {
+      "season": "2023-24",
+      "quantile": 0.6,
+      "share": 1.0,
+      "planner": [
+        2227.0,
+        2376.0,
+        2270.0,
+        2276.0
+      ],
+      "chips": [
+        2389.0,
+        2215.0,
+        2400.0,
+        2349.0
+      ],
+      "difference": 51.0,
+      "se": 73.02396866782851,
+      "whole": 51.0,
+      "played": [
+        [
+          [
+            "wildcard",
+            2
+          ],
+          [
+            "bboost",
+            3
+          ],
+          [
+            "freehit",
+            4
+          ],
+          [
+            "3xc",
+            7
+          ],
+          [
+            "wildcard",
+            23
+          ]
+        ],
+        [
+          [
+            "wildcard",
+            2
+          ],
+          [
+            "bboost",
+            3
+          ],
+          [
+            "freehit",
+            7
+          ],
+          [
+            "3xc",
+            11
+          ],
+          [
+            "wildcard",
+            25
+          ]
+        ],
+        [
+          [
+            "wildcard",
+            2
+          ],
+          [
+            "bboost",
+            3
+          ],
+          [
+            "freehit",
+            4
+          ],
+          [
+            "3xc",
+            7
+          ],
+          [
+            "wildcard",
+            23
+          ]
+        ],
+        [
+          [
+            "wildcard",
+            2
+          ],
+          [
+            "bboost",
+            3
+          ],
+          [
+            "freehit",
+            4
+          ],
+          [
+            "3xc",
+            7
+          ],
+          [
+            "wildcard",
+            24
+          ]
+        ]
+      ],
+      "limited": 0
+    },
+    {
+      "season": "2024-25",
+      "quantile": 0.6,
+      "share": 1.0,
+      "planner": [
+        2307.0,
+        2259.0,
+        2268.0,
+        2294.0
+      ],
+      "chips": [
+        2428.0,
+        2364.0,
+        2347.0,
+        2458.0
+      ],
+      "difference": 117.25,
+      "se": 17.82495909298719,
+      "whole": 117.25,
+      "played": [
+        [
+          [
+            "wildcard",
+            2
+          ],
+          [
+            "bboost",
+            4
+          ],
+          [
+            "freehit",
+            5
+          ],
+          [
+            "3xc",
+            6
+          ],
+          [
+            "wildcard",
+            22
+          ]
+        ],
+        [
+          [
+            "bboost",
+            1
+          ],
+          [
+            "freehit",
+            5
+          ],
+          [
+            "wildcard",
+            6
+          ],
+          [
+            "3xc",
+            9
+          ],
+          [
+            "wildcard",
+            23
+          ]
+        ],
+        [
+          [
+            "wildcard",
+            5
+          ],
+          [
+            "bboost",
+            6
+          ],
+          [
+            "3xc",
+            9
+          ],
+          [
+            "freehit",
+            11
+          ],
+          [
+            "wildcard",
+            23
+          ]
+        ],
+        [
+          [
+            "wildcard",
+            5
+          ],
+          [
+            "bboost",
+            6
+          ],
+          [
+            "3xc",
+            9
+          ],
+          [
+            "freehit",
+            11
+          ],
+          [
+            "wildcard",
+            27
+          ]
+        ]
+      ],
+      "limited": 0
+    },
+    {
+      "season": "2025-26",
+      "quantile": 0.6,
+      "share": 0.5,
+      "planner": [
+        956.0,
+        930.0,
+        858.0,
+        895.0
+      ],
+      "chips": [
+        986.0,
+        980.0,
+        974.0,
+        995.0
+      ],
+      "difference": 74.0,
+      "se": 20.314198646923455,
+      "whole": 148.0,
+      "played": [
+        [
+          [
+            "3xc",
+            1
+          ],
+          [
+            "wildcard",
+            2
+          ],
+          [
+            "freehit",
+            4
+          ],
+          [
+            "bboost",
+            18
+          ]
+        ],
+        [
+          [
+            "3xc",
+            1
+          ],
+          [
+            "wildcard",
+            2
+          ],
+          [
+            "freehit",
+            6
+          ],
+          [
+            "bboost",
+            18
+          ]
+        ],
+        [
+          [
+            "3xc",
+            1
+          ],
+          [
+            "wildcard",
+            2
+          ],
+          [
+            "freehit",
+            6
+          ],
+          [
+            "bboost",
+            18
+          ]
+        ],
+        [
+          [
+            "3xc",
+            1
+          ],
+          [
+            "wildcard",
+            2
+          ],
+          [
+            "freehit",
+            4
+          ],
+          [
+            "bboost",
+            18
+          ]
+        ]
+      ],
+      "limited": 0
+    }
+  ],
+  "difference": 69.6875,
+  "se": 17.633826099762544,
+  "whole": 88.1875,
+  "whole_se": 26.577985682076562
+}

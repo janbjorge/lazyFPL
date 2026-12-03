@@ -6,8 +6,10 @@ auto-subs in bench order, the vice-captain when the captain does not play.
 A port of research/scratch/season_sim.py (solve, score and Sim.play in
 "season" mode) that reads the tables of research.pipeline.weeks.
 
-shortcut: no chips. Rules() are the rules of the old simulator: one free
-transfer, and every price is the player's last value before the deadline.
+Rules() are the rules of the old simulator: one free transfer, no chips,
+and every price is the player's last value before the deadline.
+
+shortcut: the assistant-manager chip of 2024-25 is not played.
 
 Run the old-rule check from the repo root, after research.pipeline.export:
 
@@ -24,6 +26,7 @@ import numpy as np
 from scipy.optimize import Bounds, LinearConstraint, milp
 from scipy.sparse import coo_array
 
+from lazyfpl.domain.planner import Chip
 from research.pipeline.weeks import DEV, FORECASTS, OUT, SQUAD, load
 
 if TYPE_CHECKING:
@@ -31,6 +34,7 @@ if TYPE_CHECKING:
 
     import numpy.typing as npt
 
+    from lazyfpl.domain.planner import Kind
     from research.pipeline.weeks import Player, Week
 
 type Floats = npt.NDArray[np.float64]
@@ -44,6 +48,42 @@ BANK_FROM = "2024-25"  # from this season 5 free transfers can be held, before i
 # gameweeks and points of Rules() on "base" over weeks.DEV from GW6:
 # research/scratch/season_sim_rules.json, "1 FT, no bank, no hits"
 OLD_RULES = (98, 6203.0)
+# season -> its chips: kind, first and last gameweek it can be played in
+# (research/DATA.md section 8)
+CHIPS: Mapping[str, tuple[tuple[Kind, int, int], ...]] = {
+    "2022-23": (
+        ("wildcard", 2, 16),
+        ("wildcard", 18, 38),
+        ("freehit", 2, 38),
+        ("bboost", 1, 38),
+        ("3xc", 1, 38),
+    ),
+    "2023-24": (
+        ("wildcard", 2, 20),
+        ("wildcard", 21, 38),
+        ("freehit", 2, 38),
+        ("bboost", 1, 38),
+        ("3xc", 1, 38),
+    ),
+    "2024-25": (
+        ("wildcard", 2, 19),
+        ("wildcard", 20, 38),
+        ("freehit", 2, 38),
+        ("bboost", 1, 38),
+        ("3xc", 1, 38),
+    ),
+    "2025-26": (
+        ("wildcard", 2, 19),
+        ("wildcard", 20, 38),
+        ("freehit", 2, 19),
+        ("freehit", 20, 38),
+        ("bboost", 1, 19),
+        ("bboost", 20, 38),
+        ("3xc", 1, 19),
+        ("3xc", 20, 38),
+    ),
+}
+TOPPED_UP = ("2025-26", 16)  # every manager's free transfers were set to 5
 _LINK = np.array([1.0, -1.0])  # member - its container in [-1, 0]: no member alone
 _NO_XP = (0.0, 0.0, 0.0)  # the forecast of an owned player without one
 
@@ -55,6 +95,7 @@ class Rules:
     bench_weight: float = 0.1  # weight of the bench in the objective, see solve()
     real_prices: bool = False  # the prices of the game and its sell rule, see play()
     banked: int = 1  # most free transfers in hand; play() sets it for the policy
+    chips: bool = False  # the season's CHIPS are in hand, see play()
 
 
 @dataclasses.dataclass(frozen=True, kw_only=True)
@@ -78,10 +119,18 @@ class Played:
     # forecast name -> horizon-1 xP of the XI plus the captain's once more,
     # for every forecast of the week: the pick valued by each yardstick
     valued: Mapping[str, float]
+    chip: Kind | None = None  # the chip played
 
 
 class Policy(Protocol):
-    """Picks the squad, the XI and the captain of one gameweek, as solve() does."""
+    """Picks the squad, the XI and the captain of one gameweek, as solve() does,
+    and the chip to play, or None.
+
+    chips are the chips in hand that can be played in a horizon of xp:
+    Chip.weeks says in which horizons, and Chip.reserve is 1.0 when the chip
+    can still be played after the last horizon and 0.0 when it cannot (a
+    policy puts its own reserve in its place). () without rules.chips.
+    """
 
     def __call__(
         self,
@@ -94,7 +143,8 @@ class Policy(Protocol):
         owned: Bools,
         free: int | None,
         rules: Rules,
-    ) -> tuple[Bools, Bools, int]: ...
+        chips: Sequence[Chip],
+    ) -> tuple[Bools, Bools, int, Kind | None]: ...
 
 
 def solve(
@@ -107,7 +157,8 @@ def solve(
     owned: Bools,
     free: int | None,
     rules: Rules,
-) -> tuple[Bools, Bools, int]:
+    chips: Sequence[Chip],
+) -> tuple[Bools, Bools, int, None]:
     """The best squad, XI and captain for one gameweek, as a MILP.
 
     xp is players x horizons; the other arrays are per player. free is the
@@ -123,9 +174,11 @@ def solve(
     of 11 from the squad with XI_MIN to XI_MAX per position; one captain,
     from the XI of horizon 1.
 
-    Returns the squad mask, the XI mask of horizon 1 and the captain's index.
-    Raises RuntimeError with the solver's message when there is no solution.
+    Returns the squad mask, the XI mask of horizon 1, the captain's index and
+    None: it plays no chip, whatever `chips` holds. Raises RuntimeError with
+    the solver's message when there is no solution.
     """
+    del chips  # solve() plays no chip: the fourth value is None
     n, horizons = xp.shape
     captains = n * (1 + horizons)  # after the squad and an XI per horizon
     gain = np.zeros(captains + n + 1)  # the last variable counts the paid transfers
@@ -153,7 +206,7 @@ def solve(
     if result.x is None:
         raise RuntimeError(result.message)
     chosen = result.x.round().astype(bool)
-    return chosen[:n], chosen[n : 2 * n], int(np.argmax(result.x[captains:-1]))
+    return chosen[:n], chosen[n : 2 * n], int(np.argmax(result.x[captains:-1])), None
 
 
 def _constraints(
@@ -221,6 +274,7 @@ def score(
     points: Floats,
     minutes: Floats,
     position: Ints,
+    chip: Kind | None = None,  # the chip played, scored as play() says
 ) -> Score:
     """The real scoring of one gameweek, for player indices into the arrays.
 
@@ -230,10 +284,11 @@ def score(
     captain's points count twice; when he did not play, the vice-captain's
     do; when neither played, nobody's.
     """
+    boost = chip == "bboost"
     team = list(xi)
     count = np.bincount(position[team], minlength=4)
     for sub in bench:
-        if minutes[sub] <= 0:
+        if boost or minutes[sub] <= 0:
             continue
         for slot, player in enumerate(team):
             if minutes[player] > 0:
@@ -245,9 +300,14 @@ def score(
                 team[slot], count = sub, after
                 break
     picked, fielded = float(points[list(xi)].sum()), float(points[team].sum())
+    benched = float(points[list(bench)].sum()) if boost else 0.0
     extra = float(next((points[p] for p in (captain, vice) if minutes[p] > 0), 0.0))
+    extra *= 2 if chip == "3xc" else 1
     return Score(
-        total=fielded + extra, xi=picked, autosubs=fielded - picked, captain=extra
+        total=fielded + benched + extra,
+        xi=picked,
+        autosubs=fielded - picked,
+        captain=extra,
     )
 
 
@@ -267,6 +327,7 @@ class _Held:
     bought: Mapping[int, float]  # id -> the price he was bought at
     bank: float
     free: int
+    chips: tuple[tuple[Kind, int, int], ...]  # in hand, as in CHIPS
 
 
 def play(
@@ -311,6 +372,24 @@ def play(
     np.random.default_rng([seed, the season's first year]); the policy plays
     that first week from it like any later week, with 1 free transfer. One
     (noise, seed) pair is one path through the seasons.
+
+    Under rules.chips the season starts with its CHIPS in hand, and the
+    policy gets those it can play in a horizon (see Policy). A chip is in
+    hand until it is played or its last gameweek has passed. The chip the
+    policy returns is played by the game's rules and is in Played.chip:
+    - "3xc": the captain's points count three times; the vice-captain's
+      when the captain did not play.
+    - "bboost": the points of the bench are added.
+    - "wildcard": no transfer of the week is paid for.
+    - "freehit": the week is played with the returned squad, which must fit
+      the budget as any pick; no transfer is paid for; the squad held
+      before, the prices it was bought at and the bank stay as they were.
+    After a wildcard or a free hit the free transfers are those the week
+    had, and 1 in the seasons before BANK_FROM. In the gameweek TOPPED_UP
+    the week has 5 free transfers, whatever was in hand. Played.valued does
+    not count a chip. Raises RuntimeError when the policy returns a chip
+    that is not among those it was given, or one that cannot be played in
+    the first horizon. The noisy first squad is built without a chip.
     """
     played: list[Played] = []
     held: _Held | None = None
@@ -349,7 +428,8 @@ class _Noisy:
         owned: Bools,
         free: int | None,
         rules: Rules,
-    ) -> tuple[Bools, Bools, int]:
+        chips: Sequence[Chip],
+    ) -> tuple[Bools, Bools, int, None]:
         return solve(
             xp + self.rng.normal(0.0, self.noise, xp.shape),
             position=position,
@@ -359,6 +439,7 @@ class _Noisy:
             owned=owned,
             free=free,
             rules=rules,
+            chips=chips,
         )
 
 
@@ -396,9 +477,13 @@ def _play(
     }
     owned = np.array([held is not None and p.id in held.squad for p in players])
     budget = held.bank + price[owned].sum() if held else BUDGET
-    free = held.free if held else None
     cap = (5 if week.season >= BANK_FROM else 2) if rules.bank else 1
-    squad, picked, captain = policy(
+    free = held.free if held else None
+    if held and (week.season, week.gameweek) == TOPPED_UP:
+        free = cap  # 5 under rules.bank; without it 1, what is in hand anyway
+    hand = held.chips if held else (CHIPS[week.season] if rules.chips else ())
+    horizons = range(week.gameweek, week.gameweek + xp[forecast].shape[1])
+    squad, picked, captain, chip = policy(
         xp[forecast],
         position=position,
         team=np.array([p.team for p in players], dtype=np.int64),
@@ -407,7 +492,23 @@ def _play(
         owned=owned,
         free=free,
         rules=dataclasses.replace(rules, banked=cap),
+        chips=[
+            Chip(
+                kind=kind,
+                weeks=tuple(start <= gameweek <= end for gameweek in horizons),
+                reserve=1.0 if end > horizons[-1] else 0.0,
+            )
+            for kind, start, end in hand
+            if start <= horizons[-1] and end >= horizons[0]
+        ],
     )
+    used = next(
+        (one for one in hand if one[0] == chip and one[1] <= week.gameweek <= one[2]),
+        None,
+    )
+    if chip is not None and used is None:
+        msg = f"{chip} cannot be played in {week.season} GW{week.gameweek}"
+        raise RuntimeError(msg)
     first = xp[forecast][:, 0]
     xi = np.flatnonzero(picked)
     vice = next(i for i in xi[np.argsort(-first[xi], kind="stable")] if i != captain)
@@ -424,9 +525,18 @@ def _play(
         points=points,
         minutes=np.array([p.minutes for p in players]),
         position=position,
+        chip=chip,
     )
+    swapped = chip in {"wildcard", "freehit"}  # buys are free, see play()
     moved = int((squad & ~owned).sum()) if free is not None else 0
-    paid = max(0, moved - free) if free is not None else 0
+    paid = max(0, moved - free) if free is not None and not swapped else 0
+    if free is None:
+        after = 1
+    elif swapped:
+        after = free if week.season >= BANK_FROM else 1
+    else:
+        after = min(cap, max(free - moved, 0) + 1)
+    hand = tuple(one for one in hand if one != used)
     one = Played(
         season=week.season,
         gameweek=week.gameweek,
@@ -440,7 +550,13 @@ def _play(
             name: float(values[xi, 0].sum() + values[captain, 0])
             for name, values in xp.items()
         },
+        chip=chip,
     )
+    if chip == "freehit" and held:
+        # the held squad comes back, with this week's records
+        records = {p.id: p for p in players if p.id in held.squad}
+        return one, dataclasses.replace(held, squad=records, free=after, chips=hand)
+    # a free hit in the week a squad is built has none to go back to: it is kept
     return one, _Held(
         squad={players[i].id: players[i] for i in np.flatnonzero(squad)},
         bought={
@@ -448,7 +564,8 @@ def _play(
             for i in np.flatnonzero(squad)
         },
         bank=budget - price[squad].sum(),
-        free=min(cap, max(free - moved, 0) + 1) if free is not None else 1,
+        free=after,
+        chips=hand,
     )
 
 

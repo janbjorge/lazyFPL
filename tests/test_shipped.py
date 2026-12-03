@@ -8,6 +8,7 @@ import pytest
 from lazyfpl.domain import planner
 from research.pipeline import season, shipped
 from tests.test_season import (
+    KINDS,
     NOBODY,
     POSITION,
     RISERS,
@@ -30,7 +31,7 @@ HITS = season.Rules(hits=True, bank=True, banked=5)
 def play(policy: Policy, xp: Floats, owned: Bools, free: int | None) -> float:
     """What solve() and plan() count for the policy's pick of one week."""
     budget = float(PRICE[owned].sum()) + 1.0 if owned.any() else season.BUDGET
-    squad, xi, captain = policy(
+    squad, xi, captain, _ = policy(
         xp,
         position=POSITION,
         team=TEAM,
@@ -39,6 +40,7 @@ def play(policy: Policy, xp: Floats, owned: Bools, free: int | None) -> float:
         owned=owned,
         free=free,
         rules=HITS,
+        chips=(),
     )
     assert (int(squad.sum()), int(xi.sum()), int((xi & ~squad).sum())) == (15, 11, 0)
     assert xi[captain]
@@ -62,7 +64,7 @@ def test_pick_is_as_good_as_solve_over_one_week(owned: Bools, free: int | None) 
 
 
 def test_pick_takes_no_hit_when_the_rules_have_none() -> None:
-    squad, _, _ = shipped.pick(
+    squad, _, _, _ = shipped.pick(
         rising(RISERS),
         position=POSITION,
         team=TEAM,
@@ -71,6 +73,7 @@ def test_pick_takes_no_hit_when_the_rules_have_none() -> None:
         owned=OWNED,
         free=1,
         rules=season.Rules(),
+        chips=(),
     )
     assert int((squad & ~OWNED).sum()) <= 1
 
@@ -83,3 +86,39 @@ def test_play_runs_a_season_on_the_policy() -> None:
     )
     assert [one.gameweek for one in played] == [1, 2]
     assert played[1].transfers >= 1
+
+
+def test_chip_pick_without_chips_is_pick() -> None:
+    policies: tuple[Policy, ...] = (shipped.pick, shipped.ChipPick(reserves={}))
+    plain, chipped = (
+        (squad.tolist(), xi.tolist(), captain, chip)
+        for squad, xi, captain, chip in (
+            policy(
+                rising(RISERS),
+                position=POSITION,
+                team=TEAM,
+                price=PRICE,
+                budget=float(PRICE[OWNED].sum()) + 1.0,
+                owned=OWNED,
+                free=1,
+                rules=HITS,
+                chips=(),
+            )
+            for policy in policies
+        )
+    )
+    assert chipped == plain
+
+
+@pytest.mark.parametrize(
+    ("reserve", "plays"), [(1000.0, False), (0.0, True)], ids=["too high", "zero"]
+)
+def test_chip_pick_plays_a_chip_only_when_it_gains_its_reserve(
+    reserve: float, *, plays: bool
+) -> None:
+    played = season.play(
+        [week(1), week(2, RISERS), week(3, RISERS)],
+        rules=season.Rules(chips=True),
+        policy=shipped.ChipPick(reserves=dict.fromkeys(KINDS, reserve)),
+    )
+    assert any(one.chip is not None for one in played) == plays

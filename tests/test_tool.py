@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 import numpy as np
 
 from research.pipeline import season, tool
@@ -20,11 +22,14 @@ from tests.test_season import (
     week,
 )
 
+if TYPE_CHECKING:
+    from lazyfpl.domain.planner import Kind
+
 OWNED = np.isin(np.arange(N), SQUAD)
 
 
-def indices(result: tuple[season.Bools, season.Bools, int]) -> Pick:
-    squad, xi, captain = result
+def indices(result: tuple[season.Bools, season.Bools, int, Kind | None]) -> Pick:
+    squad, xi, captain, _ = result
     return np.flatnonzero(squad).tolist(), np.flatnonzero(xi).tolist(), captain
 
 
@@ -38,6 +43,7 @@ def test_pick_takes_the_squad_of_solve_when_there_is_none() -> None:
         owned=NOBODY,
         free=None,
         rules=PLAIN,
+        chips=(),
     )
     assert indices(result) == FIRST
 
@@ -53,6 +59,7 @@ def transfer(risers: dict[int, float], free: int) -> Pick:
             owned=OWNED,
             free=free,
             rules=season.Rules(hits=True),
+            chips=(),
         )
     )
 
@@ -76,6 +83,7 @@ def test_pick_keeps_the_squad_when_no_swap_gains() -> None:
         owned=OWNED,
         free=1,
         rules=PLAIN,
+        chips=(),
     )
     assert indices(result) == FIRST
 
