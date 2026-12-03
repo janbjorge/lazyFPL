@@ -17,9 +17,13 @@ Statuses: `todo`, `doing`, `done`, `blocked` (names what blocks it),
 ## 1. State (rewrite this block at the end of every session)
 
 - **Updated:** 2026-12-03.
-- **Stage:** phases 3 and 8 are done and committed. Phase 4 (chips) is
-  next.
-- **Next action:** the main session runs the ready check for T4.1.
+- **Stage:** phases 3 and 8 are done, committed and pushed. Phase 4:
+  the gate passes (chips add 69.7 points per chip set, SE 17.6; LEDGER.md
+  row "chips on the scoreboard"). T4.0, T4.1 and T4.3 are done and
+  committed. T4.2 (the tool reads the chips in hand and prints the chip
+  to play) is not started.
+- **Next action:** T4.2. It needs one real `my-team` response to
+  confirm the field names of the chips, so it needs jb logged in.
 - **In progress:** nothing running. No worker is active.
 - **Not committed (`git status`, 2026-12-03):** nothing.
 - **Outside the repo:** the manager sample,
@@ -109,9 +113,10 @@ only when the gate of the phase before it is met or jb waives it.
 
 | ID | Task | Needs | Done when | Status | Owner |
 |---|---|---|---|---|---|
-| T4.1 | Chip variables and reserve values in the planner | T3.5 | A toy test per chip passes | todo | |
-| T4.2 | Read available chips from `my-team` | T3.4 | Field shape confirmed on a real response | todo | |
-| T4.3 | Scoreboard scores chips; reserves tuned leaving one season out | T4.1 | **Gate:** 20 points or more per chip set, paired, with its SE | todo | |
+| T4.0 | Chip rules per season from the snapshots and the official pages | | DATA.md section 8 | done | Opus worker |
+| T4.1 | Chip variables and reserve values in the planner. The tests (brute force over every squad and every way to play the chips) are by one worker, the program by another | T3.5 | `uv run pytest tests/test_planner.py -q`: a test per chip and the brute-force cases pass | done | Opus workers (2) |
+| T4.2 | Read the chips in hand from `my-team`; `fpl team` and `fpl shadow` pass them and print the chip played; `Decision` gets a chip field | T4.1 | Field shape confirmed on a real response | todo | |
+| T4.3 | T4.3a: the replay engine plays chips by each season's rules (PLAN.md section 5). T4.3b: the policy passes the chips in hand; reserves tuned leaving one season out; scoreboard run | T4.1 | **Gate:** 20 points or more per chip set, paired, with its SE | done: gate passes, +69.7 per chip set (SE 17.6) on 4 paths | Opus workers |
 
 ### Phase 7: injury flags (PLAN.md section 8)
 
@@ -270,6 +275,7 @@ A worker does not edit this file.
 | Season simulator and its old-rule check (6,203) | `research/pipeline/season.py`; `uv run python -m research.pipeline.season` |
 | Policy `tool`: the old decision rule, kept as the baseline (its check against the old production code, `toolcheck.py`, was deleted with that code in T3.4b after 20 of 20 gameweeks agreed) | `research/pipeline/tool.py` |
 | Forward log of the shadow team (phase 8) | `<FPL_DATA>/decisions.jsonl`; `fpl shadow` writes a gameweek, `fpl log` scores the finished ones; `lazyfpl/domain/shadow.py` |
+| Chips: rules per season, the replay policy and the gate run | DATA.md section 8; `research/pipeline/shipped.py` `ChipPick`; `uv run python -m research.pipeline.chips` (about 21 minutes on 6 cores, after the scoreboard); `research/results/chips.json` |
 | Planner (shipped) and the scoreboard policy `planner` that calls it | `lazyfpl/domain/planner.py`; `research/pipeline/shipped.py` |
 | Scoreboard | `research/results/scoreboard.json`; `uv run python -m research.pipeline.scoreboard` (about 7 minutes on 10 cores; 80 seconds before the policy `planner` was added) |
 | Old season simulator (exploratory, frozen) | `research/scratch/season_sim.py EXP` |
@@ -294,6 +300,7 @@ A worker does not edit this file.
 | 2026-12-03 | Phase 2: strict season simulator (reproduces the old 6,203), real prices and sell rule, policy `tool` checked against production, scoreboard over 16 paths. `milp` ends 279.6 points a season below the top-1% line with no chips | LEDGER.md row "scoreboard (phase 2)", `results/scoreboard.json` |
 | 2026-12-03 | Phase 3: the planner (`lazyfpl/domain/planner.py`), one program over the lookahead; xP per gameweek; `fpl squad` and `fpl team` print its plan; the old search and the public team source deleted. On the scoreboard `planner` beats `tool` by 2.339 points a gameweek and ties `milp` (+0.021, SE 0.251); it ends 284.7 points a season below the top-1% line with no chips | LEDGER.md row "scoreboard: planner (T3.5, T3.5b)" |
 | 2026-12-03 | Phase 8: the forward log. The tool carries a shadow team on paper: `fpl shadow` records its decision before each deadline, `fpl log` scores finished gameweeks by the real rules against the average manager and the gain of the top-1% line | PLAN.md section 9 |
+| 2026-12-03 | Phase 4 (but for T4.2): chips in the planner and in the replay. On 4 paths chips add 69.7 points per chip set (SE 17.6) and 88.2 per whole season; the planner's edge to the top-1% line goes from −286.6 to −198.4 | LEDGER.md row "chips on the scoreboard (T4.3, the phase 4 gate)" |
 
 ## 9. Session log
 
@@ -304,3 +311,4 @@ A worker does not edit this file.
 | 2026-12-03 | Phase 2 with five Opus workers, one task each: T2.1a, T2.1b, T2.2, T2.3, T2.4 done and checked; scoreboard run; D17: go; phase 2 committed | nothing |
 | 2026-12-03 | Phase 3 with Opus workers, one task each: T3.2, T3.2b, T3.3, T3.4a, T3.4b, T3.4c, T3.5, T3.5b; contracts and tests by the main session (T3.1). Tool tasks ran in the main checkout with file lists that did not overlap, not in worktrees | nothing; D18 to D20 answered, phase 3 committed |
 | 2026-12-03 | Phase 8 with Opus workers, one task each: T8.1a, T8.1b, T8.2a, T8.2b; PLAN.md section 9 rewritten for a shadow team (D5) before the build | nothing; D21 and D22 answered, phase 8 committed. Not run on real data yet |
+| 2026-12-03 | Phase 4 with Opus workers: T4.0, T4.1 (tests by one worker, program by another), T4.1c (timings), T4.3a (the same split), T4.3b code. The gate run is not started | T4.2. The runs are done (jb allowed them): the gate passes; phase 4 is committed |

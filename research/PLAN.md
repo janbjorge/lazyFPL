@@ -252,39 +252,62 @@ them; `tests/golden/*.txt` are regenerated.
 expected points per set (R), but it chose weeks with knowledge of later
 forecasts, so that number is too high.
 
-**Rules (R, 2025-26 snapshot):** two sets. `wildcard` and `freehit`
-GW2-19 and GW20-38; `bboost` and `3xc` GW1-19 and GW20-38. Earlier
-seasons: one set plus two wildcards (U, to confirm from `chip_plays`).
+**Rules per season (DATA.md section 8, T4.0):**
 
-**In the program:** one 0/1 variable per chip per week, at most one chip
-a week, each chip at most once per window.
+| Season | Wildcard | Free hit | Bench boost, triple captain | Free transfers after a wildcard or free hit |
+|---|---|---|---|---|
+| 2022-23 | 2: GW2-16, GW18-38 (I) | 1: GW2-38 | 1 each: GW1-38 (I) | 1 (R) |
+| 2023-24 | 2: GW2-20, GW21-38 (I) | 1: GW2-38 | 1 each: GW1-38 (I) | 1 (R) |
+| 2024-25 | 2: GW2-19, GW20-38 (R) | 1: GW2-38 (R) | 1 each: GW1-38 (R) | as before the chip (R) |
+| 2025-26 | 2: GW2-19, GW20-38 (R) | 2: GW2-19, GW20-38 (R) | 2 each: GW1-19, GW20-38 (R) | as before the chip (I) |
 
-- Triple Captain: the captain's xP counts once more in that week.
-- Bench Boost: the bench counts in full in that week.
+One chip a gameweek. Not modelled: the assistant-manager chip of
+2024-25; the rule that a free hit cannot be played in both GW19 and
+GW20 of 2025-26 is the caller's to keep.
+
+**In the planner (T4.1):** `Problem.chips` holds the chips in hand, each a
+`Chip(kind, weeks, reserve)`: the planned weeks in which it may be
+played, and its reserve. One 0/1 variable per chip and week; a chip at
+most once, a week at most one chip. `Week.chip` names the chip played.
+
+- Triple captain: the captain's xP counts a third time in that week.
+- Bench boost: the bench counts in full in that week.
 - Wildcard: that week's buys are free.
-- Free Hit: that week uses its own squad variables with the budget of
-  the current squad; the squad flow skips the week.
+- Free hit: that week is played by a squad of its own, bought with the
+  bank plus what the held squad raises; the held squad makes no
+  transfer and the next week starts from it.
+- After a wildcard or free hit the next week has the free transfers of
+  before (`Rules.chip_keeps_free`), or 1 under the rules before 2024-25.
 
-**When to hold:** a chip costs its reserve value in the objective, so it
-is played only where it gains more than it should fetch later. The
+**When to hold:** a played chip takes its reserve off the objective, so
+it is played only where it gains more than it should fetch later. The
 reserve is a quantile of that chip's weekly gain in the other seasons'
-replays, tuned leave-one-season-out. In the window's last week the
-reserve is zero.
+replays, tuned leave-one-season-out. When the chip's window ends inside
+the plan, its reserve is zero.
 
-**Build:**
+**Tests:** the brute force of the planner tests is extended to chips:
+every squad, every way to play the chips in hand, over 1 and 2 weeks.
+The tests are written by one worker and the program by another.
 
-1. Chip variables and reserves in `planner.py`; `Problem` gets
-   `chips` (available, with their windows).
-2. `adapters/fpl_team.py:42-55`: parse the chips still available from
-   `my-team/{entry}/` (U: field shape).
-3. The scoreboard scores chips with the real rules.
-4. `fpl team` prints one line per chip: gain this week, reserve, play
-   or hold.
+**Tasks:**
+
+1. T4.1: chips in `planner.py` (contract, the brute-force tests, the
+   program).
+2. T4.2: `adapters/fpl_team.py` reads the chips in hand from
+   `my-team/{entry}/` (U: field shape, needs one real response);
+   `fpl team` and `fpl shadow` pass them and print the chip played; the
+   shadow team's `Decision` gets a chip field.
+3. T4.3a: the replay engine plays chips by the real rules of each
+   season (the table above; in 2025-26 GW16 every manager's free
+   transfers were topped up to five).
+4. T4.3b: the policy passes the chips in hand, reserves are tuned
+   leaving one season out, and the scoreboard is run.
 
 **Gate:** realised edge to the line rises by ≥ 20 points per set, paired
 against the planner without chips, with its SE.
 
-**Size (I):** about 150 lines plus tests.
+**Size (I):** about 150 lines in the planner plus tests; the replay and
+the tuning about as much again.
 ## 6. Phase 5: forecasts four to eight weeks out
 
 **Why:** with perfect forecasts, planning 6 weeks beats 3 by 5.13 per GW

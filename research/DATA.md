@@ -218,3 +218,124 @@ Rows per season, before any filtering:
   - **The sample cannot be redrawn.** Ids come from the system random
     source: a fixed seed, as PLAN.md section 2 said, would let anyone
     recover each id from the line order.
+
+## 8. Chips per season (2026-12-03, T4.0)
+
+- **Sources.** fplcache `bootstrap-static`: the top-level `chips` list,
+  each event's `chip_plays` and `game_settings`. Read: `season_end` of
+  2022-23 to 2024-25, `gw01`-`gw19` of 2025-26, every `gwNN` for when
+  `chips` appears. Plus premierleague.com pages, quoted below. Scripts were
+  throwaway (`/tmp/t40_*.py`, LEDGER row "chips per season").
+- **What the snapshots hold** (R):
+  - `chips` is absent in every 2022-23 and 2023-24 snapshot and in 2024-25
+    `gw01`-`gw15`. It appears from 2024-25 `gw16`; `manager` joins it at
+    `gw23`.
+  - `chip_plays` counts plays per chip per event. The 2025-26 `gw19`
+    snapshot has it for GW1-18; GW19 is not yet played there, so U.
+  - `game_settings.max_extra_free_transfers` is 4 in 2024-25 and 2025-26.
+    It is absent in 2022-23 and 2023-24.
+- **Windows** are the gameweeks a chip can be active. Plays: the sum of
+  `chip_plays` over the window; share: plays / `total_players` of that
+  snapshot. No play of any chip falls outside the windows below.
+
+| Season | Chip | How many | Window (GW) | Plays (share) | Source |
+|---|---|---|---|---|---|
+| 2022-23 | wildcard | 2 (R) | 2-16, 18-38 (I) | 4,365,220 (0.381); 4,053,176 (0.354) | [2667053](https://www.premierleague.com/en/news/2667053), chip_plays |
+| 2022-23 | freehit | 1 (I) | 2-38 (R) | 5,007,535 (0.437) | 2667053, chip_plays |
+| 2022-23 | bboost, 3xc | 1 each (I) | 1-38 (I) | 4,980,135 (0.435); 6,528,401 (0.570) | chip_plays |
+| 2023-24 | wildcard | 2 (R) | 2-20, 21-38 (I) | 4,860,956 (0.446); 4,314,679 (0.396) | [3568527](https://www.premierleague.com/en/news/3568527), [3841904](https://www.premierleague.com/en/news/3841904), chip_plays |
+| 2023-24 | freehit | 1 (R) | 2-38 (R) | 5,010,775 (0.459) | 3568527, [816951](https://www.premierleague.com/en/news/816951) |
+| 2023-24 | bboost, 3xc | 1 each (I) | 1-38 (I) | 4,966,539 (0.455); 6,212,637 (0.570) | chip_plays |
+| 2024-25 | wildcard | 2 (R) | 2-19, 20-38 (R) | 5,475,129 (0.476); 4,390,821 (0.382) | `chips` |
+| 2024-25 | freehit | 1 (R) | 2-38 (R) | 5,021,006 (0.437) | `chips` |
+| 2024-25 | bboost, 3xc | 1 each (R) | 1-38 (R) | 5,016,414 (0.436); 6,733,362 (0.585) | `chips` |
+| 2024-25 | manager | 1 (R) | 24-38 (R) | 4,902,508 (0.426) | `chips`, [4230266](https://www.premierleague.com/en/news/4230266) |
+| 2025-26 | wildcard, freehit | 2 each (R) | 2-19, 20-38 (R) | GW2-18: 5,726,578 (0.450); 3,767,256 (0.296) | `chips`, [4362027](https://www.premierleague.com/en/news/4362027/whats-new-in-202526-fantasy-two-sets-of-chips) |
+| 2025-26 | bboost, 3xc | 2 each (R) | 1-19, 20-38 (R) | GW1-18: 4,498,385 (0.353); 6,120,626 (0.481) | `chips`, 4362027 |
+
+- **How the windows were read.**
+  - 2022-23 (2667053, 06 Jul 2022, R): "The Wildcard chip can be used twice
+    a season." "The first Wildcard will be available from the start of the
+    season until Sat 12 Nov 13:30." "The second Wildcard will be available
+    after Mon 26 Dec 13:30 in readiness for the January transfer window
+    opening". Free Hit: "(available from Gameweek 2)".
+  - 2022-23 World Cup (2667053, R): "Unlimited free transfers can also be
+    made between Sat 12 Nov 13:30 and Mon 26 Dec 13:30". The snapshot's
+    deadlines are GW16 2022-11-12T11:00Z and GW17 2022-12-26T11:00Z (R; the
+    article's 13:30 differs). So GW17 is a free-transfer week without a
+    wildcard (I): its `chip_plays` has no `wildcard` entry (R).
+  - 2023-24 (3568527, 05 Jul 2023, R): "The first Wildcard will be
+    available from the start of the season until the Gameweek 20 deadline
+    on Saturday 30 December." 3841904 (28 Dec 2023, R): "The second
+    Wildcard of 2023/24 is immediately available for managers to use after
+    Saturday 30 December 11:00 GMT". The GW20 deadline is
+    2023-12-30T11:00Z (R).
+  - Reading a deadline as a window (I): a chip played before the GWn
+    deadline is active in GWn. That matches 2025-26, where "this first set
+    of chips must be played before the Gameweek 19 deadline" (4362027, R)
+    and `stop_event` is 19.
+  - Free Hit count 2023-24 (816951, 15 Apr 2024, R): "It can only be used
+    once a season." The counts marked I for bboost, 3xc and 2022-23
+    freehit are not stated on any page fetched.
+- **Free transfers after a wildcard or a free hit.**
+  - 2022-23 (2667053, R): "Please note that when playing either a Wildcard
+    or your Free Hit chip, any saved free transfers will be lost." "You will
+    be back to the usual 1 free transfer the following Gameweek."
+  - 2023-24 (3568527, R): the same two sentences, "the usual one free
+    transfer". 816951 (R): "Be aware that when playing your Free Hit chip,
+    any free transfers carried over from previous Gameweeks will be lost."
+  - Banking limit before 2024-25: two (R, 4059225: "This is an increase
+    from two.").
+  - 2024-25 ([4059225](https://www.premierleague.com/en/news/4059225),
+    14 Aug 2024, R): "Firstly, FPL managers will now be able to bank FIVE
+    free transfers." "Secondly, you will KEEP your banked transfers even
+    when you play a chip." Its example: "four free transfers saved ahead
+    of Gameweek 29", a Free Hit in GW29, then "still have four free
+    transfers for Gameweek 30".
+  - 2025-26: no page dated in that season states the rule (U). The
+    2026-27 page [2174900](https://www.premierleague.com/en/news/2174900)
+    (20 Jul 2026, R): "When playing either a Wildcard or your Free Hit
+    chip, you will KEEP your banked transfers." The snapshot's
+    `max_extra_free_transfers` is 4, as in 2024-25 (R). So the 2024-25
+    rule held (I).
+  - **Answer:** before 2024-25, 1. From 2024-25, the number held in the
+    chip week, without the +1 (R, the 4 to 4 example). Fantasy Football
+    Scout quotes the FPL rules page (third party, 13 Mar 2025): "If you
+    had 2 saved free transfers, you will still have 2 saved free transfers
+    the Gameweek after playing the chip." The FPL rules page itself
+    (fantasy.premierleague.com/help/rules) is rendered by script and
+    returned no text (U).
+- **Other chip rules.**
+  - **One chip a gameweek.** 2024-25 ([4192707](https://www.premierleague.com/en/news/4192707),
+    31 Jan 2025, R): "Remember, you can only play one chip in a Gameweek."
+    2026-27 (2174900, R): "Only one chip can be played in a Gameweek."
+    2022-23, 2023-24 and 2025-26: no page found (U).
+  - **Gameweek 1.** `chip_plays` of GW1 holds only `bboost` and `3xc` in
+    all four seasons (R). 2174900 (2026-27, R): the Wildcard "can't be
+    cancelled once played or played in Gameweek 1"; "The Free Hit can't be
+    played in Gameweek 1."
+  - **Free Hit in consecutive gameweeks** (2025-26, 4362027, R): "you
+    cannot play this chip in both Gameweek 19 and Gameweek 20." Before
+    2025-26 there was one Free Hit, so the case does not arise.
+  - **Free Hit squad** (816951, R): "their 15-man line-up is returned to
+    how it was at the start of the Gameweek for the next deadline."
+  - **AFCON top-up 2025-26** ([4373187](https://www.premierleague.com/en/news/4373187/whats-new-for-202526-changes-in-fantasy-premier-league),
+    10 Aug 2025, R): "Their total number of free transfers in Fantasy will
+    be topped up to the maximum possible number of five in Gameweek 16".
+  - **Assistant manager, 2024-25 only** (not modelled). `chips`: id 6,
+    GW24-38, adds a 16th squad slot for one of 20 `MNG` elements (R).
+    4230266 (27 Jan 2025, R): "your chosen Assistant Manager will join
+    your team for three consecutive Gameweeks." "During the time when the
+    Assistant Manager chip is active, you will NOT be able to use any other
+    chip." `chip_plays` `manager` per GW24-38 (R): 1,177,726; 901,391;
+    390,248; 352,459; 293,173; 105,465; 276,833; 275,454; 286,588;
+    195,973; 111,707; 197,884; 188,132; 76,895; 72,580. These count
+    activations, not active weeks (I: GW25 is below GW24). 4362027 (R):
+    "There will be no Assistant Manager chip in Fantasy this season."
+- **Quirks.**
+  - 2022-23 GW7 has empty `chip_plays` (R); reason U.
+  - 2025-26 `gw01`-`gw13`: the second `freehit` (id 6) carries
+    `overrides.rules.squad_squadsize: 16`; from `gw14` it is `{}` (R).
+    Do not read chip rules from `overrides`.
+  - 2025-26 GW19 deadline: snapshot 2025-12-30T18:00Z, articles "18:30 GMT"
+    (R both).
