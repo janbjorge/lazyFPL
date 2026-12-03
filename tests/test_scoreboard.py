@@ -147,14 +147,16 @@ def test_run_scores_every_policy_in_every_season() -> None:
         ("tool", B, 2, 1.0),
         ("milp", A, 2, 1.0),
         ("milp", B, 2, 1.0),
+        ("planner", A, 2, 1.0),
+        ("planner", B, 2, 1.0),
     ]
-    assert [(r.total, r.sd) for r in result.rows] == [(2 * FULL, 0.0)] * 4
-    assert [r.above for r in result.rows] == [1.0, 0.0] * 2
-    assert [r.edge for r in result.rows] == [2 * FULL - 40.0, 2 * FULL - 50.0] * 2
-    assert [[p.seed for p in r.paths] for r in result.rows] == [[0, 1]] * 4
+    assert [(r.total, r.sd) for r in result.rows] == [(2 * FULL, 0.0)] * 6
+    assert [r.above for r in result.rows] == [1.0, 0.0] * 3
+    assert [r.edge for r in result.rows] == [2 * FULL - 40.0, 2 * FULL - 50.0] * 3
+    assert [[p.seed for p in r.paths] for r in result.rows] == [[0, 1]] * 6
     assert [p.average for p in result.rows[1].paths] == [FULL - 20.0] * 2
-    assert [o.policy for o in result.overall] == ["tool", "milp"]
-    assert [o.edge for o in result.overall] == [2 * FULL - 45.0] * 2
+    assert [o.policy for o in result.overall] == ["tool", "milp", "planner"]
+    assert [o.edge for o in result.overall] == [2 * FULL - 45.0] * 3
 
 
 def test_run_in_processes_gives_the_same_scoreboard() -> None:

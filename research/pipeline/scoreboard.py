@@ -1,6 +1,6 @@
 """Phase 2 scoreboard: each policy's season totals against the top-1% line.
 
-Run from the repo root, after research.pipeline.export (about 90 seconds on 10 cores):
+Run from the repo root, after research.pipeline.export (about 7 minutes on 10 cores):
 
     uv run python -m research.pipeline.scoreboard
 
@@ -23,7 +23,7 @@ from typing import TYPE_CHECKING
 import pydantic
 from scipy import stats
 
-from research.pipeline import season, tool, weeks
+from research.pipeline import season, shipped, tool, weeks
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -38,7 +38,11 @@ SNAPSHOTS = ROOT / ".cache/model_eval/fplcache"
 PATHS = 16
 NOISE = 0.3  # sd of the noise on the first squad's xP, PLAN.md section 3
 RULES = season.Rules(real_prices=True, bank=True, hits=True)
-POLICIES: Mapping[str, Policy] = {"tool": tool.pick, "milp": season.solve}
+POLICIES: Mapping[str, Policy] = {
+    "tool": tool.pick,
+    "milp": season.solve,
+    "planner": shipped.pick,
+}
 SEASON = 38  # gameweeks in a season
 
 

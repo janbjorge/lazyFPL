@@ -324,3 +324,39 @@ def test_play_starts_a_path_from_a_noisy_squad() -> None:
     assert one[0].transfers <= 1
     assert one[0].valued["base"] < best.valued["base"]
     assert season.play(weeks, rules=PLAIN, noise=0.0, seed=7) == [best, _]
+
+
+@pytest.mark.parametrize(
+    ("rules", "caps"), [(Rules(bank=True), [2, 2, 5, 5]), (PLAIN, [1] * 4)]
+)
+def test_play_tells_the_policy_how_many_free_transfers_can_be_held(
+    rules: Rules, caps: list[int]
+) -> None:
+    seen: list[int] = []
+
+    def policy(
+        xp: npt.NDArray[np.float64],
+        *,
+        position: npt.NDArray[np.int64],
+        team: npt.NDArray[np.int64],
+        price: npt.NDArray[np.float64],
+        budget: float,
+        owned: npt.NDArray[np.bool_],
+        free: int | None,
+        rules: Rules,
+    ) -> tuple[npt.NDArray[np.bool_], npt.NDArray[np.bool_], int]:
+        seen.append(rules.banked)
+        return season.solve(
+            xp,
+            position=position,
+            team=team,
+            price=price,
+            budget=budget,
+            owned=owned,
+            free=free,
+            rules=rules,
+        )
+
+    weeks = [week(1, name="2023-24"), week(2, name="2023-24"), week(1), week(2)]
+    season.play(weeks, rules=rules, policy=policy)
+    assert seen == caps

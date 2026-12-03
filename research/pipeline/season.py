@@ -54,6 +54,7 @@ class Rules:
     hits: bool = False  # transfers beyond the free ones are allowed, at HIT each
     bench_weight: float = 0.1  # weight of the bench in the objective, see solve()
     real_prices: bool = False  # the prices of the game and its sell rule, see play()
+    banked: int = 1  # most free transfers in hand; play() sets it for the policy
 
 
 @dataclasses.dataclass(frozen=True, kw_only=True)
@@ -286,7 +287,8 @@ def play(
     left) plus the current price of the owned players, and there is 1 free
     transfer. Under rules.bank an unused free transfer is kept, up to 2 in
     hand, and up to 5 from BANK_FROM. Under rules.hits more transfers are
-    allowed, each paid with HIT points.
+    allowed, each paid with HIT points. The policy gets the rules with
+    banked set to the most free transfers in hand that week: 1, 2 or 5.
 
     The pick is policy() on xp[forecast] of week.players. An owned player
     with no forecast this week stays in the problem with an xP of 0 and his
@@ -395,6 +397,7 @@ def _play(
     owned = np.array([held is not None and p.id in held.squad for p in players])
     budget = held.bank + price[owned].sum() if held else BUDGET
     free = held.free if held else None
+    cap = (5 if week.season >= BANK_FROM else 2) if rules.bank else 1
     squad, picked, captain = policy(
         xp[forecast],
         position=position,
@@ -403,7 +406,7 @@ def _play(
         budget=budget,
         owned=owned,
         free=free,
-        rules=rules,
+        rules=dataclasses.replace(rules, banked=cap),
     )
     first = xp[forecast][:, 0]
     xi = np.flatnonzero(picked)
@@ -424,7 +427,6 @@ def _play(
     )
     moved = int((squad & ~owned).sum()) if free is not None else 0
     paid = max(0, moved - free) if free is not None else 0
-    cap = (5 if week.season >= BANK_FROM else 2) if rules.bank else 1
     one = Played(
         season=week.season,
         gameweek=week.gameweek,
