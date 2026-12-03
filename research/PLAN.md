@@ -373,18 +373,52 @@ run decides before any production code.
 
 **Why:** replays on 3.5 seasons cannot prove a rank.
 
-**Build:** `fpl team` appends the planner's first `Week` as one JSON
-line per gameweek to `<FPL_DATA>/decisions.jsonl`: gameweek, deadline,
-time written, squad, XI, bench order, captain, vice, transfers, chip,
-`xP_gw` per player. It
-refuses to write after the deadline. A new `fpl log` scores finished
-weeks with the real rules against `average_entry_score` and the live
-1% line (`leagues-classic/314/standings`, page = 1% rank / 50; R).
+**What it follows (D5):** a shadow team on paper, not jb's real team.
+The tool carries the shadow team from week to week, so the log is one
+season path that the tool alone decided. It needs no login.
+
+**The log:** `<FPL_DATA>/decisions.jsonl`, one line per gameweek, a
+`Decision` (pydantic, frozen, in `lazyfpl/domain/shadow.py`): season,
+gameweek, deadline, time written, the planner's first `Week` (XI, bench
+order, captain, vice, buys, sells, hits, expected points), each squad
+player's xP in that gameweek and the price he was bought at, the bank
+after the transfers, the free transfers of the next gameweek, and the
+points of the manager on the top-1% rank when written.
+
+**`fpl shadow`** (before each deadline):
+
+1. Reads the last `Decision` of the season. None: a new squad from a
+   bank of 1000. Otherwise the shadow team: each player sells at the
+   game's rule, min(price now, bought + half the rise rounded down).
+2. Calls the one use case `usecases.plan()`, as `fpl team` does.
+3. Stores the first `Week` as the gameweek's line. A second run before
+   the deadline replaces the line, planned again from the gameweek
+   before. It refuses when the gameweek's deadline has passed.
+4. Prints the plan as `fpl squad` does.
+
+**`fpl log`** (any time): one row per logged gameweek that is finished.
+Points by the real rules (auto-subs in bench order, the vice-captain
+when the captain did not play, 4 points a hit), the game's
+`average_entry_score`, and the gain of the top-1% line over that
+gameweek (the line stored with the next gameweek minus this one's).
+The line: `leagues-classic/314/standings`, the manager on rank
+1% x `total_players` (R).
+
+**Shortcuts, each marked in the code:** no chips (phase 4 adds the
+field); a missed gameweek earns no extra free transfer; a shadow player
+who has left the game stops the plan.
+
+**Tasks:** T8.1a the domain (`Decision`, sell rule, the step from one
+decision to the next, the real scoring); T8.2a the API (two event
+fields, `total_players`, the standings call); T8.1b the store, the use
+case and `fpl shadow`; T8.2b the scores and `fpl log`.
 
 **Starts:** when phase 3 lands, because before that the tool names no
 captain.
 
-**Size (I):** about 100 lines.
+**Size (I):** about 250 lines plus tests (the first estimate, 100
+lines, was for a log of `fpl team`'s advice, without a team of its
+own).
 
 ## 10. Order
 

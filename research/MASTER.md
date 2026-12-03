@@ -17,9 +17,9 @@ Statuses: `todo`, `doing`, `done`, `blocked` (names what blocks it),
 ## 1. State (rewrite this block at the end of every session)
 
 - **Updated:** 2026-12-03.
-- **Stage:** phase 3 is done and committed (D18 to D20 answered).
-  Phase 8 is next.
-- **Next action:** the main session runs the ready check for T8.1.
+- **Stage:** phases 3 and 8 are done and committed. Phase 4 (chips) is
+  next.
+- **Next action:** the main session runs the ready check for T4.1.
 - **In progress:** nothing running. No worker is active.
 - **Not committed (`git status`, 2026-12-03):** nothing.
 - **Outside the repo:** the manager sample,
@@ -61,6 +61,8 @@ Decided:
 | 2026-12-03 | D18: the T3.5 gate is accepted (jb). `planner` minus `tool`: +2.339 realised points a gameweek, +4.335 on `base`, +4.595 on `flags`. `fpl team` within 30 s was not timed end to end; one solve took 0.2 to 1.4 s on recorded problems |
 | 2026-12-03 | D19: `fpl team --top N` is left out until it is missed (jb) |
 | 2026-12-03 | D20: phase 3 is committed to `main` (jb). Four commits by part, not one per task: `usecases.py` and `models.py` carry changes of several tasks |
+| 2026-12-03 | D21: phase 8 is committed to `main` (jb) |
+| 2026-12-03 | D22: one public GET confirmed the standings shape (jb allowed it): `standings.results[]` has 50 rows a page with an integer `total`, in falling order, and the adapter's model reads it. `rank` repeats for tied managers, so the line is read by place on the page, not by `rank` |
 
 ## 3. Tasks
 
@@ -100,8 +102,8 @@ only when the gate of the phase before it is met or jb waives it.
 
 | ID | Task | Needs | Done when | Status | Owner |
 |---|---|---|---|---|---|
-| T8.1 | `fpl team` appends the first `Week` to `decisions.jsonl`; refuses after the deadline | T3.4 | One line per gameweek; a test for the refusal | todo | |
-| T8.2 | `fpl log`: score finished weeks against the average and the live 1% line | T8.1 | Prints one row per logged gameweek | todo | |
+| T8.1 | A shadow team on paper (D5). T8.1a: `lazyfpl/domain/shadow.py`: `Decision`, the sell rule, the step to the next decision, the real scoring. T8.1b: the store `decisions.jsonl`, the use case and `fpl shadow`; it refuses after the deadline | T3.4 | One line per gameweek; a test for the refusal | done | Opus workers (2) |
+| T8.2 | T8.2a: the API gives `average_entry_score`, `finished`, `total_players` and the standings call. T8.2b: `fpl log` scores finished weeks against the average and the gain of the live 1% line | T8.1 | Prints one row per logged gameweek | done | Opus workers (2) |
 
 ### Phase 4: chips (PLAN.md section 5)
 
@@ -267,6 +269,7 @@ A worker does not edit this file.
 | Replay data (one table per gameweek deadline) | `.cache/model_eval/season/weeks.jsonl`; `uv run python -m research.pipeline.export`; models in `research/pipeline/weeks.py` |
 | Season simulator and its old-rule check (6,203) | `research/pipeline/season.py`; `uv run python -m research.pipeline.season` |
 | Policy `tool`: the old decision rule, kept as the baseline (its check against the old production code, `toolcheck.py`, was deleted with that code in T3.4b after 20 of 20 gameweeks agreed) | `research/pipeline/tool.py` |
+| Forward log of the shadow team (phase 8) | `<FPL_DATA>/decisions.jsonl`; `fpl shadow` writes a gameweek, `fpl log` scores the finished ones; `lazyfpl/domain/shadow.py` |
 | Planner (shipped) and the scoreboard policy `planner` that calls it | `lazyfpl/domain/planner.py`; `research/pipeline/shipped.py` |
 | Scoreboard | `research/results/scoreboard.json`; `uv run python -m research.pipeline.scoreboard` (about 7 minutes on 10 cores; 80 seconds before the policy `planner` was added) |
 | Old season simulator (exploratory, frozen) | `research/scratch/season_sim.py EXP` |
@@ -290,6 +293,7 @@ A worker does not edit this file.
 | 2026-12-03 | T1.3: pydantic at the `fpl_api` boundary. Same snapshot as before on the real history files (163,072 games, same hash) | commit `f8dfecc` |
 | 2026-12-03 | Phase 2: strict season simulator (reproduces the old 6,203), real prices and sell rule, policy `tool` checked against production, scoreboard over 16 paths. `milp` ends 279.6 points a season below the top-1% line with no chips | LEDGER.md row "scoreboard (phase 2)", `results/scoreboard.json` |
 | 2026-12-03 | Phase 3: the planner (`lazyfpl/domain/planner.py`), one program over the lookahead; xP per gameweek; `fpl squad` and `fpl team` print its plan; the old search and the public team source deleted. On the scoreboard `planner` beats `tool` by 2.339 points a gameweek and ties `milp` (+0.021, SE 0.251); it ends 284.7 points a season below the top-1% line with no chips | LEDGER.md row "scoreboard: planner (T3.5, T3.5b)" |
+| 2026-12-03 | Phase 8: the forward log. The tool carries a shadow team on paper: `fpl shadow` records its decision before each deadline, `fpl log` scores finished gameweeks by the real rules against the average manager and the gain of the top-1% line | PLAN.md section 9 |
 
 ## 9. Session log
 
@@ -299,3 +303,4 @@ A worker does not edit this file.
 | 2026-12-03 | Phase 1 with three Opus workers, one task each: T1.1, T1.2, T1.3 done and committed. Rules 12 to 14 added. Every decision closed; tooling scope set (`research/pipeline/` is strict) | nothing |
 | 2026-12-03 | Phase 2 with five Opus workers, one task each: T2.1a, T2.1b, T2.2, T2.3, T2.4 done and checked; scoreboard run; D17: go; phase 2 committed | nothing |
 | 2026-12-03 | Phase 3 with Opus workers, one task each: T3.2, T3.2b, T3.3, T3.4a, T3.4b, T3.4c, T3.5, T3.5b; contracts and tests by the main session (T3.1). Tool tasks ran in the main checkout with file lists that did not overlap, not in worktrees | nothing; D18 to D20 answered, phase 3 committed |
+| 2026-12-03 | Phase 8 with Opus workers, one task each: T8.1a, T8.1b, T8.2a, T8.2b; PLAN.md section 9 rewritten for a shadow team (D5) before the build | nothing; D21 and D22 answered, phase 8 committed. Not run on real data yet |
