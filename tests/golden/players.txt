@@ -1,0 +1,25 @@
+BIS  	xP  	Est  	Price  	TP  	Selected  	Webname  	Team       	Position  	Upcoming opponents  	News
+X    	12.9	     	140    	9   	85000     	Haaland  	Man City   	FWD       	ARS - TOT - WHU
+X    	9.1 	     	80     	6   	20000     	Isak     	Newcastle  	FWD       	MCI - WHU - LIV
+     	8   	     	76     	10  	7000      	Watkins  	Aston Villa	FWD       	NEW - CHE - TOT
+     	7.3 	     	62     	14  	2000      	Jackson  	Chelsea    	FWD       	LIV - NEW - ARS
+     	6.8 	     	72     	18  	800       	Solanke  	Spurs      	FWD       	AVL - CHE - NEW
+X    	11.4	     	120    	6   	70000     	Salah    	Liverpool  	MID       	ARS - TOT - WHU
+X    	10.6	     	95     	9   	60000     	Palmer   	Chelsea    	MID       	AVL - LIV - NEW
+X    	9.8 	     	90     	12  	55000     	Saka     	Arsenal    	MID       	TOT - WHU - MCI
+X    	8.9 	     	65     	15  	3000      	Bowen    	West Ham   	MID       	LIV - NEW - CHE
+X    	8.6 	     	70     	10  	9000      	Foden    	Man City   	MID       	LIV - AVL - CHE
+     	7.7 	     	60     	14  	1500      	Maddison 	Spurs      	MID       	NEW - ARS - MCI     	Doubtful, ankle
+     	7   	     	60     	18  	4000      	Gordon   	Newcastle  	MID       	WHU - LIV - AVL
+     	5.4 	     	55     	12  	400       	Almiron  	West Ham   	MID       	MCI - AVL - LIV
+X    	9.3 	     	70     	6   	45000     	Trent    	Liverpool  	DEF       	ARS - TOT - WHU
+X    	8.2 	     	61     	9   	12000     	Gvardiol 	Man City   	DEF       	ARS - TOT - WHU
+X    	8.1 	     	60     	10  	600       	VanDijk  	Liverpool  	DEF       	CHE - NEW - ARS
+     	7.9 	     	62     	15  	30000     	Gabriel  	Arsenal    	DEF       	MCI - AVL - LIV
+     	7.4 	     	55     	14  	2500      	Porro    	Spurs      	DEF       	NEW - ARS - MCI     	Knock, 75% chance
+     	6.9 	     	48     	18  	1500      	Kilman   	West Ham   	DEF       	CHE - TOT - ARS
+     	6.4 	     	45     	12  	800       	Colwill  	Chelsea    	DEF       	NEW - ARS - TOT
+     	6.2 	     	48     	15  	900       	Botman   	Newcastle  	DEF       	ARS - MCI - WHU
+X    	7.6 	     	56     	14  	18000     	Alisson  	Liverpool  	GKP       	MCI - AVL - CHE
+     	7.1 	     	55     	10  	5200      	Raya     	Arsenal    	GKP       	WHU - MCI - AVL
+     	6.6 	     	45     	18  	700       	Vicario  	Spurs      	GKP       	AVL - CHE - NEW

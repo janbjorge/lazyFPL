@@ -1,0 +1,124 @@
+from __future__ import annotations
+
+import dataclasses
+import os
+import pathlib
+import shlex
+
+import pytest
+from typer.testing import CliRunner
+
+from lazyfpl import cli, conf
+from lazyfpl.adapters.console import Console
+from lazyfpl.domain.ids import PlayerCode, PlayerId, Price
+from lazyfpl.domain.models import CURRENT_SESSION, POSITIONS, CurrentTeam, Pick
+from tests.factories import game, player
+
+GOLDEN = pathlib.Path(__file__).parent / "golden"
+TEAMS = ["Arsenal", "Chelsea", "Liverpool", "Man City", "Spurs", "Newcastle"]
+TEAMS += ["Aston Villa", "West Ham"]
+SHORT = ["ARS", "CHE", "LIV", "MCI", "TOT", "NEW", "AVL", "WHU"]
+# webname, position, team index, price, xP, selected, minutes, news
+ROWS: list[tuple[str, POSITIONS, int, int, float, int, int, str]] = [
+    ("Raya", "GKP", 0, 55, 7.1, 5200, 90, ""),
+    ("Alisson", "GKP", 2, 56, 7.6, 18000, 90, ""),
+    ("Vicario", "GKP", 4, 45, 6.6, 700, 90, ""),
+    ("Gabriel", "DEF", 0, 62, 7.9, 30000, 88, ""),
+    ("Colwill", "DEF", 1, 45, 6.4, 800, 80, ""),
+    ("Gvardiol", "DEF", 3, 61, 8.2, 12000, 85, ""),
+    ("Trent", "DEF", 2, 70, 9.3, 45000, 90, ""),
+    ("VanDijk", "DEF", 2, 60, 8.1, 600, 90, ""),
+    ("Porro", "DEF", 4, 55, 7.4, 2500, 82, "Knock, 75% chance"),
+    ("Kilman", "DEF", 7, 48, 6.9, 1500, 90, ""),
+    ("Botman", "DEF", 5, 48, 6.2, 900, 25, ""),
+    ("Saka", "MID", 0, 90, 9.8, 55000, 86, ""),
+    ("Palmer", "MID", 1, 95, 10.6, 60000, 84, ""),
+    ("Salah", "MID", 2, 120, 11.4, 70000, 90, ""),
+    ("Foden", "MID", 3, 70, 8.6, 9000, 78, ""),
+    ("Maddison", "MID", 4, 60, 7.7, 1500, 75, "Doubtful, ankle"),
+    ("Gordon", "MID", 5, 60, 7.0, 4000, 81, ""),
+    ("Bowen", "MID", 7, 65, 8.9, 3000, 89, ""),
+    ("Almiron", "MID", 7, 55, 5.4, 400, 79, ""),
+    ("Haaland", "FWD", 3, 140, 12.9, 85000, 87, ""),
+    ("Isak", "FWD", 5, 80, 9.1, 20000, 83, ""),
+    ("Watkins", "FWD", 6, 76, 8.0, 7000, 92, ""),
+    ("Jackson", "FWD", 1, 62, 7.3, 2000, 76, ""),
+    ("Solanke", "FWD", 4, 72, 6.8, 800, 30, ""),
+]
+POOL = []
+for i, (web, pos, t, price, xp, sel, mins, news) in enumerate(ROWS, 1):
+    ids: dict[str, object] = {
+        "player_id": i,
+        "player_code": 1000 + i,
+        "webname": web,
+        "position": pos,
+    }
+    ids |= {"player": f"{web} Name", "team": TEAMS[t], "team_strength": 2 + t % 4}
+    fixtures = []
+    for n in range(7):
+        o = (t + 1 + (i + n * 3) % 7) % 8 if n > 3 else (t + 3) % 8
+        opp: dict[str, object] = {"opponent": TEAMS[o], "opponent_short": SHORT[o]}
+        opp |= {"opponent_strength": 2 + o % 4, "selected": sel}
+        if n > 3:
+            opp["upcoming"] = True
+        else:
+            opp |= {"minutes": mins - n, "points": (i + n) % 7}
+            opp["session"] = CURRENT_SESSION
+        fixtures.append(game(n, **ids, **opp))
+    base = player(4, 3)
+    POOL.append(
+        dataclasses.replace(base, id=PlayerId(i), code=PlayerCode(1000 + i), xP=xp)
+    )
+    POOL[-1].fixtures, POOL[-1].name, POOL[-1].news = fixtures, f"{web} Name", news
+    POOL[-1].position, POOL[-1].price, POOL[-1].selected = pos, price, sel
+    POOL[-1].team, POOL[-1].webname = TEAMS[t], web
+SELL = {"Saka": 94, "Trent": 66, "Botman": 50}
+PICKS = "Raya Alisson Gabriel Colwill Trent Porro Botman Saka Foden Maddison Gordon"
+PICKS += " Almiron Isak Solanke Watkins"
+by_web = {p.webname: p.id for p in POOL}
+TEAM = CurrentTeam(
+    picks=tuple(
+        Pick(by_web[w], Price(SELL[w]) if w in SELL else None) for w in PICKS.split()
+    ),
+    bank=Price(15),
+    free_transfers=1,
+    pending_included=False,
+)
+CASES = {
+    "players": "players",
+    "players_top_no_news": "players --top 2 --no-news",
+    "players_differential": "players --differential",
+    "squad_top": "squad --top 2",
+    "squad_budget_include_exclude": (
+        "squad --budget 995 --include Isak --exclude 'West Ham'"
+    ),
+    "team": "team",
+    "team_transfers_1": "team --transfers 1",
+    "team_transfers_2_add_exclude": (
+        "team --transfers 2 --add Palmer --exclude Liverpool"
+    ),
+}
+
+
+class FakeTeam:
+    def current_team(self, entry: int) -> CurrentTeam:
+        return TEAM
+
+
+@pytest.mark.parametrize("name", CASES)
+def test_cli_golden(
+    name: str, monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
+) -> None:
+    monkeypatch.setattr(cli, "_players", lambda: POOL)
+    monkeypatch.setattr(cli, "out", Console("tsv", 3))
+    monkeypatch.setattr(conf, "backtrace", 3)
+    monkeypatch.setattr(cli, "LOGIN", tmp_path / "missing.json")
+    monkeypatch.setattr(cli, "FplPublicTeam", FakeTeam)
+    args = shlex.split(CASES[name]) + (["--team-id", "1"] if name[0] == "t" else [])
+    result = CliRunner().invoke(cli.app, args)
+    assert result.exit_code == 0, result.output
+    golden = GOLDEN / f"{name}.txt"
+    if os.environ.get("UPDATE_GOLDEN") == "1":
+        golden.parent.mkdir(exist_ok=True)
+        golden.write_text(result.stdout)
+    assert result.stdout == golden.read_text()

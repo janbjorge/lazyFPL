@@ -110,6 +110,17 @@ def test_overall_xP(
     assert pytest.approx(helpers.overall_xP(lineup)) == expected_overall_xp
 
 
+@pytest.mark.parametrize(
+    "lineup, n, expected",
+    [
+        ([player1, player2, player3], 2, True),
+        ([player1, player1, player3], 1, False),
+    ],
+)
+def test_team_constraint(lineup: list[Player], n: int, expected: bool) -> None:
+    assert helpers.team_constraint(lineup, n) == expected
+
+
 def test_namesakes_are_different_players() -> None:
     namesake = dataclasses.replace(player1, id=PlayerId(99))
     assert namesake != player1
