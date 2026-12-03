@@ -4,12 +4,16 @@ from __future__ import annotations
 
 import collections
 import itertools
-from typing import Generator, NamedTuple, Sequence
+from typing import TYPE_CHECKING, NamedTuple
 
-from lazyfpl.domain.ids import Price
-from lazyfpl.domain.models import Player
 from lazyfpl.domain.optimizer import PositionCombination
 from lazyfpl.domain.squad import MAX_PER_TEAM, squad_price, squad_xP
+
+if TYPE_CHECKING:
+    from collections.abc import Generator, Sequence
+
+    from lazyfpl.domain.ids import Price
+    from lazyfpl.domain.models import Player
 
 
 class Transfer(NamedTuple):
@@ -23,7 +27,7 @@ def transfer(
     add: Sequence[Player],
     max_transfers: int,
     bank: Price,
-) -> Generator[Transfer, None, None]:
+) -> Generator[Transfer]:
     """Generates transfer options for a given squad within specified
     constraints and preferences. Each costs at most the bank plus what the sold
     players raise."""

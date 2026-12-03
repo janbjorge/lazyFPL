@@ -3,18 +3,21 @@
 from __future__ import annotations
 
 import dataclasses
-import datetime
+import datetime as dt
 import statistics
-from typing import Literal, get_args
+from typing import TYPE_CHECKING, Literal, get_args
 
 import pydantic
 
-from lazyfpl.domain.ids import PlayerCode, PlayerId, Price
+from lazyfpl.domain.ids import PlayerCode, PlayerId
+
+if TYPE_CHECKING:
+    from lazyfpl.domain.ids import Price
 
 SESSIONS = Literal[
     "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27"
 ]
-CURRENT_SESSION: SESSIONS = get_args(SESSIONS)[-1]
+CURRENT_SESSION = pydantic.TypeAdapter(SESSIONS).validate_python(get_args(SESSIONS)[-1])
 POSITIONS = Literal["GKP", "DEF", "MID", "FWD"]
 
 
@@ -43,7 +46,7 @@ class MatchStats(pydantic.BaseModel):
 class Game(MatchStats):
     gw: int
     is_home: bool
-    kickoff: datetime.datetime
+    kickoff: dt.datetime
     minutes: int | None
     news: str
     opponent: str
@@ -63,7 +66,7 @@ class Game(MatchStats):
     team_short: str
     upcoming: bool
     webname: str
-    deadline: datetime.datetime | None = None  # upcoming: its gameweek's deadline
+    deadline: dt.datetime | None = None  # upcoming: its gameweek's deadline
 
 
 @dataclasses.dataclass(eq=True, unsafe_hash=True)

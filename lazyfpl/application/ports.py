@@ -2,20 +2,24 @@
 
 from __future__ import annotations
 
-from typing import Callable, Iterable, Protocol, TypeVar
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from typing import TYPE_CHECKING, Protocol
 
-import numpy as np
+if TYPE_CHECKING:
+    import numpy as np
 
-from lazyfpl.domain.ids import EntryId
-from lazyfpl.domain.models import CurrentTeam, Game
-from lazyfpl.domain.prediction import Predict
+    from lazyfpl.domain.ids import EntryId
+    from lazyfpl.domain.models import CurrentTeam, Game
+    from lazyfpl.domain.prediction import Predict
 
-T = TypeVar("T")
+type Json = Mapping[str, Json] | Sequence[Json] | str | int | float | bool | None
+type Row = Mapping[str, Json]
+
 # Progress reporting: wraps an iterable, given a label and its length.
-Track = Callable[[Iterable[T], str, int], Iterable[T]]
+type Track[T] = Callable[[Iterable[T], str, int], Iterable[T]]
 
 
-def untracked(items: Iterable[T], desc: str, total: int) -> Iterable[T]:
+def untracked[T](items: Iterable[T], _desc: str, _total: int) -> Iterable[T]:
     return items
 
 
@@ -35,18 +39,18 @@ class Repository(Protocol):
 class FplSource(Protocol):
     """Live FPL API plus vaastav's per-season history (raw rows)."""
 
-    def bootstrap(self) -> dict: ...
-    def element_summary(self, element_id: int) -> dict:
+    def bootstrap(self) -> Row: ...
+    def element_summary(self, element_id: int) -> Row:
         """The element's "fixtures" (upcoming) and "history" (played this season)."""
         ...
 
-    def fixtures(self) -> list[dict]:
+    def fixtures(self) -> Sequence[Row]:
         """This season's fixtures: id, event, team_h, team_a, started, finished, ..."""
         ...
 
-    def historic_teams(self, session: str) -> list[dict]: ...
-    def historic_games(self, session: str) -> list[dict]: ...
-    def historic_players(self, session: str) -> list[dict]: ...
+    def historic_teams(self, session: str) -> Sequence[Row]: ...
+    def historic_games(self, session: str) -> Sequence[Row]: ...
+    def historic_players(self, session: str) -> Sequence[Row]: ...
 
 
 class TeamSource(Protocol):

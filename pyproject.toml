@@ -51,10 +51,10 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = [
-    "mypy",
+    "pre-commit",
     "pytest",
     "ruff",
-    "tqdm-stubs",
+    "ty>=1",
     "types-requests",
     "types-tabulate",
 ]
@@ -71,34 +71,60 @@ line-length = 88
 extend-exclude = ["research"]  # research scripts, not shipped code
 
 [tool.ruff.lint]
+select = ["ALL"]
 ignore = [
+    "COM812",  # missing trailing comma: conflicts with the formatter
+    "D",  # docstrings: not wanted
+    "CPY001",  # copyright header: not wanted
+    "N",  # xP, S, W: the domain and numpy names, in output and the public API
     "C901",
     "PLR0912",
     "PLR0913",
     "PLR0917",
 ]
-select = [
-    "C",
-    "E",
-    "F",
-    "I",
-    "PIE",
-    "Q",
-    "RET",
-    "RSE",
-    "SIM",
-    "W",
-    "C90",
-    "NPY",
-    "PD",
-    "PL",
-]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/*" = ["PLR2004"]
+"tests/*" = ["PLR2004", "S101", "S311", "S105", "ARG", "FBT", "A002"]
+"scripts/*" = ["INP001"]  # run as files, not a package
+"lazyfpl/cli.py" = ["T201", "FBT"]  # the CLI prints; typer flags are bools
+"lazyfpl/adapters/fpl_team.py" = ["S105"]  # TOKEN_URL is a URL
 # Ports of the research harness: minute bands (60) and scoring-table numbers.
 "lazyfpl/domain/features.py" = ["PLR2004"]
 "lazyfpl/domain/team_share.py" = ["PLR2004"]
 
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"typing.Any".msg = "Use a concrete type."
+"typing_extensions.Any".msg = "Use a concrete type."
+"typing.cast".msg = "Fix the types instead of casting."
+
+[tool.pytest.ini_options]
+addopts = "--strict-markers --strict-config"
+xfail_strict = true
+filterwarnings = ["error"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["typer.Option", "typer.Argument"]
+
+[tool.ruff.lint.flake8-type-checking]
+runtime-evaluated-base-classes = ["pydantic.BaseModel"]
+
 [tool.ruff.lint.isort]
 combine-as-imports = true
+
+[tool.ty.environment]
+python-version = "3.13"
+
+[tool.ty.rules]
+all = "error"
+
+[tool.ty.terminal]
+error-on-warning = true
+
+[tool.ty.analysis]
+respect-type-ignore-comments = false
+
+[tool.ty.src]
+exclude = ["research"]

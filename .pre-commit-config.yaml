@@ -1,0 +1,31 @@
+# Install: uv run pre-commit install
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-format
+        name: ruff format
+        entry: uv run --locked ruff format --check
+        language: system
+        types: [python]
+      - id: ruff
+        name: ruff check
+        entry: uv run --locked ruff check --ignore-noqa
+        language: system
+        types: [python]
+      - id: suppressions
+        name: no suppression comments
+        entry: uv run --locked python scripts/check_suppressions.py
+        language: system
+        types: [python]
+      - id: ty
+        name: ty check
+        entry: uv run --locked ty check
+        language: system
+        types: [python]
+        pass_filenames: false
+      - id: pytest
+        name: pytest
+        entry: uv run --locked pytest -q
+        language: system
+        types: [python]
+        pass_filenames: false

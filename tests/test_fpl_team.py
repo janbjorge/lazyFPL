@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 import json
-import pathlib
 import sys
 import time
+from typing import TYPE_CHECKING
 
 import pytest
 import requests
@@ -11,6 +11,9 @@ import requests
 from lazyfpl.adapters import fpl_team
 from lazyfpl.domain.ids import EntryId, PlayerId, Price
 from lazyfpl.domain.models import CurrentTeam, Pick
+
+if TYPE_CHECKING:
+    import pathlib
 
 MY_TEAM = {
     "picks": [
@@ -66,7 +69,8 @@ def test_private_team_reuses_a_fresh_token(
         return Reply(200, MY_TEAM)
 
     def post(*args: object, **kwargs: object) -> Reply:
-        raise AssertionError("refreshed a fresh token")
+        msg = "refreshed a fresh token"
+        raise AssertionError(msg)
 
     monkeypatch.setattr(fpl_team.requests, "get", get)
     monkeypatch.setattr(fpl_team.requests, "post", post)

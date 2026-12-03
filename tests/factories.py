@@ -1,13 +1,16 @@
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import itertools
-from typing import Sequence
+from typing import TYPE_CHECKING
 
 from lazyfpl.domain.ids import PlayerCode, PlayerId
 from lazyfpl.domain.models import Game, Player
 
-KICKOFF = datetime.datetime(2024, 8, 17, 15, tzinfo=datetime.timezone.utc)
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+KICKOFF = dt.datetime(2024, 8, 17, 15, tzinfo=dt.UTC)
 TEAMS = (  # code, name, short name
     (3, "Arsenal", "ARS"),
     (8, "Chelsea", "CHE"),
@@ -24,7 +27,7 @@ def game(n: int, **overrides: object) -> Game:
         "fixture": n + 1,
         "gw": n + 1,
         "is_home": True,
-        "kickoff": KICKOFF + datetime.timedelta(weeks=n),
+        "kickoff": KICKOFF + dt.timedelta(weeks=n),
         "minutes": 45 + (n % 2) * 45,
         "news": "",
         "opponent": "Chelsea",
@@ -78,8 +81,7 @@ def league(played: int, upcoming: Sequence[int] = ()) -> list[Game]:
                     for slot, position in enumerate(SQUAD):
                         g = game(
                             week,
-                            kickoff=KICKOFF
-                            + datetime.timedelta(weeks=week, days=3 * k),
+                            kickoff=KICKOFF + dt.timedelta(weeks=week, days=3 * k),
                             is_home=is_home,
                             opponent=opp_name,
                             opponent_short=opp_short,

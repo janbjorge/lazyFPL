@@ -3,11 +3,11 @@ prints the results."""
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import logging
 import math
 import sys
-from typing import Iterable, TypeVar
+from typing import TYPE_CHECKING, TypeVar
 
 import typer
 from tqdm.std import tqdm
@@ -20,11 +20,15 @@ from lazyfpl.adapters.fpl_team import FplPrivateTeam, FplPublicTeam, save_login
 from lazyfpl.adapters.ridge_regressor import RidgeRegressor
 from lazyfpl.application import usecases
 from lazyfpl.application.populate import populate
-from lazyfpl.application.ports import TeamSource
 from lazyfpl.domain import optimizer
 from lazyfpl.domain.ids import EntryId
-from lazyfpl.domain.models import Player
 from lazyfpl.domain.squad import best_lineup
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
+
+    from lazyfpl.application.ports import TeamSource
+    from lazyfpl.domain.models import Player
 
 T = TypeVar("T")
 
@@ -39,7 +43,7 @@ def _setup() -> None:
     logging.getLogger("lazyfpl").setLevel(logging.DEBUG if conf.debug else logging.INFO)
 
 
-def _bar(
+def _bar[T](
     items: Iterable[T] | None = None,
     desc: str | None = None,
     total: int | None = None,
@@ -50,7 +54,7 @@ def _bar(
 def _players() -> list[Player]:
     """Every player, with xP from their trained model."""
     repo = FileRepository(conf.data)
-    now = datetime.datetime.now(datetime.UTC)
+    now = dt.datetime.now(dt.UTC)
     players, features = usecases.load_players(repo, now)
     return usecases.with_xp(players, features, repo, RidgeRegressor(), conf.lookahead)
 
@@ -75,11 +79,15 @@ def players(
     """List players by expected points (xP)."""
     if differential:
         ranked = usecases.differentials(
-            _players(), top, no_news, conf.backtrace, conf.lookahead
+            _players(),
+            top,
+            no_news=no_news,
+            backtrace=conf.backtrace,
+            lookahead=conf.lookahead,
         )
         print(out.table([out.row(p) for p in ranked]))
     else:
-        ranked = usecases.show(_players(), top, no_news)
+        ranked = usecases.show(_players(), top, no_news=no_news)
         print(out.players(ranked, best_lineup(ranked)))
 
 
@@ -129,7 +137,8 @@ def team(
     """Show your current team and, with --transfers, the best transfers.
     Best transfer last. Without `fpl login`: your team at the last deadline."""
     if team_id is None:
-        raise typer.BadParameter("Give --team-id or set FPL_TEAMID.")
+        msg = "Give --team-id or set FPL_TEAMID."
+        raise typer.BadParameter(msg)
     source: TeamSource = FplPrivateTeam(LOGIN) if LOGIN.exists() else FplPublicTeam()
     current = source.current_team(EntryId(team_id))
     everyone = _players()

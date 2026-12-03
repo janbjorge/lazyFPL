@@ -8,10 +8,12 @@ from __future__ import annotations
 
 import io
 import zipfile
+from typing import TYPE_CHECKING
 
 import numpy as np
 
-from lazyfpl.domain.prediction import Predict
+if TYPE_CHECKING:
+    from lazyfpl.domain.prediction import Predict
 
 LAMBDA = 1.0
 
@@ -37,14 +39,16 @@ class RidgeRegressor:
             with np.load(io.BytesIO(model), allow_pickle=False) as saved:
                 keep, mu, sd, w = (saved[k] for k in ("keep", "mu", "sd", "w"))
         except (OSError, ValueError, KeyError, EOFError, zipfile.BadZipFile) as e:
-            raise ValueError("Not a ridge model; run `fpl update`.") from e
+            msg = "Not a ridge model; run `fpl update`."
+            raise ValueError(msg) from e
 
         def predict(x: np.ndarray) -> np.ndarray:
             if x.shape[1] != len(keep):
-                raise ValueError(
+                msg = (
                     f"The model takes {len(keep)} features, got {x.shape[1]};"
                     " run `fpl update`."
                 )
+                raise ValueError(msg)
             x = x[:, keep]
             return w[0] + ((np.where(np.isnan(x), mu, x) - mu) / sd) @ w[1:]
 

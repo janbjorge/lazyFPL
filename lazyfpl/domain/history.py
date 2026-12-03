@@ -9,14 +9,18 @@ from __future__ import annotations
 
 import collections
 import math
-from typing import Iterable, get_args
+from typing import TYPE_CHECKING, get_args
 
 import numpy as np
 
 from lazyfpl.domain.models import POSITIONS, SESSIONS, Game
 
-SEASONS: tuple[str, ...] = get_args(SESSIONS)
-POSITION_NAMES: tuple[str, ...] = get_args(POSITIONS)
+if TYPE_CHECKING:
+    from collections.abc import Iterable
+
+NO_DECAY_HL = 1e8  # a half-life this long is no decay
+SEASONS = tuple(str(s) for s in get_args(SESSIONS))
+POSITION_NAMES = tuple(str(p) for p in get_args(POSITIONS))
 STATS = (
     "minutes",
     "goals_scored",
@@ -48,7 +52,7 @@ def ewma_after(
 ) -> tuple[np.ndarray, np.ndarray]:
     """S and W of a per-group EWMA after j rows (j = 0..n), NaN values skipped."""
     S, W = np.zeros(len(values) + len(starts)), np.zeros(len(values) + len(starts))
-    dec = 0.5 ** (1 / hl) if hl < 1e8 else 1.0  # noqa: PLR2004
+    dec = 0.5 ** (1 / hl) if hl < NO_DECAY_HL else 1.0
     if len(starts) == 1:  # one long group (the league): a scalar loop is faster
         a = w = 0.0
         for j, x in enumerate(values[starts[0] : ends[0]].tolist(), offs[0] + 1):

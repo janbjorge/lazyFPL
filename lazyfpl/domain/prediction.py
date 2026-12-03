@@ -8,13 +8,16 @@ from __future__ import annotations
 
 import dataclasses
 import math
-from typing import Callable, Sequence
+from collections.abc import Callable, Sequence
+from typing import TYPE_CHECKING
 
 import numpy as np
 
-from lazyfpl.domain.features import Features, Query
 from lazyfpl.domain.history import POSITION_NAMES, SEASONS, History
-from lazyfpl.domain.models import Player
+
+if TYPE_CHECKING:
+    from lazyfpl.domain.features import Features, Query
+    from lazyfpl.domain.models import Player
 
 # research/results/r4.json "winner". Add a feature by name; Features.matrix knows it.
 FEATURES = (
@@ -109,7 +112,7 @@ def expected_points(
             SEASONS.index(g.session),
             POSITION_NAMES.index(g.position),
         )
-        for i, (player, gs) in enumerate(zip(players, ahead))
+        for i, (player, gs) in enumerate(zip(players, ahead, strict=False))
         if player.code in d.pidx_of
         for g in gs
         if first <= g.gw < first + lookahead
@@ -117,7 +120,7 @@ def expected_points(
     xp, estimated = np.zeros(len(players)), np.zeros(len(players), bool)
     if rows:
         owner, *cols = np.array(rows).T
-        q = dict(zip(("p", "team", "opp", "home", "season", "pos"), cols))
+        q = dict(zip(("p", "team", "opp", "home", "season", "pos"), cols, strict=False))
         q["t"] = np.full(len(rows), t)
         q["n"] = d.count_before(q["p"], q["t"])
         ok = q["n"] >= 1
@@ -135,7 +138,7 @@ def expected_points(
 
 def finished_gameweeks(d: History, last: int) -> list[tuple[int, int, float]]:
     """The last `last` (season, gw, deadline) with played matches and none to play."""
-    played = {(int(s), int(g)) for s, g in zip(d.m["season"], d.m["gw"])}
+    played = {(int(s), int(g)) for s, g in zip(d.m["season"], d.m["gw"], strict=False)}
     done = sorted((d.deadline[k], k) for k in played - d.unfinished if k in d.deadline)
     return [(si, g, t) for t, (si, g) in done[-last:]]
 
@@ -166,7 +169,7 @@ def gameweek_rows(f: Features, si: int, g: int, t: float) -> tuple[Query, np.nda
     rows: list[tuple[int, ...]] = []
     y: list[float] = []
     for k in range(len(p)):
-        if not (matches := fixtures.get(int(team[k]))):
+        if not (matches := fixtures.get(int(team[k]), [])):
             continue  # a blank, or a team out of this season
         pk, code = int(p[k]), int(d.codes[p[k]])
         last_pos = int(d.r["pos"][last[k]])
@@ -174,7 +177,9 @@ def gameweek_rows(f: Features, si: int, g: int, t: float) -> tuple[Query, np.nda
         rows += [(len(y), pk, int(n[k]), int(team[k]), o, h, pos) for o, h in matches]
         y.append(points[pk])
     keys = ("row", "p", "n", "team", "opp", "home", "pos")
-    q = dict(zip(keys, np.array(rows, dtype=int).reshape(-1, len(keys)).T))
+    q = dict(
+        zip(keys, np.array(rows, dtype=int).reshape(-1, len(keys)).T, strict=False)
+    )
     q |= {"t": np.full(len(rows), t), "season": np.full(len(rows), si)}
     return q, np.array(y)
 

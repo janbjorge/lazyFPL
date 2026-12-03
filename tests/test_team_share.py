@@ -1,10 +1,13 @@
 from __future__ import annotations
 
-from typing import Mapping
+from typing import TYPE_CHECKING
 
 from lazyfpl.domain.history import History
 from lazyfpl.domain.team_share import explained_points
 from tests.factories import game
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
 
 
 def points(*rows: Mapping[str, object]) -> list[float]:

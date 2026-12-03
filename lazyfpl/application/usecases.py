@@ -3,19 +3,23 @@
 from __future__ import annotations
 
 import dataclasses
-import datetime
 import heapq
 import itertools
 import logging
-from typing import Iterable, Sequence
+from typing import TYPE_CHECKING
 
-from lazyfpl.application.ports import Regressor, Repository
 from lazyfpl.domain import prediction
 from lazyfpl.domain.features import Features
 from lazyfpl.domain.history import History
-from lazyfpl.domain.ids import Price
 from lazyfpl.domain.models import POSITIONS, CurrentTeam, Player, position_order
 from lazyfpl.domain.transfer import Transfer, transfer
+
+if TYPE_CHECKING:
+    import datetime as dt
+    from collections.abc import Iterable, Sequence
+
+    from lazyfpl.application.ports import Regressor, Repository
+    from lazyfpl.domain.ids import Price
 
 log = logging.getLogger(__name__)
 
@@ -28,9 +32,7 @@ HIT = 4  # points per transfer beyond the free ones
 MIN_SELECTED = 1000  # differentials: owned by at least this many managers
 
 
-def load_players(
-    repo: Repository, now: datetime.datetime
-) -> tuple[list[Player], Features]:
+def load_players(repo: Repository, now: dt.datetime) -> tuple[list[Player], Features]:
     """Players with at least one played and one open upcoming game (xP unset), and
     the as-of features over every stored game, departed players' included. A game
     whose deadline passed by `now` is not upcoming for its player any more."""
@@ -84,9 +86,10 @@ def with_xp(
 ) -> list[Player]:
     """Copies of `players` (see load_players) with xP: predicted points over the next
     `lookahead` gameweeks still open (None without a model or a played game)."""
+    if (model := repo.load_model()) is None:
+        log.warning("%s", "No xP model; run `fpl update`.")
+        return list(players)
     try:
-        if (model := repo.load_model()) is None:
-            raise ValueError("No xP model; run `fpl update`.")
         predict = regressor.predictor(model)
         expected = prediction.expected_points(features, players, predict, lookahead)
     except ValueError as e:  # also a model trained on another feature list
@@ -94,7 +97,7 @@ def with_xp(
         return list(players)
     return [
         p if e is None else dataclasses.replace(p, xP=round(e[0], 1), estimated=e[1])
-        for p, e in zip(players, expected)
+        for p, e in zip(players, expected, strict=False)
     ]
 
 
@@ -141,7 +144,7 @@ def _top_per_position(players: Sequence[Player], top: int | None) -> list[Player
     ]
 
 
-def show(players: Sequence[Player], top: int | None, no_news: bool) -> list[Player]:
+def show(players: Sequence[Player], top: int | None, *, no_news: bool) -> list[Player]:
     ranked = sorted(
         players,
         key=lambda x: (position_order(x.position), x.xP or 0),
@@ -168,6 +171,7 @@ def _candidate(p: Player, backtrace: int, gameweeks: int) -> bool:
 def differentials(
     players: Sequence[Player],
     top: int | None,
+    *,
     no_news: bool,
     backtrace: int,
     lookahead: int,
@@ -200,7 +204,7 @@ def _matches(names: Iterable[str], *fields: str) -> bool:
 
 
 def _named(
-    players: Sequence[Player], names: Iterable[str], option: str, one: bool
+    players: Sequence[Player], names: Iterable[str], option: str, *, one: bool
 ) -> list[Player]:
     """The players `names` pick, each by webname and full name (`one`: exactly one
     player per name) or by webname and team (any number, at least one). Raises
@@ -211,13 +215,15 @@ def _named(
             p for p in players if _matches([name], p.webname, p.name if one else p.team)
         ]
         if not hits:
-            raise ValueError(f"--{option} {name!r} matches no player or team.")
+            msg = f"--{option} {name!r} matches no player or team."
+            raise ValueError(msg)
         if one and len(hits) > 1:
             who = "; ".join(f"{p.name}, {p.team}, {p.position}" for p in hits)
-            raise ValueError(
+            msg = (
                 f"--{option} {name!r} matches {len(hits)} players ({who}). "
                 "Use the full name."
             )
+            raise ValueError(msg)
         picked += hits
     return picked
 
@@ -234,8 +240,8 @@ def lineup_pool(
     players that every squad must include. `include` takes webnames or names, one
     player each; `exclude` takes webnames or teams. Raises ValueError for a name
     that matches no player or, in `include`, several."""
-    included = list(dict.fromkeys(_named(players, include, "include", True)))
-    _named(players, exclude, "exclude", False)
+    included = list(dict.fromkeys(_named(players, include, "include", one=True)))
+    _named(players, exclude, "exclude", one=False)
     gameweeks = _open_gameweeks(players, lookahead)
     eligible = sorted(
         (
@@ -265,8 +271,8 @@ def transfer_pool(
     """Transfer candidates plus the `add` players, who are webnames or names, one
     player each; `exclude` takes webnames or team names. Raises ValueError for a
     name that matches no player or, in `add`, several."""
-    added = _named(players, add, "add", True)
-    _named(players, exclude, "exclude", False)
+    added = _named(players, add, "add", one=True)
+    _named(players, exclude, "exclude", one=False)
     gameweeks = _open_gameweeks(players, lookahead)
     pool = [
         p
@@ -290,9 +296,10 @@ def best_transfers(
     transfers (None) rank by the raw gain. Raises ValueError for an `add` player
     already in the team."""
     pool = list(set(pool))
-    added = _named(pool, add, "add", True)
+    added = _named(pool, add, "add", one=True)
     if owned := [p for p in added if p.id in {q.id for q in team}]:
-        raise ValueError(f"--add: {owned[0].name} is already in your team.")
+        msg = f"--add: {owned[0].name} is already in your team."
+        raise ValueError(msg)
     return heapq.nlargest(
         100,
         transfer(

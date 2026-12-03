@@ -8,7 +8,6 @@ p (player index), n (his rows before t), t (unix time), team, opp, home, season,
 from __future__ import annotations
 
 import functools
-from typing import Any
 
 import numpy as np
 
@@ -31,8 +30,10 @@ def window_mean(cum: np.ndarray, s: np.ndarray, n: np.ndarray, k: int) -> np.nda
 class Features:
     def __init__(self, history: History) -> None:
         self.d = d = history
-        self._pcache: dict[tuple, Any] = {}
-        self._tcache: dict[tuple, Any] = {}
+        self._pcache: dict[tuple[str, float], tuple[np.ndarray, np.ndarray]] = {}
+        self._tcache: dict[tuple[str, float], tuple[np.ndarray, np.ndarray]] = {}
+        self._cum: dict[str, np.ndarray] = {}
+        self._mn: tuple[dict[str, np.ndarray], np.ndarray, np.ndarray] | None = None
         self.toff = d.mstart + np.arange(len(d.mstart))
         ko = d.m["kickoff"]
         o = np.argsort(ko, kind="stable")
@@ -73,10 +74,9 @@ class Features:
 
     def last_mean(self, stat: str, k: int, p: np.ndarray, n: np.ndarray) -> np.ndarray:
         """Mean of the last k rows before the query (fewer if not available)."""
-        if ("cum", stat) not in self._pcache:
-            cum = np.r_[0.0, np.cumsum(np.nan_to_num(self.d.r[stat]))]
-            self._pcache["cum", stat] = cum
-        return window_mean(self._pcache["cum", stat], self.d.start[p], n, k)
+        if stat not in self._cum:
+            self._cum[stat] = np.r_[0.0, np.cumsum(np.nan_to_num(self.d.r[stat]))]
+        return window_mean(self._cum[stat], self.d.start[p], n, k)
 
     def team_rating(
         self, field: str, hl: float, team: np.ndarray, t: np.ndarray
@@ -97,7 +97,7 @@ class Features:
 
     def _mn_rows(self) -> tuple[dict[str, np.ndarray], np.ndarray, np.ndarray]:
         """Per-row minutes flags and their cumulative sums, cached."""
-        if ("mn", "rows") not in self._pcache:
+        if self._mn is None:
             r = self.d.r
             m = r["minutes"]
             flags = {
@@ -111,8 +111,8 @@ class Features:
                 np.where(flags["app"], np.arange(len(m)), -1)
             )
             skey = self.d.pidx * 16 + r["season"]  # sorted, as rows are
-            self._pcache[("mn", "rows")] = cum, last_app, skey
-        return self._pcache[("mn", "rows")]
+            self._mn = cum, last_app, skey
+        return self._mn
 
     def minutes(self, name: str, q: Query) -> np.ndarray:
         """mn_app<k>, mn_start<k>, mn_long<k>: share of the last k rows that appeared,

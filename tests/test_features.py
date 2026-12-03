@@ -1,14 +1,19 @@
 from __future__ import annotations
 
-from typing import Sequence
+import math
+from typing import TYPE_CHECKING
 
 import numpy as np
 import pytest
 
 from lazyfpl.domain.features import Features
 from lazyfpl.domain.history import POSITION_NAMES, SEASONS, History
-from lazyfpl.domain.models import Game
 from tests.factories import league
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from lazyfpl.domain.models import Game
 
 CODE = 301  # Arsenal MID
 MINUTES = [0, 30, 90, 90, 0, 0, 60, 30, 90]
@@ -50,10 +55,12 @@ def query(k: int, code: int = CODE) -> dict[str, np.ndarray]:
 
 
 def ewma(xs: Sequence[float], half_life: float) -> float:
-    """xs oldest first: sum(x * d**age) / sum(d**age)."""
-    d = 0.5 ** (1 / half_life)
+    """xs oldest first: sum(x * math.pow(d, a)ge) / sum(d**age)."""
+    d = math.pow(0.5, 1 / half_life)
     ages = range(len(xs) - 1, -1, -1)
-    return sum(x * d**a for x, a in zip(xs, ages)) / sum(d**a for a in ages)
+    return sum(x * math.pow(d, a) for x, a in zip(xs, ages, strict=False)) / sum(
+        math.pow(d, a) for a in ages
+    )
 
 
 def rating(team: int, t: float, side: str) -> float:
@@ -70,10 +77,10 @@ def rating(team: int, t: float, side: str) -> float:
     matches = list(found.values())  # oldest first: GAMES is in kickoff order
     league = sum(m[1] for m in matches) / len(matches) if matches else 1.4
     xs = [m[1 if side == "gf" else 2] for m in matches if m[0] == team]
-    d = 0.5 ** (1 / 10)
+    d = math.pow(0.5, 1 / 10)
     ages = range(len(xs) - 1, -1, -1)
-    s = sum(x * d**a for x, a in zip(xs, ages))
-    return (s + 3 * league) / (sum(d**a for a in ages) + 3)
+    s = sum(x * math.pow(d, a) for x, a in zip(xs, ages, strict=False))
+    return (s + 3 * league) / (sum(math.pow(d, a) for a in ages) + 3)
 
 
 @pytest.mark.parametrize("k", [1, 5, 8])
@@ -83,7 +90,8 @@ def test_player_features_match_a_plain_recomputation(k: int) -> None:
     last5 = rows[-5:]
     mins = [g.minutes or 0 for g in rows]
     started = [
-        g.starts > 0 if g.starts is not None else m >= 60 for g, m in zip(rows, mins)
+        g.starts > 0 if g.starts is not None else m >= 60
+        for g, m in zip(rows, mins, strict=False)
     ]
     since = next((i for i, m in enumerate(reversed(mins)) if m > 0), len(rows))
     season = [g for g in rows if g.session == HIS[k].session]

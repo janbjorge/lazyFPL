@@ -8,12 +8,15 @@ Everything is read whole and rebuilt whole, so no database is needed.
 
 from __future__ import annotations
 
-import pathlib
 import shutil
+from typing import TYPE_CHECKING
 
 import pydantic
 
 from lazyfpl.domain.models import Game
+
+if TYPE_CHECKING:
+    import pathlib
 
 
 class _Snapshot(pydantic.BaseModel):
@@ -37,16 +40,16 @@ class FileRepository:
     def _load(self) -> _Snapshot:
         if self._snapshot is None:
             if not self._games_file.exists():
-                raise FileNotFoundError(
-                    f"No data in {self.root}; run `fpl update` first."
-                )
+                msg = f"No data in {self.root}; run `fpl update` first."
+                raise FileNotFoundError(msg)
             try:
                 self._snapshot = _Snapshot.model_validate_json(
                     self._games_file.read_bytes()
                 )
             except pydantic.ValidationError:
+                msg = f"Data in {self.root} is from an older lazyfpl; run `fpl update`."
                 raise FileNotFoundError(
-                    f"Data in {self.root} is from an older lazyfpl; run `fpl update`."
+                    msg
                 ) from None  # one line, not an error per stored game
         return self._snapshot
 

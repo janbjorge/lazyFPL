@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import collections
 import concurrent.futures
-import datetime
+import datetime as dt
 from typing import get_args
 
 import pydantic
@@ -27,10 +27,9 @@ LATE_STATS = (
 class LiveGame(MatchStats):
     """A played game in the FPL API's element-summary history, in Game's names."""
 
-    fixture: int
     gw: int = pydantic.Field(alias="round")
     is_home: bool = pydantic.Field(alias="was_home")
-    kickoff: datetime.datetime = pydantic.Field(alias="kickoff_time")
+    kickoff: dt.datetime = pydantic.Field(alias="kickoff_time")
     minutes: int
     opponent_team: int
     points: int = pydantic.Field(alias="total_points")
@@ -38,6 +37,7 @@ class LiveGame(MatchStats):
 
     # A season that lacks a stat leaves it blank: None, as Game keeps it.
     @pydantic.field_validator(*MatchStats.model_fields, mode="before")
+    @classmethod
     def blank_to_none(cls, value: object) -> object:
         return None if value == "" else value
 
@@ -49,6 +49,7 @@ class HistoricGame(LiveGame):
     team: str
 
     @pydantic.field_validator("position", mode="before")
+    @classmethod
     def gk_to_gkp(cls, value: str) -> str:
         return "GKP" if value == "GK" else value
 
@@ -63,13 +64,53 @@ class Team(pydantic.BaseModel):
 class UpcomingGame(pydantic.BaseModel):
     fixture: int | None = pydantic.Field(default=None, alias="id")
     gw: int | None = pydantic.Field(alias="event")
-    kickoff_time: datetime.datetime | None = pydantic.Field(default=None)
+    kickoff_time: dt.datetime | None = pydantic.Field(default=None)
     team_a: int
     team_h: int
+    finished: bool = False  # only the fixtures endpoint says
 
 
-def full_name(element: dict) -> str:
-    return f"{element['first_name']} {element['second_name']}"
+class Person(pydantic.BaseModel):
+    """The element fields a Game copies; a historic player has no more."""
+
+    code: int
+    first_name: str
+    id: int
+    news: str
+    second_name: str
+    web_name: str
+
+
+class Element(Person):
+    element_type: int
+    now_cost: int
+    team: int
+
+
+class Event(pydantic.BaseModel):
+    id: int
+    deadline_time: str
+
+
+class ElementType(pydantic.BaseModel):
+    id: int
+    singular_name_short: str
+
+
+class Bootstrap(pydantic.BaseModel):
+    element_types: list[ElementType]
+    elements: list[Element]
+    events: list[Event]
+    teams: list[Team]
+
+
+class Summary(pydantic.BaseModel):
+    fixtures: list[UpcomingGame]
+    history: list[LiveGame]
+
+
+def full_name(element: Person) -> str:
+    return f"{element.first_name} {element.second_name}"
 
 
 def blank_zero_filled(played: list[Game]) -> None:
@@ -83,7 +124,9 @@ def blank_zero_filled(played: list[Game]) -> None:
             known = [
                 getattr(g, stat)
                 for g in week
-                if g.minutes and getattr(g, stat) is not None
+                if g.minutes is not None
+                and g.minutes > 0
+                and getattr(g, stat) is not None
             ]
             if known and not any(known):
                 for g in week:
@@ -97,32 +140,32 @@ def populate(
 ) -> None:
     """Fetches everything first, then swaps the snapshot: a failed download
     leaves the previous data in place."""
-    bootstrap = source.bootstrap()
-    if (year := bootstrap["events"][0]["deadline_time"][:4]) != CURRENT_SESSION[:4]:
+    bootstrap = Bootstrap.model_validate(source.bootstrap())
+    if (year := bootstrap.events[0].deadline_time[:4]) != CURRENT_SESSION[:4]:
         msg = (
             f"FPL is in {year}, lazyfpl knows up to {CURRENT_SESSION}:"
             " add the season to SESSIONS in lazyfpl/domain/models.py."
         )
         raise RuntimeError(msg)
-    kinds = {t["id"]: t["singular_name_short"] for t in bootstrap["element_types"]}
+    kinds = {t.id: t.singular_name_short for t in bootstrap.element_types}
     elements = {
-        e["id"]: e
-        for e in bootstrap["elements"]
-        if kinds[e["element_type"]] in get_args(POSITIONS)
+        e.id: e
+        for e in bootstrap.elements
+        if kinds[e.element_type] in get_args(POSITIONS)
     }
 
     # vaastav lags weeks behind: this season comes from the live API only.
-    past = [s for s in get_args(SESSIONS) if s != CURRENT_SESSION]
+    past = [str(s) for s in get_args(SESSIONS) if s != CURRENT_SESSION]
     teams = {
         session: [Team.model_validate(t) for t in source.historic_teams(session)]
         for session in past
     }
-    teams[CURRENT_SESSION] = [Team.model_validate(t) for t in bootstrap["teams"]]
+    teams[CURRENT_SESSION] = bootstrap.teams
     by_name = {(s, t.name): t for s, ts in teams.items() for t in ts}
     by_id = {(s, t.id): t for s, ts in teams.items() for t in ts}
 
     def game(
-        element: dict,
+        element: Person,
         session: str,
         team: Team,
         opponent: Team,
@@ -130,18 +173,18 @@ def populate(
     ) -> Game:
         return Game.model_validate(
             {
-                "news": element["news"],
+                "news": element.news,
                 "opponent": opponent.name,
                 "opponent_code": opponent.code,
                 "opponent_short": opponent.short_name,
-                "player_id": element["id"],
-                "player_code": element["code"],
+                "player_id": element.id,
+                "player_code": element.code,
                 "player": full_name(element),
                 "session": session,
                 "team": team.name,
                 "team_code": team.code,
                 "team_short": team.short_name,
-                "webname": element["web_name"],
+                "webname": element.web_name,
                 **fields,
             }
         )
@@ -150,20 +193,20 @@ def populate(
     # repeats some rows verbatim, and the first one is kept.
     played = dict[tuple[int, str, int], Game]()
     # Element ids change every season and names are not unique; codes are both.
-    live = {e["code"]: e for e in elements.values()}
+    live = {e.code: e for e in elements.values()}
     for session in past:
         # This season's element id to the live element, else to the player as he
         # was then: the model trains on players who have left the game too.
         players = {
-            int(p["id"]): live.get(int(p["code"]))
-            or {
-                "code": int(p["code"]),
-                "first_name": p.get("first_name", ""),
-                "id": int(p["id"]),
-                "news": "",
-                "second_name": p.get("second_name", ""),
-                "web_name": p.get("web_name", ""),
-            }
+            int(str(p["id"])): live.get(int(str(p["code"])))
+            or Person(
+                code=int(str(p["code"])),
+                first_name=str(p.get("first_name", "")),
+                id=int(str(p["id"])),
+                news="",
+                second_name=str(p.get("second_name", "")),
+                web_name=str(p.get("web_name", "")),
+            )
             for p in source.historic_players(session)
         }
         rows = source.historic_games(session)
@@ -172,12 +215,13 @@ def populate(
                 continue
             historic = HistoricGame.model_validate(row)
             if (
-                historic.element not in players
+                historic.fixture is None
+                or historic.element not in players
                 or (session, historic.team) not in by_name
                 or (session, historic.opponent_team) not in by_id
                 or (
                     key := (
-                        players[historic.element]["code"],
+                        players[historic.element].code,
                         session,
                         historic.fixture,
                     )
@@ -196,39 +240,42 @@ def populate(
 
     # Before the summaries: a match that finishes in between is then left out,
     # rather than kept with the partial history fetched before it finished.
-    fixtures = {f["id"]: f for f in source.fixtures()}
+    fixtures = {
+        f.fixture: f
+        for f in (UpcomingGame.model_validate(r) for r in source.fixtures())
+    }
     with concurrent.futures.ThreadPoolExecutor() as pool:
-        summaries = list(
-            track(
+        summaries = [
+            Summary.model_validate(raw)
+            for raw in track(
                 pool.map(source.element_summary, elements),
                 "Populate this season",
                 len(elements),
             )
-        )
+        ]
 
-    for element, summary in zip(elements.values(), summaries):
-        listed = {f["id"] for f in summary["fixtures"]}
-        for row in summary["history"]:
-            entry = LiveGame.model_validate(row)
-            if entry.fixture not in fixtures:
+    for element, summary in zip(elements.values(), summaries, strict=False):
+        listed = {f.fixture for f in summary.fixtures}
+        for entry in summary.history:
+            if entry.fixture is None or entry.fixture not in fixtures:
                 continue
             fixture = fixtures[entry.fixture]
-            if not fixture["finished"]:
+            if not fixture.finished:
                 # A match in progress has partial minutes, points and score. It stays
                 # to play, so its gameweek does not count as finished.
-                if fixture["id"] not in listed:
-                    summary["fixtures"].append(fixture)
+                if fixture.fixture not in listed:
+                    summary.fixtures.append(fixture)
                 continue
-            if (key := (element["code"], CURRENT_SESSION, entry.fixture)) in played:
+            if (key := (element.code, CURRENT_SESSION, entry.fixture)) in played:
                 continue
             # The player may have moved since: his team then is the fixture's.
-            team = fixture["team_h"] if entry.is_home else fixture["team_a"]
+            team = fixture.team_h if entry.is_home else fixture.team_a
             played[key] = game(
                 element,
                 CURRENT_SESSION,
                 by_id[CURRENT_SESSION, team],
                 by_id[CURRENT_SESSION, entry.opponent_team],
-                position=kinds[element["element_type"]],
+                position=kinds[element.element_type],
                 upcoming=False,
                 **entry.model_dump(exclude={"opponent_team"}),
             )
@@ -236,11 +283,10 @@ def populate(
     games = list(played.values())
     blank_zero_filled(games)
 
-    deadlines = {e["id"]: e["deadline_time"] for e in bootstrap["events"]}
-    for element, summary in zip(elements.values(), summaries):
-        team = element["team"]
-        for row in summary["fixtures"]:
-            upcoming = UpcomingGame.model_validate(row)
+    deadlines = {e.id: e.deadline_time for e in bootstrap.events}
+    for element, summary in zip(elements.values(), summaries, strict=False):
+        team = element.team
+        for upcoming in summary.fixtures:
             if upcoming.gw is None or upcoming.kickoff_time is None:
                 continue  # Postponed.
             home = team == upcoming.team_h
@@ -258,7 +304,7 @@ def populate(
                     kickoff=upcoming.kickoff_time,
                     minutes=None,
                     points=None,
-                    position=kinds[element["element_type"]],
+                    position=kinds[element.element_type],
                     selected=-1,
                     upcoming=True,
                 )
@@ -266,5 +312,5 @@ def populate(
 
     repo.replace(
         games,
-        {pid: e["now_cost"] for pid, e in elements.items()},
+        {pid: e.now_cost for pid, e in elements.items()},
     )

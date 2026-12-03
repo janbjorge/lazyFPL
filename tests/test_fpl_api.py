@@ -38,14 +38,14 @@ def fake_get(
 def test_get_retries_a_503(monkeypatch: pytest.MonkeyPatch) -> None:
     ok = Reply(200)
     calls = fake_get(monkeypatch, Reply(503), ok)
-    assert fpl_api.get("u") is ok  # type: ignore[comparison-overlap]
+    assert fpl_api.get("u") is ok
     assert len(calls) == 2
 
 
 def test_get_retries_a_timeout(monkeypatch: pytest.MonkeyPatch) -> None:
     ok = Reply(200)
     fake_get(monkeypatch, requests.Timeout(), ok)
-    assert fpl_api.get("u") is ok  # type: ignore[comparison-overlap]
+    assert fpl_api.get("u") is ok
 
 
 def test_get_gives_up_after_three_tries(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -4,14 +4,18 @@ import collections
 import dataclasses
 import itertools
 import random
-from typing import Sequence
-
-import pytest
+from typing import TYPE_CHECKING
 
 from lazyfpl.domain import transfer
 from lazyfpl.domain.ids import PlayerId, Price
-from lazyfpl.domain.models import Player
 from tests.factories import player
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    import pytest
+
+    from lazyfpl.domain.models import Player
 
 
 def test_add_that_no_transfer_size_can_hold_is_skipped() -> None:

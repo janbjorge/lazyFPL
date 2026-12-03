@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
-from typing import Sequence
+from typing import TYPE_CHECKING
 
 from tabulate import tabulate
 
 from lazyfpl.domain.models import CurrentTeam, Player, position_order
-from lazyfpl.domain.prediction import BackEval
 from lazyfpl.domain.squad import (
     best_lineup,
     best_lineup_xP,
@@ -18,7 +17,12 @@ from lazyfpl.domain.squad import (
     tcnt,
     tsscore,
 )
-from lazyfpl.domain.transfer import Transfer
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from lazyfpl.domain.prediction import BackEval
+    from lazyfpl.domain.transfer import Transfer
 
 Row = dict[str, float | str | None]
 
@@ -65,11 +69,15 @@ class Console:
         return "\n".join(
             (
                 f"Price: {squad_price(squad) / 10} Size: {len(squad)}",
-                f"LxP: {best_lineup_xP(squad):.1f} SxP: {squad_xP(squad):.1f} "
-                f"CxP: {overall_xP(squad):.1f}",
-                f"Schedule score: {sscore(squad, self.lookahead)} "
-                f"Team score: {tcnt(squad)} "
-                f"TSscore: {tsscore(squad, self.lookahead):.2f}",
+                (
+                    f"LxP: {best_lineup_xP(squad):.1f} SxP: {squad_xP(squad):.1f} "
+                    f"CxP: {overall_xP(squad):.1f}"
+                ),
+                (
+                    f"Schedule score: {sscore(squad, self.lookahead)} "
+                    f"Team score: {tcnt(squad)} "
+                    f"TSscore: {tsscore(squad, self.lookahead):.2f}"
+                ),
                 self.players(
                     sorted(
                         squad,
@@ -103,7 +111,7 @@ class Console:
         max_len_out_team = max(len(p.team) for p in sold)
 
         lines = ["-" * 75]
-        for s, b in zip(sold, bought):
+        for s, b in zip(sold, bought, strict=False):
             lines.append(
                 f"{s.position}: {s.webname:<{max_len_out_name}} "
                 f"- {s.team:<{max_len_out_team}} {s.xP or 0.0:<5.1f}"

@@ -40,7 +40,9 @@ def position_combinations(
 ) -> list[PositionCombination]:
     """Generates and returns sorted combinations of players with their
     total price and expected points."""
-    assert combinations > 0
+    if combinations <= 0:
+        msg = "combinations must be positive."
+        raise ValueError(msg)
     return sorted(
         (
             PositionCombination(squad_price(c), squad_xP(c), c)

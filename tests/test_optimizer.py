@@ -4,12 +4,15 @@ import collections
 import dataclasses
 import itertools
 import random
+from typing import TYPE_CHECKING
 
 from lazyfpl.domain import optimizer
 from lazyfpl.domain.ids import PlayerId
-from lazyfpl.domain.models import POSITIONS, Player
 from lazyfpl.domain.squad import overall_xP, squad_price, squad_xP
 from tests.factories import player
+
+if TYPE_CHECKING:
+    from lazyfpl.domain.models import POSITIONS, Player
 
 
 class CountingProgress:
@@ -35,7 +38,7 @@ def test_search_ends_when_fewer_squads_fit_than_asked() -> None:
     ]
     combos = optimizer.squad_combinations(pool, [])
 
-    def search(budget: int) -> list:
+    def search(budget: int) -> list[tuple[Player, ...]]:
         return optimizer.lineups_xp(
             combos["GKP"],
             combos["DEF"],

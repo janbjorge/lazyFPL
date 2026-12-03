@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import dataclasses
+from typing import override
 
 import numpy as np
 import pytest
@@ -47,8 +48,10 @@ class ConstantRegressor:
 
 
 class CorruptRegressor(ConstantRegressor):
+    @override
     def predictor(self, model: bytes) -> Predict:
-        raise ValueError("Not a ridge model; run `fpl update`.")
+        msg = "Not a ridge model; run `fpl update`."
+        raise ValueError(msg)
 
 
 def test_trained_model_gives_xp_over_the_lookahead() -> None:
@@ -242,7 +245,7 @@ def test_a_name_that_matches_nothing_is_an_error() -> None:
 def test_an_ambiguous_name_lists_the_matches_and_the_full_name_picks_one() -> None:
     players = _palmers()
     for call in (usecases.lineup_pool, usecases.transfer_pool):
-        with pytest.raises(ValueError, match="Cole Palmer, Chelsea, MID.*full name"):
+        with pytest.raises(ValueError, match=r"Cole Palmer, Chelsea, MID.*full name"):
             call(players, ["Palmer"], [], 3, 3)
     _, included = usecases.lineup_pool(players, ["Cole Palmer"], [], 3, 3)
     assert [p.name for p in included] == ["Cole Palmer"]
@@ -299,7 +302,9 @@ def test_a_player_on_the_floors_is_a_candidate_everywhere() -> None:
         xP=usecases.MIN_XP_PER_GW * lookahead,
     )
     assert saka.mtm(3) == usecases.MIN_MTM
-    assert usecases.differentials([saka], None, False, 3, lookahead) == [saka]
+    assert usecases.differentials(
+        [saka], None, no_news=False, backtrace=3, lookahead=lookahead
+    ) == [saka]
     assert saka in usecases.lineup_pool([saka], [], [], 3, lookahead)[0]
     assert usecases.transfer_pool([saka], [], [], 3, lookahead) == [saka]
 
@@ -315,7 +320,9 @@ def test_the_xp_floor_follows_the_gameweeks_left() -> None:
         selected=usecases.MIN_SELECTED + 1,
         xP=usecases.MIN_XP_PER_GW,
     )
-    assert usecases.differentials([saka], None, False, 3, 3) == [saka]
+    assert usecases.differentials(
+        [saka], None, no_news=False, backtrace=3, lookahead=3
+    ) == [saka]
     assert saka in usecases.lineup_pool([saka], [], [], 3, 3)[0]
     assert usecases.transfer_pool([saka], [], [], 3, 3) == [saka]
 

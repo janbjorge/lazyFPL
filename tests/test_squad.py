@@ -1,5 +1,5 @@
 import dataclasses
-import datetime
+import datetime as dt
 
 import pytest
 
@@ -69,7 +69,7 @@ lineup = [player1, player2, player3, player4]
 
 
 @pytest.mark.parametrize(
-    "lineup, expected_price",
+    ("lineup", "expected_price"),
     [
         (lineup, 250),
         ([], 0),
@@ -83,7 +83,7 @@ def test_squad_price(
 
 
 @pytest.mark.parametrize(
-    "lineup, expected_xp",
+    ("lineup", "expected_xp"),
     [
         (lineup, 10.0),
         ([], 0.0),
@@ -97,7 +97,7 @@ def test_squad_xP(
 
 
 @pytest.mark.parametrize(
-    "lineup, expected_overall_xp",
+    ("lineup", "expected_overall_xp"),
     [
         (lineup, pytest.approx(14.1421, 0.0001)),
         ([], 0.0),
@@ -111,7 +111,7 @@ def test_overall_xP(
 
 
 @pytest.mark.parametrize(
-    "lineup, n, expected",
+    ("lineup", "n", "expected"),
     [
         ([player1, player2, player3], 2, True),
         ([player1, player1, player3], 1, False),
@@ -205,7 +205,7 @@ def test_sscore_counts_every_player_of_a_match_with_both_clubs() -> None:
 def test_upcoming_opponents_cover_whole_gameweeks() -> None:
     p = _chelsea(
         _up(1, 1, "LIV", "EVE"),
-        _up(2, 1, "LIV", "MCI", kickoff=game(0).kickoff + datetime.timedelta(days=3)),
+        _up(2, 1, "LIV", "MCI", kickoff=game(0).kickoff + dt.timedelta(days=3)),
         _up(3, 2, "LIV", "ARS"),
         _up(4, 3, "LIV", "CHE"),
         _up(5, 4, "LIV", "TOT"),

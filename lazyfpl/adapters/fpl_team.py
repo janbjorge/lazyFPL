@@ -8,8 +8,8 @@ prices. FplPublicTeam needs no login but sees the squad as of the last deadline.
 from __future__ import annotations
 
 import os
-import pathlib
 import time
+from typing import TYPE_CHECKING
 
 import pydantic
 import requests
@@ -17,6 +17,9 @@ import requests
 from lazyfpl.adapters.fpl_api import API, TIMEOUT, get
 from lazyfpl.domain.ids import EntryId, PlayerId, Price
 from lazyfpl.domain.models import CurrentTeam, Pick
+
+if TYPE_CHECKING:
+    import pathlib
 
 # Premier League's PingOne OIDC server and the FPL web app's public client id.
 TOKEN_URL = "https://account.premierleague.com/as/token"
@@ -107,7 +110,8 @@ class FplPrivateTeam:
         )
         # invalid_grant: the refresh token expired, was revoked or was already used.
         if response.status_code == requests.codes.bad_request:
-            raise RuntimeError("FPL login expired: run `fpl login` again.")
+            msg = "FPL login expired: run `fpl login` again."
+            raise RuntimeError(msg)
         response.raise_for_status()
         token = _Token.model_validate_json(response.text)
         # Refresh tokens are single-use: save the rotated one before anything else.
@@ -140,7 +144,8 @@ class FplPublicTeam:
         entry_page = _Entry.model_validate_json(get(f"{API}/entry/{entry}/").text)
         gw = entry_page.current_event
         if gw is None:
-            raise RuntimeError(f"Team {entry} has no picks yet this season.")
+            msg = f"Team {entry} has no picks yet this season."
+            raise RuntimeError(msg)
         picks = _PublicPicks.model_validate_json(
             get(f"{API}/entry/{entry}/event/{gw}/picks/").text
         )

@@ -1,12 +1,15 @@
 from __future__ import annotations
 
 import json
-import pathlib
+from typing import TYPE_CHECKING
 
 import pytest
 
 from lazyfpl.adapters.files import FileRepository
 from tests.factories import game
+
+if TYPE_CHECKING:
+    import pathlib
 
 
 def test_snapshot_round_trip(tmp_path: pathlib.Path) -> None:

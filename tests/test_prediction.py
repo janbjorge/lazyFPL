@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 import dataclasses
-import datetime
+import datetime as dt
+from typing import TYPE_CHECKING
 
 import numpy as np
 import pytest
@@ -9,8 +10,10 @@ import pytest
 from lazyfpl.domain import prediction
 from lazyfpl.domain.features import Features
 from lazyfpl.domain.history import POSITION_NAMES, SEASONS, History
-from lazyfpl.domain.models import Game, Player
 from tests.factories import KICKOFF, league, player, unplayed
+
+if TYPE_CHECKING:
+    from lazyfpl.domain.models import Game, Player
 
 
 def features(games: list[Game]) -> Features:
@@ -76,7 +79,7 @@ def test_training_set_skips_players_out_of_their_teams_last_five_matches() -> No
 
 def test_training_features_use_only_earlier_games() -> None:
     games = league(8)
-    cut = KICKOFF + datetime.timedelta(weeks=5)
+    cut = KICKOFF + dt.timedelta(weeks=5)
     changed = [
         g.model_copy(
             update={"points": 20, "minutes": 1, "team_h_score": 5, "team_a_score": 4}

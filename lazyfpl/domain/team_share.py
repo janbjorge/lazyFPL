@@ -17,6 +17,7 @@ weighted by their pattern's pooled P(appear) and P(60+).
 
 from __future__ import annotations
 
+import functools
 import math
 
 import numpy as np
@@ -342,7 +343,9 @@ class TeamShare:
         pa, pl, M[:, 3], M[:, 4] = (
             (a + APP0[0] * pr) / (b + APP0[0])
             for (a, b), pr in zip(
-                (self._pooled(pool, t, cell) for pool in self.pool_min), priors
+                (self._pooled(pool, t, cell) for pool in self.pool_min),
+                priors,
+                strict=False,
             )
         )
         # weights sum to P(appear) (+ 1 - P(appear) on 0-minute rows, worth 0)
@@ -391,5 +394,5 @@ class TeamShare:
             "ts_dc": DC_PTS * dc_on * eb("dc", dc0, dc0 / 4, DC0[1]),
             "ts_misc": eb("misc", 0.0, 0.0, 1.0),
         }
-        out["ts_xp"] = sum(out.values())  # every component above
+        out["ts_xp"] = functools.reduce(np.add, out.values())  # every component above
         return out

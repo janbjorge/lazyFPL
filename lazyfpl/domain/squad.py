@@ -3,9 +3,13 @@
 from __future__ import annotations
 
 import collections
-from typing import Sequence
+import math
+from typing import TYPE_CHECKING
 
-from lazyfpl.domain.models import Player
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from lazyfpl.domain.models import Player
 
 MAX_PER_TEAM = 3  # FPL's limit of players from one club
 MIN_GKP, MIN_DEF, MIN_MID, MIN_FWD = 1, 3, 2, 1
@@ -24,7 +28,7 @@ def squad_xP(lineup: Sequence[Player]) -> float:
 
 def overall_xP(lineup: Sequence[Player]) -> float:
     """Calculates and returns the overall expected points (xP) for a lineup."""
-    return (squad_xP(lineup) ** 2 + best_lineup_xP(lineup) ** 2) ** 0.5
+    return math.hypot(squad_xP(lineup), best_lineup_xP(lineup))
 
 
 def best_lineup(team: Sequence[Player]) -> list[Player]:
@@ -74,7 +78,7 @@ def tcnt(lineup: Sequence[Player]) -> int:
 
 def tsscore(lineup: Sequence[Player], n: int) -> float:
     """Calculates and returns the total 'team schedule score' for a lineup."""
-    return (tcnt(lineup) ** 2 + sscore(lineup, n=n) ** 2) ** 0.5
+    return math.hypot(tcnt(lineup), sscore(lineup, n=n))
 
 
 def team_constraint(lineup: Sequence[Player], n: int) -> bool:

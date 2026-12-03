@@ -1,18 +1,27 @@
 from __future__ import annotations
 
-import datetime
-from typing import get_args
+import datetime as dt
+from collections.abc import Mapping
+from typing import TYPE_CHECKING, get_args, override
 
 import pytest
 
 from lazyfpl.application.populate import populate
 from lazyfpl.domain.models import CURRENT_SESSION, SESSIONS, Game
 
+if TYPE_CHECKING:
+    from lazyfpl.application.ports import Json
+
 OLD = get_args(SESSIONS)[0]
 
 
+def _rows(value: Json) -> list[dict[str, Json]]:
+    assert isinstance(value, list)
+    return [dict(r) for r in value if isinstance(r, Mapping)]
+
+
 class FakeSource:
-    def bootstrap(self) -> dict:
+    def bootstrap(self) -> dict[str, Json]:
         return {
             "events": [
                 {"id": 1, "deadline_time": f"{CURRENT_SESSION[:4]}-08-14T17:30:00Z"},
@@ -54,7 +63,7 @@ class FakeSource:
             ],
         }
 
-    def element_summary(self, element_id: int) -> dict:
+    def element_summary(self, element_id: int) -> dict[str, Json]:
         assert element_id == 7
         upcoming = {
             "code": 1,
@@ -124,19 +133,24 @@ class FakeSource:
             "history": [played],
         }
 
-    def fixtures(self) -> list[dict]:
-        fixture = {"event": 1, "id": 1, "kickoff_time": "2026-08-16T11:30:00Z"}
+    def fixtures(self) -> list[dict[str, Json]]:
+        fixture: dict[str, Json] = {
+            "event": 1,
+            "id": 1,
+            "kickoff_time": "2026-08-16T11:30:00Z",
+        }
         fixture |= {"team_h": 1, "team_a": 2, "team_h_score": 2, "team_a_score": 0}
         fixture |= {"started": True, "finished": True, "finished_provisional": True}
-        not_started = {
+        not_started: dict[str, Json] = {
             "started": False,
             "finished": False,
             "finished_provisional": False,
         }
-        upcoming = {"event": 20, "id": 201, "team_h": 2, "team_a": 1} | not_started
+        upcoming: dict[str, Json] = {"event": 20, "id": 201, "team_h": 2, "team_a": 1}
+        upcoming |= not_started
         return [fixture, fixture | upcoming]
 
-    def historic_teams(self, session: str) -> list[dict]:
+    def historic_teams(self, session: str) -> list[dict[str, Json]]:
         assert session != CURRENT_SESSION  # vaastav lags; the API has this season
         if session != OLD:
             return []
@@ -147,7 +161,7 @@ class FakeSource:
         chelsea = {"id": 12, "code": 8, "name": "Chelsea", "short_name": "CHE"}
         return [team | arsenal | {"strength": 4}, team | chelsea | {"strength": 5}]
 
-    def historic_players(self, session: str) -> list[dict]:
+    def historic_players(self, session: str) -> list[dict[str, Json]]:
         assert session != CURRENT_SESSION
         if session != OLD:
             return []
@@ -163,7 +177,7 @@ class FakeSource:
             },
         ]
 
-    def historic_games(self, session: str) -> list[dict]:
+    def historic_games(self, session: str) -> list[dict[str, Json]]:
         assert session != CURRENT_SESSION
         if session != OLD:
             return []
@@ -269,7 +283,7 @@ def test_populate_builds_denormalized_games() -> None:
     assert all(g.upcoming and g.points is None for g in upcoming)
     # Each upcoming game knows its gameweek's deadline, when bootstrap has it.
     assert [g.deadline for g in upcoming] == [
-        datetime.datetime(2025, 1, 4, 13, 30, tzinfo=datetime.UTC),
+        dt.datetime(2025, 1, 4, 13, 30, tzinfo=dt.UTC),
         None,
     ]
     assert {g.position for g in games} == {"MID"}
@@ -312,18 +326,21 @@ def test_populate_keeps_players_who_left_without_a_price() -> None:
 class TrimmedSource(FakeSource):
     """Drops columns populate never reads: a vaastav change there must not break it."""
 
-    def historic_games(self, session: str) -> list[dict]:
+    @override
+    def historic_games(self, session: str) -> list[dict[str, Json]]:
         rows = super().historic_games(session)
         return [{k: v for k, v in r.items() if k != "xP"} for r in rows]
 
-    def historic_teams(self, session: str) -> list[dict]:
+    @override
+    def historic_teams(self, session: str) -> list[dict[str, Json]]:
         rows = super().historic_teams(session)
         unread = {"pulse_id", "strength"}
         return [{k: v for k, v in r.items() if k not in unread} for r in rows]
 
-    def element_summary(self, element_id: int) -> dict:
+    @override
+    def element_summary(self, element_id: int) -> dict[str, Json]:
         summary = super().element_summary(element_id)
-        fixtures, history = summary["fixtures"], summary["history"]
+        fixtures, history = _rows(summary["fixtures"]), _rows(summary["history"])
         return {
             "fixtures": [
                 {k: v for k, v in r.items() if k != "difficulty"} for r in fixtures
@@ -341,23 +358,26 @@ def test_populate_ignores_columns_it_does_not_read() -> None:
 class TransferSource(FakeSource):
     """Palmer, at Arsenal now, played for Chelsea in fixture 1, at Saka's Arsenal."""
 
-    def bootstrap(self) -> dict:
+    @override
+    def bootstrap(self) -> dict[str, Json]:
         bootstrap = super().bootstrap()
-        saka = bootstrap["elements"][0]
-        palmer = saka | {"id": 9, "code": 244851, "web_name": "Palmer"}
-        return bootstrap | {"elements": [*bootstrap["elements"], palmer]}
+        elements = _rows(bootstrap["elements"])
+        palmer = elements[0] | {"id": 9, "code": 244851, "web_name": "Palmer"}
+        return bootstrap | {"elements": [*elements, palmer]}
 
-    def element_summary(self, element_id: int) -> dict:
+    @override
+    def element_summary(self, element_id: int) -> dict[str, Json]:
         summary = super().element_summary(7)
         if element_id == 7:
             return summary
-        played = summary["history"][0] | {"opponent_team": 1, "was_home": False}
+        played = _rows(summary["history"])[0] | {"opponent_team": 1, "was_home": False}
         return {"fixtures": [], "history": [played]}
 
 
 def test_populate_drops_games_not_finished() -> None:
     class InProgressSource(FakeSource):
-        def fixtures(self) -> list[dict]:
+        @override
+        def fixtures(self) -> list[dict[str, Json]]:
             return [f | {"finished": False} for f in super().fixtures()]
 
     games, _ = snapshot(InProgressSource())
@@ -378,7 +398,8 @@ def test_populate_takes_this_seasons_team_from_the_fixture() -> None:
 class ZeroFilledSource(FakeSource):
     """In GW1 every player with minutes has 0 xG: vaastav lacks it there."""
 
-    def historic_games(self, session: str) -> list[dict]:
+    @override
+    def historic_games(self, session: str) -> list[dict[str, Json]]:
         if session != OLD:
             return super().historic_games(session)
         row = super().historic_games(OLD)[0]
@@ -401,7 +422,8 @@ def test_populate_blanks_zero_filled_gameweeks() -> None:
 
 def test_populate_drops_repeated_rows() -> None:
     class RepeatingSource(FakeSource):
-        def historic_games(self, session: str) -> list[dict]:
+        @override
+        def historic_games(self, session: str) -> list[dict[str, Json]]:
             rows = super().historic_games(session)
             return rows + [r | {"total_points": 1} for r in rows[:1]]
 
@@ -418,15 +440,18 @@ SECOND = get_args(SESSIONS)[1]
 class TwoSeasonSource(FakeSource):
     """Adds a second past season. Element 7 is a player who left; Saka is element 5."""
 
-    def historic_teams(self, session: str) -> list[dict]:
+    @override
+    def historic_teams(self, session: str) -> list[dict[str, Json]]:
         return super().historic_teams(OLD if session == SECOND else session)
 
-    def historic_players(self, session: str) -> list[dict]:
+    @override
+    def historic_players(self, session: str) -> list[dict[str, Json]]:
         if session != SECOND:
             return super().historic_players(session)
         return [{"id": "5", "code": "223340"}, {"id": "7", "code": "999"}]
 
-    def historic_games(self, session: str) -> list[dict]:
+    @override
+    def historic_games(self, session: str) -> list[dict[str, Json]]:
         if session != SECOND:
             return super().historic_games(session)
         row = super().historic_games(OLD)[0]
@@ -443,7 +468,8 @@ def test_populate_joins_each_season_on_its_own_element_ids() -> None:
 
 def test_populate_refuses_a_season_lazyfpl_does_not_know() -> None:
     class NextSeasonSource(FakeSource):
-        def bootstrap(self) -> dict:
+        @override
+        def bootstrap(self) -> dict[str, Json]:
             year = int(CURRENT_SESSION[:4]) + 1
             events = [{"id": 1, "deadline_time": f"{year}-08-14T17:30:00Z"}]
             return super().bootstrap() | {"events": events}

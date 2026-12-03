@@ -4,9 +4,12 @@ from __future__ import annotations
 
 import ast
 import pathlib
-from typing import Iterator
+from typing import TYPE_CHECKING
 
 import pytest
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
 
 PACKAGE = pathlib.Path(__file__).parent.parent / "lazyfpl"
 IO = ("requests", "sqlite3", "tabulate", "tqdm", "typer")
@@ -22,7 +25,7 @@ def imports(path: pathlib.Path) -> Iterator[str]:
     for node in ast.walk(ast.parse(path.read_text())):
         if isinstance(node, ast.Import):
             yield from (alias.name for alias in node.names)
-        elif isinstance(node, ast.ImportFrom) and node.module:
+        elif isinstance(node, ast.ImportFrom) and node.module is not None:
             yield node.module
             yield from (f"{node.module}.{alias.name}" for alias in node.names)
 
