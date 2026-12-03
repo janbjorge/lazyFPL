@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import collections
 import dataclasses
+import functools
 import itertools
 import json
 from typing import TYPE_CHECKING
@@ -11,7 +12,15 @@ import pytest
 
 from lazyfpl.domain import planner
 from lazyfpl.domain.ids import PlayerId, Price
-from lazyfpl.domain.planner import Candidate, Plan, Problem, Rules, Week, Weights
+from lazyfpl.domain.planner import (
+    Candidate,
+    Chip,
+    Plan,
+    Problem,
+    Rules,
+    Week,
+    Weights,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -19,6 +28,10 @@ if TYPE_CHECKING:
     import numpy.typing as npt
 
     from lazyfpl.domain.models import POSITIONS
+    from lazyfpl.domain.planner import Kind
+
+type Bools = npt.NDArray[np.bool_]
+type Floats = npt.NDArray[np.float64]
 
 NAMES: tuple[POSITIONS, ...] = ("GKP", "DEF", "MID", "FWD")
 # 20 players: 3 GKP, 6 DEF, 6 MID, 5 FWD, in six teams
@@ -69,7 +82,22 @@ def toy(
     )
 
 
-def squads(problem: Problem) -> npt.NDArray[np.bool_]:
+def holding(
+    problem: Problem,
+    *kinds: Kind,
+    weeks: tuple[bool, ...] | None = None,
+    reserve: float = 0.0,
+) -> Problem:
+    """`problem` with a chip of each kind in hand, playable in `weeks`, by
+    default every planned week."""
+    weeks = (True,) * len(problem.players[0].xp) if weeks is None else weeks
+    return dataclasses.replace(
+        problem,
+        chips=tuple(Chip(kind=kind, weeks=weeks, reserve=reserve) for kind in kinds),
+    )
+
+
+def squads(problem: Problem) -> Bools:
     """Every squad the rules allow, one row each."""
     by = [
         [i for i, one in enumerate(problem.players) if one.position == name]
@@ -90,8 +118,13 @@ def squads(problem: Problem) -> npt.NDArray[np.bool_]:
     return np.array(rows)
 
 
-def lineup(problem: Problem, squad: Sequence[int], week: int) -> float:
-    """What plan() counts for the best XI and captain of `squad` in `week`."""
+def lineup(
+    problem: Problem, squad: Sequence[int], week: int, chip: Kind | None = None
+) -> float:
+    """What plan() counts for the best XI and captain of `squad` in `week`, with
+    `chip` played."""
+    captain = 2 if chip == "3xc" else 1  # the captain's xP counts once more
+    share = 1.0 if chip == "bboost" else problem.weights.bench
     ranked = [
         sorted(
             (problem.players[i].xp[week] for i in squad if POOL[i] == name),
@@ -109,44 +142,108 @@ def lineup(problem: Problem, squad: Sequence[int], week: int) -> float:
                 x for xs, count in zip(ranked, counts, strict=True) for x in xs[:count]
             ]
             bench = sum(sum(xs) for xs in ranked) - sum(xi)
-            best = max(best, sum(xi) + max(xi) + problem.weights.bench * bench)
+            best = max(best, sum(xi) + captain * max(xi) + share * bench)
     return best
 
 
 def brute(problem: Problem) -> float:
-    """The best objective of plan() over 1 or 2 weeks, by trying every squad."""
-    rules = problem.rules
+    """The best objective of plan() over 1 or 2 weeks, by trying every squad in
+    each week and every way to play the chips in hand."""
+    rules, chips = problem.rules, problem.chips
     weeks = len(problem.players[0].xp)
     buy = np.array([one.buy for one in problem.players], float)
-    owned = np.array([one.sell is not None for one in problem.players])
     sell = np.array(
         [one.buy if one.sell is None else one.sell for one in problem.players], float
     )
     every = squads(problem)
-    out = ~every
-    values = np.array(
-        [
-            [lineup(problem, np.flatnonzero(row).tolist(), week) for row in every]
-            for week in range(weeks)
-        ]
-    )
-    bought = (every & ~owned).sum(1)
-    if problem.free is None:
-        paid, free = np.zeros(len(every)), np.ones(len(every))
-    else:
-        paid = np.maximum(bought - problem.free, 0)
-        free = np.minimum(np.maximum(problem.free - bought, 0) + 1, rules.banked)
-    bank = problem.bank + (out & owned) @ sell - (every & ~owned) @ buy
-    fits = (bank >= 0) & every[:, list(problem.include)].all(1)  # an id is an index
-    first = np.where(fits, values[0] - rules.hit * paid, float("-inf"))
-    if weeks == 1:
-        return float(first.max())
-    # from the squad of row j to that of column k
-    moved = every.astype(float) @ out.T.astype(float)
-    later = bank[:, None] + (every * sell) @ out.T - out.astype(float) @ (every * buy).T
-    total = first[:, None] + problem.weights.decay * values[1]
-    total -= rules.hit * np.maximum(moved - free[:, None], 0)
-    return float(np.where(later >= 0, total, float("-inf")).max())
+    rows = every.astype(float)
+    fits = every[:, list(problem.include)].all(1)  # an id is an index
+
+    @functools.cache
+    def points(t: int, chip: Kind | None) -> Floats:
+        """What every squad counts in week t with `chip`, decayed."""
+        return problem.weights.decay**t * np.array(
+            [lineup(problem, np.flatnonzero(row).tolist(), t, chip) for row in every]
+        )
+
+    def week(
+        t: int,
+        chip: Kind | None,
+        start: Bools,
+        bank: Floats,
+        free: Floats,
+        so_far: Floats,
+    ) -> tuple[Bools, Floats, Floats, Floats]:
+        """Week t with `chip`, from each row of `start` (a squad, with its bank, its
+        free transfers, inf for no limit, and the objective so far) to each squad:
+        the squad, bank and free transfers the next week starts from, and the
+        objective."""
+        held = start.astype(float)
+        bought = (1 - held) @ rows.T
+        if chip == "freehit":  # a squad of its own, each player at his sell price
+            left = bank[:, None] + (held @ sell)[:, None] - rows @ sell
+        else:
+            left = bank[:, None] + (held * sell) @ (1 - rows).T
+            left -= (1 - held) @ (rows * buy).T
+        chipped = chip in {"wildcard", "freehit"}
+        paid = 0 if chipped else np.maximum(bought - free[:, None], 0)
+        total = np.where(
+            (left >= 0) & (fits | (t > 0)),
+            so_far[:, None]
+            + points(t, chip if chip in {"3xc", "bboost"} else None)
+            - rules.hit * paid,
+            -np.inf,
+        )
+        if chipped:
+            after = np.where(np.isinf(free) | (not rules.chip_keeps_free), 1, free)
+            after = np.broadcast_to(after[:, None], left.shape)
+        else:
+            after = np.where(
+                np.isinf(free)[:, None],
+                1,
+                np.minimum(np.maximum(free[:, None] - bought, 0) + 1, rules.banked),
+            )
+        if chip == "freehit":  # the next week starts from the held squad
+            return start, bank, after[:, 0], total.max(1)
+        squad = np.broadcast_to(every, (len(start), *every.shape))
+        return (
+            squad.reshape(-1, every.shape[1]),
+            left.ravel(),
+            after.ravel(),
+            total.ravel(),
+        )
+
+    best = float("-inf")
+    for way in itertools.product([None, *range(len(chips))], repeat=weeks):
+        played = [i for i in way if i is not None]
+        if len(set(played)) < len(played) or not all(
+            i is None or chips[i].weeks[t] for t, i in enumerate(way)
+        ):
+            continue
+        state = (
+            np.array([[one.sell is not None for one in problem.players]]),
+            np.array([float(problem.bank)]),
+            np.array([np.inf if problem.free is None else float(problem.free)]),
+            np.zeros(1),
+        )
+        for t, i in enumerate(way):
+            state = week(t, None if i is None else chips[i].kind, *state)
+        best = max(best, float(state[3].max()) - sum(chips[i].reserve for i in played))
+    return best
+
+
+def reserves(problem: Problem, plan: Plan) -> list[float]:
+    """The reserves taken by each way to match the chips played in `plan` to
+    chips in hand: a different chip each time, allowed in its week."""
+    played = [(t, week.chip) for t, week in enumerate(plan.weeks) if week.chip]
+    return [
+        sum(problem.chips[i].reserve for i in ids)
+        for ids in itertools.permutations(range(len(problem.chips)), len(played))
+        if all(
+            problem.chips[i].kind == kind and problem.chips[i].weeks[t]
+            for (t, kind), i in zip(played, ids, strict=True)
+        )
+    ]
 
 
 def value(problem: Problem, plan: Plan) -> float:
@@ -154,10 +251,12 @@ def value(problem: Problem, plan: Plan) -> float:
     xp = {one.id: one.xp for one in problem.players}
     total = 0.0
     for t, week in enumerate(plan.weeks):
-        points = sum(xp[i][t] for i in week.xi) + xp[week.captain][t]
-        points += problem.weights.bench * sum(xp[i][t] for i in week.bench)
+        captain = 2 if week.chip == "3xc" else 1
+        share = 1.0 if week.chip == "bboost" else problem.weights.bench
+        points = sum(xp[i][t] for i in week.xi) + captain * xp[week.captain][t]
+        points += share * sum(xp[i][t] for i in week.bench)
         total += problem.weights.decay**t * points - problem.rules.hit * week.hits
-    return float(total)
+    return float(total) - min(reserves(problem, plan))
 
 
 def check(problem: Problem, plan: Plan) -> None:
@@ -168,6 +267,7 @@ def check(problem: Problem, plan: Plan) -> None:
     bank, free = int(problem.bank), problem.free
     assert len(plan.weeks) == len(problem.players[0].xp)
     assert set(problem.include) <= set(plan.weeks[0].xi) | set(plan.weeks[0].bench)
+    assert reserves(problem, plan)  # each chip played is in hand, once, in its weeks
     for t, week in enumerate(plan.weeks):
         now = set(week.xi) | set(week.bench)
         xp = {i: by[i].xp[t] for i in now}
@@ -182,13 +282,24 @@ def check(problem: Problem, plan: Plan) -> None:
             assert low <= lined[name] <= high
         assert (set(week.buys), set(week.sells)) == (now - squad, squad - now)
         assert len(week.buys) == len(set(week.buys))
-        bank -= sum(by[i].buy for i in week.buys)
-        bank += sum(by[i].sell or by[i].buy for i in week.sells)
-        assert bank >= 0
-        assert week.hits == (0 if free is None else max(len(week.buys) - free, 0))
-        free = (
-            1 if free is None else min(max(free - len(week.buys), 0) + 1, rules.banked)
-        )
+        if week.chip == "freehit":  # bought at sell prices; the held squad stays
+            worth = sum(by[i].sell or by[i].buy for i in now)
+            assert worth <= bank + sum(by[i].sell or by[i].buy for i in squad)
+        else:
+            bank -= sum(by[i].buy for i in week.buys)
+            bank += sum(by[i].sell or by[i].buy for i in week.sells)
+            assert bank >= 0
+            squad = now
+        if week.chip in {"wildcard", "freehit"}:
+            assert week.hits == 0
+            free = free if rules.chip_keeps_free and free is not None else 1
+        else:
+            assert week.hits == (0 if free is None else max(len(week.buys) - free, 0))
+            free = (
+                1
+                if free is None
+                else min(max(free - len(week.buys), 0) + 1, rules.banked)
+            )
         assert week.captain in week.xi
         assert week.vice in week.xi
         assert xp[week.vice] == max(xp[i] for i in week.xi if i != week.captain)
@@ -197,8 +308,9 @@ def check(problem: Problem, plan: Plan) -> None:
         outfield = [xp[i] for i in week.bench[:-1]]
         assert outfield == sorted(outfield, reverse=True)
         points = sum(xp[i] for i in week.xi) + xp[week.captain]
+        points += xp[week.captain] if week.chip == "3xc" else 0
+        points += sum(xp[i] for i in week.bench) if week.chip == "bboost" else 0
         assert week.expected == pytest.approx(points - rules.hit * week.hits)
-        squad = now
 
 
 def test_problem_and_plan_turn_into_json() -> None:
@@ -235,6 +347,7 @@ def test_problem_and_plan_turn_into_json() -> None:
             "sells": [],
             "hits": 0,
             "expected": 50.5,
+            "chip": None,
         }
     ]
 
@@ -262,6 +375,67 @@ def test_problem_and_plan_turn_into_json() -> None:
     ],
 )
 def test_plan_is_as_good_as_trying_every_squad(problem: Problem) -> None:
+    plan = planner.plan(problem)
+    check(problem, plan)
+    assert value(problem, plan) == pytest.approx(brute(problem), rel=planner.GAP)
+
+
+# 2 free transfers and a bank of 50: a wildcard or free hit in the first week is
+# played whether the free transfers are kept after it or reset to 1
+KEEP = dataclasses.replace(toy(2, free=2), bank=Price(50))
+RESET = dataclasses.replace(KEEP, rules=Rules(chip_keeps_free=False))
+
+
+@pytest.mark.parametrize(
+    "problem",
+    [
+        holding(toy(1), "wildcard"),
+        holding(toy(1), "freehit"),
+        holding(toy(1), "bboost"),
+        holding(toy(1), "3xc"),
+        holding(toy(2), "wildcard"),
+        holding(toy(2), "freehit"),
+        holding(toy(2), "bboost"),
+        holding(toy(2), "3xc"),
+        holding(toy(2), "wildcard", "freehit", "bboost", "3xc", reserve=100.0),
+        holding(toy(2), "3xc", weeks=(False, True)),
+        holding(toy(2), "freehit", weeks=(False, True)),
+        holding(toy(2), "wildcard", "3xc"),
+        holding(toy(2), "freehit", "bboost"),
+        holding(KEEP, "wildcard", weeks=(True, False)),
+        holding(RESET, "wildcard", weeks=(True, False)),
+        holding(KEEP, "freehit", weeks=(True, False)),
+        holding(RESET, "freehit", weeks=(True, False)),
+        dataclasses.replace(holding(toy(2), "freehit"), bank=Price(0)),
+        holding(toy(2, weights=Weights(decay=0.8, bench=0.3)), "bboost", "3xc"),
+        holding(toy(2, free=None), "bboost", "3xc"),
+    ],
+    ids=[
+        "wildcard, one week",
+        "freehit, one week",
+        "bboost, one week",
+        "3xc, one week",
+        "wildcard, two weeks",
+        "freehit, two weeks",
+        "bboost, two weeks",
+        "3xc, two weeks",
+        "reserves too high",
+        "3xc in the second week",
+        "freehit in the second week",
+        "wildcard and 3xc",
+        "freehit and bboost",
+        "wildcard keeps two free",
+        "wildcard resets to one free",
+        "freehit keeps two free",
+        "freehit resets to one free",
+        "freehit, owned squad, no bank",
+        "weights",
+        "new squad",
+    ],
+)
+def test_plan_is_as_good_as_trying_every_way_to_play_the_chips(
+    problem: Problem,
+) -> None:
     plan = planner.plan(problem)
     check(problem, plan)
     assert value(problem, plan) == pytest.approx(brute(problem), rel=planner.GAP)
@@ -319,3 +493,61 @@ def test_a_hit_is_taken_only_when_it_gains_more_than_its_cost(
     check(problem, planner.plan(problem))
     assert week.hits == hits
     assert set(week.buys) == ({a, b} if hits else {a})
+
+
+def test_the_triple_captain_is_played_in_the_week_where_the_captain_is_worth_more() -> (
+    None
+):
+    problem = toy(2)
+    players = tuple(
+        dataclasses.replace(one, xp=(one.xp[0], 30.0)) if one.id == STAR else one
+        for one in problem.players
+    )
+    problem = dataclasses.replace(problem, players=players)
+    worth = [brute(holding(problem, "3xc", weeks=(t == 0, t == 1))) for t in (0, 1)]
+    best = worth.index(max(worth))
+    weeks = planner.plan(holding(problem, "3xc")).weeks
+    assert [week.chip for week in weeks] == [
+        "3xc" if t == best else None for t in (0, 1)
+    ]
+
+
+@pytest.mark.parametrize(("margin", "chip"), [(-1.0, "bboost"), (1.0, None)])
+def test_a_bench_boost_is_held_when_its_reserve_is_above_its_gain(
+    margin: float, chip: Kind | None
+) -> None:
+    gain = brute(holding(toy(1), "bboost")) - brute(toy(1))
+    (week,) = planner.plan(holding(toy(1), "bboost", reserve=gain + margin)).weeks
+    assert week.chip == chip
+
+
+def test_a_wildcard_buys_beyond_the_free_transfers_without_a_hit() -> None:
+    problem = holding(toy(1), "wildcard")
+    # it gains, so it buys more than the one free transfer
+    assert brute(problem) > brute(toy(1))
+    plan = planner.plan(problem)
+    check(problem, plan)
+    (week,) = plan.weeks
+    assert (week.chip, week.hits) == ("wildcard", 0)
+    assert len(week.buys) > 1
+
+
+def test_after_a_free_hit_the_squad_held_before_it_plays_again() -> None:
+    # the players nobody owns are worth a lot in the first week only
+    problem = toy(2)
+    players = tuple(
+        one if one.sell is not None else dataclasses.replace(one, xp=(20.0, 0.0))
+        for one in problem.players
+    )
+    problem = dataclasses.replace(problem, players=players)
+    chipped = holding(problem, "freehit", weeks=(True, False))
+    assert brute(chipped) > brute(problem)  # so it is played
+    plan = planner.plan(chipped)
+    check(chipped, plan)
+    first, second = plan.weeks
+    owned = {one.id for one in problem.players if one.sell is not None}
+    assert first.chip == "freehit"
+    assert set(first.buys)
+    assert set(second.xi) | set(second.bench) == (owned - set(second.sells)) | set(
+        second.buys
+    )
