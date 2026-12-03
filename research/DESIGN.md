@@ -67,7 +67,7 @@ Two facts carry the design:
 | 8 | Availability | planned, phase 7 | `chance_of_playing_next_round` | a multiplier on 7 | planned |
 | 9 | Manager state | `adapters/fpl_team.py:124`, `:139` | FPL API | squad, sell prices, bank, free transfers | built; chips planned |
 | 10 | Planner | `domain/planner.py` (working name) | 7, 9, weights | `Plan` | planned |
-| 11 | Solver | `adapters/highs.py` | matrices from 10 | 0/1 answer | planned |
+| 11 | Solver | `scipy.optimize.milp` (HiGHS), called from `domain/planner.py` | matrices from 10 | 0/1 answer | planned |
 | 12 | Rank lines | `research/harness/ranklines.py` (sample), `research/harness/rankreport.py` (lines) | FPL API manager histories | points of the 1% line per season, `research/results/ranklines.json` | built |
 | 13 | Scoreboard | `research/harness/season.py` | harness forecast, 10, real points, 12 | edge to the line | planned; prototype `scratch/season_sim.py` built |
 | 14 | Forward log | `fpl team`, `fpl log` | 10, live results | real-season record | planned |
@@ -139,9 +139,9 @@ variables, constraints and the objective: PLAN.md section 4.
 - **Only week 1 of the plan is acted on.** Next week the tool is run
   again with new data and plans again. Weeks 2 to T exist so that week 1
   does not sell a player who is needed later.
-- **Split:** `planner.py` builds the matrices with numpy and has no
-  solver import. `adapters/highs.py` calls `scipy.optimize.milp`.
-  This follows the repo's ports-and-adapters layout.
+- **No split:** `planner.py` builds the matrices with numpy and calls
+  `scipy.optimize.milp` itself. scipy is a library, as numpy is; a
+  solver port would only serve a swap nobody needs (decision D12).
 - **Later phases add terms, not components.** Chips (phase 4) are extra
   0/1 variables. Play against the field (phase 6) is one extra linear
   term per picked player.
@@ -177,9 +177,10 @@ and the planner never reads history.
 
 **One hidden coupling (R).** The forecast exists twice: `research/harness/`
 (used by the replay) and `lazyfpl/domain/` (used by the tool; a port of
-the first). No test compares the two (`rg` finds no test that imports
-the harness). So "the scoreboard measures what ships" holds for the
-planner, and holds for the forecast only if the port is exact.
+the first). The two matched to 1.19e-12 when ported (LEDGER.md, Phase 4).
+No standing test compares them; T2.3 compares picks with production on
+20 cutoffs instead (decision D8). So "the scoreboard measures what ships"
+holds for the planner, and for the forecast as long as T2.3 passes.
 
 ## 7. Assumptions
 
@@ -197,7 +198,7 @@ it is false.
 | F5 | No injury news is used | 7 | `chance_of_playing` is not stored (R). Flags model: +0.52 (SE 0.79) fresh squad, -1.97 (SE 1.63) with one transfer a week (R) | Same as F4 |
 | F6 | Scoring rules per season are constants in code | 4, `team_share.py:27-35` | Goalkeeper goal and defensive-contribution changes are coded (R) | A new rule needs a code change before the season |
 | F7 | Inactive players can be valued by `max(ts_xp, 0)` | 7 | Not measured (U) | Returning players are mispriced |
-| F8 | The research forecast equals the production forecast | section 6 | No parity test (R) | Scoreboard numbers do not transfer to the tool |
+| F8 | The research forecast equals the production forecast | section 6 | Equal to 1.19e-12 when ported (R, LEDGER.md Phase 4); no standing test. T2.3 compares picks with production on 20 cutoffs | Scoreboard numbers do not transfer to the tool |
 
 ### Planner
 
@@ -213,7 +214,7 @@ it is false.
 | P8 | Nothing matters after week T | objective | Value of a banked transfer: no resolvable effect (R) | Transfers are spent too early near the horizon |
 | P9 | The player filter (owned + top 150 + 3 cheapest per position) loses nothing | before solve | Same objective on 3 of 3 cutoffs (R). Three only | A better squad is missed silently |
 | P10 | A 0.1% solver gap is close enough | solver option | Not compared with gap 0 (U) | Second-best plan shown as best |
-| P11 | Sell prices, bank and free transfers are known | `Problem` | Only with `fpl login`. The public source returns none of the sell prices and no free-transfer count (`fpl_team.py:139-152`, R) | Without login the plan is on wrong money. Decision needed: refuse, or assume |
+| P11 | Sell prices, bank and free transfers are known | `Problem` | Only with `fpl login`. The public source returns none of the sell prices and no free-transfer count (`fpl_team.py:139-152`, R) | Decided (D7): `fpl team` stops without login and says to run `fpl login` |
 
 ### Chips and field (later phases)
 
@@ -264,7 +265,7 @@ Price changes; points of the bench beyond one weight; correlation between
 players; rivals in mini-leagues; news after the run; the manager's own
 overrides (`--add`, `--exclude` stay as hard constraints).
 
-## 10. Architecture rules (proposed, decision D12 in MASTER.md)
+## 10. Architecture rules (decided 2026-12-03, D12 in MASTER.md)
 
 The repo keeps its ports-and-adapters layout. A web interface, if it
 comes, is one more caller of the use cases.
@@ -273,9 +274,9 @@ comes, is one more caller of the use cases.
         \        |                       |
        application/usecases.py           |     returns values, prints nothing
                  |                       |
-              domain/   <----------------+     pure: forecast, planner (numpy only)
+              domain/   <----------------+     pure: forecast, planner (numpy, scipy)
                  ^
-              adapters/                        FPL API, files, ridge, HiGHS
+              adapters/                        FPL API, files, ridge
 
 1. **`cli.py` only formats.** Today `squad` runs the search itself
    (`lazyfpl/cli.py:87`) and `players` calls `best_lineup`. After phase
@@ -286,8 +287,6 @@ comes, is one more caller of the use cases.
 3. **Rules and tuned numbers are values.** One `Rules` object is used by
    the planner and by the replay scoring. One `Weights` object holds
    decay, bench weight, chip reserves and kappa.
-4. **The solver enters the domain as a callable**, as `Predict` does for
-   the ridge. `domain/` does not import scipy.
 
 Two facts for a later web interface: a 6-week solve took 2 to 18 s in
 the prototype, so a page shows a stored plan or starts a job; and the

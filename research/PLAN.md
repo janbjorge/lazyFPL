@@ -25,7 +25,8 @@ The simulator's MILP picks per gameweek and names a captain. So its
 
 ## 1. Target and how it is scored
 
-- **Goal (jb):** top 1% in 95% of seasons.
+- **Goal (jb):** top 1% in 95% of seasons. Reported as the chance of a
+  top-1% finish with an interval (decision D4).
 - **Final metric:** season total minus that season's real top-1% line
   ("edge to the line"), per season and per path.
 - **Target as a formula:** mean edge ≥ 1.645 × sd of the edge.
@@ -178,8 +179,8 @@ weight × bench xP) − 4 × hits.
 order, keeper last.
 
 **Solver:** `scipy.optimize.milp` (HiGHS). New runtime dependency:
-scipy. `planner.py` builds the matrices with numpy only;
-`lazyfpl/adapters/highs.py` solves them.
+scipy. `planner.py` builds the matrices with numpy and calls the solver
+itself (decision D12: no solver adapter).
 
 **Measured (R, throwaway prototype on three dev cutoffs, gap 0.1%):**
 
