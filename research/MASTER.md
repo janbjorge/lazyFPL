@@ -17,15 +17,16 @@ Statuses: `todo`, `doing`, `done`, `blocked` (names what blocks it),
 ## 1. State (rewrite this block at the end of every session)
 
 - **Updated:** 2026-12-03.
-- **Stage:** phase 1 is done and on `main`. Every decision is closed.
-  Phase 2 is next.
-- **Next action:** the main session runs the ready check for T2.1
-  (contract and failing test), then starts one worker.
+- **Stage:** phase 2 is done and committed. D17 is a go: phase 3 has
+  started.
+- **Next action:** the main session runs the ready check for T3.1.
 - **In progress:** nothing running. No worker is active.
 - **Not committed (`git status`, 2026-12-03):** nothing.
 - **Outside the repo:** the manager sample,
   `.cache/model_eval/managers/history.jsonl` (not in git; it cannot be
-  redrawn, see DATA.md section 7).
+  redrawn, see DATA.md section 7); the replay data,
+  `.cache/model_eval/season/weeks.jsonl` (not in git; rebuilt in under a
+  minute by `uv run python -m research.pipeline.export`).
 
 ## 2. Decisions
 
@@ -56,6 +57,7 @@ Decided:
 | 2026-12-03 | **Backwards compatibility may be broken (jb).** The rebuild is a full shift: CLI output, golden files, the stored snapshot format, ports and module layout may all change. No shims, no old path kept alive |
 | 2026-12-03 | All new code, research included, passes the strict tooling with no exceptions: ruff ALL, ty, no suppression comments, fast regression tests (jb) |
 | 2026-12-03 | Data crossing a boundary is validated by pydantic in the adapter; no hand-written validation; transform to DTOs after (jb). Task T1.3 |
+| 2026-12-03 | D17 (T2.6): go for phase 3, then chips in phase 4 (jb). Taken knowing the scoreboard (LEDGER.md row "scoreboard (phase 2)"): with no chips, `milp` ends 279.6 points a season below the top-1% line (95% interval 80.2 to 479.1 below), no path of 16 is above it in any season, and the target asks for a mean edge of +234.7. `milp` beats `tool` by 84.9 points a season. No planned phase has shown a gain that closes the rest |
 
 ## 3. Tasks
 
@@ -74,12 +76,12 @@ only when the gate of the phase before it is met or jb waives it.
 
 | ID | Task | Needs | Done when | Status | Owner |
 |---|---|---|---|---|---|
-| T2.1 | Rewrite `scratch/season_sim.py` as the strict module `research/pipeline/season.py` (rule 12; 173 ruff errors today); add GW1-5 cutoffs and 2025-26 GW1-19. Too large for one worker: split at the ready check | | Old-rule run still gives 6,203 points over the 98 dev gameweeks | todo | |
-| T2.2 | Real prices, sell rule (half the rise), banked transfers (cap 2; 5 from 2024-25) | T2.1 | A tiny test per rule passes | todo | |
-| T2.3 | Policy `tool`: today's decision rule, checked against production | T2.1 | Same picks as `transfer` and `best_lineup` on 20 cutoffs; where picks differ, the largest xP difference is printed | todo | |
-| T2.4 | 16 seeded paths; columns; `research/results/scoreboard.json`; table | T1.2, T2.2, T2.3 | Table printed for `tool` and `milp`; LEDGER row | todo | |
+| T2.1 | Rewrite `scratch/season_sim.py` as strict modules. T2.1a: `research/pipeline/weeks.py` and `export.py`, the replay data from the frozen harness (GW1-38 of the dev seasons, 2025-26 GW1-19). T2.1b: `season.py`, the engine | | `uv run python -m research.pipeline.season`: 6,203 points over the 98 dev gameweeks from GW6 | done | Opus workers (2) |
+| T2.2 | Real prices (`Player.cost`, the snapshot's `now_cost`), sell rule (half the rise), banked transfers (cap 2; 5 from 2024-25): `Rules(real_prices, bank, hits)`. `Rules()` stays the old rules, so the 6,203 check keeps running | T2.1 | A tiny test per rule passes | done | Opus worker |
+| T2.3 | Policy `tool` (`research/pipeline/tool.py`): today's decision rule, checked against production by `toolcheck.py` | T2.1 | `uv run python -m research.pipeline.toolcheck`: same squad, XI and captain as `transfer` and `best_lineup` on 20 of 20 gameweeks | done | Opus worker |
+| T2.4 | 16 seeded paths; columns; `research/results/scoreboard.json`; table (`research/pipeline/scoreboard.py`) | T1.2, T2.2, T2.3 | Table printed for `tool` and `milp`; LEDGER row | done | Opus worker |
 | T2.5 | Parity test: research forecast = production forecast on one cutoff | | | dropped: D8, T2.3 covers it | |
-| T2.6 | jb reads the scoreboard: go or no-go | T2.4 | Decision written in section 2 | todo | jb |
+| T2.6 | jb reads the scoreboard: go or no-go | T2.4 | Decision written in section 2 | done: go (D17) | jb |
 
 ### Phase 3: the new planner (PLAN.md section 4, DESIGN.md sections 4 and 10)
 
@@ -259,7 +261,11 @@ A worker does not edit this file.
 | Old research harness (frozen experiments, not checked) | `research/harness/` |
 | Exploratory scripts and their JSON | `research/scratch/` |
 | Kept results | `research/results/` |
-| Season simulator (prototype of T2.1) | `research/scratch/season_sim.py EXP` |
+| Replay data (one table per gameweek deadline) | `.cache/model_eval/season/weeks.jsonl`; `uv run python -m research.pipeline.export`; models in `research/pipeline/weeks.py` |
+| Season simulator and its old-rule check (6,203) | `research/pipeline/season.py`; `uv run python -m research.pipeline.season` |
+| Policy `tool` and its check against production | `research/pipeline/tool.py`; `uv run python -m research.pipeline.toolcheck` (deleted with the old search, T3.4) |
+| Scoreboard | `research/results/scoreboard.json`; `uv run python -m research.pipeline.scoreboard` (about 90 seconds on 10 cores) |
+| Old season simulator (exploratory, frozen) | `research/scratch/season_sim.py EXP` |
 | Planner prototype (timing only, reference for T3.2) | `research/scratch/planner_proto.py` |
 | Data caches, not in git | `.cache/model_eval/` (`fplcache/` snapshots, later `managers/`) |
 | Progress view of this file | `uv run research/progress.py` or `./research/progress.py` (`--watch` redraws) |
@@ -278,6 +284,7 @@ A worker does not edit this file.
 | 2026-12-03 | Design document with 31 assumptions | DESIGN.md |
 | 2026-12-03 | Phase 1: top-1% line per season (2,511, 2,521, 2,482, 2,505, 2,316 for 2021/22 to 2025/26) and the repeat table | DATA.md section 7, LEDGER.md row "manager rank lines" |
 | 2026-12-03 | T1.3: pydantic at the `fpl_api` boundary. Same snapshot as before on the real history files (163,072 games, same hash) | commit `f8dfecc` |
+| 2026-12-03 | Phase 2: strict season simulator (reproduces the old 6,203), real prices and sell rule, policy `tool` checked against production, scoreboard over 16 paths. `milp` ends 279.6 points a season below the top-1% line with no chips | LEDGER.md row "scoreboard (phase 2)", `results/scoreboard.json` |
 
 ## 9. Session log
 
@@ -285,3 +292,4 @@ A worker does not edit this file.
 |---|---|---|
 | 2026-12-03 | Wrote PLAN.md, DESIGN.md and this file. No build | D1 to D12 |
 | 2026-12-03 | Phase 1 with three Opus workers, one task each: T1.1, T1.2, T1.3 done and committed. Rules 12 to 14 added. Every decision closed; tooling scope set (`research/pipeline/` is strict) | nothing |
+| 2026-12-03 | Phase 2 with five Opus workers, one task each: T2.1a, T2.1b, T2.2, T2.3, T2.4 done and checked; scoreboard run; D17: go; phase 2 committed | nothing |

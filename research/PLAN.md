@@ -123,8 +123,9 @@ has no 2025-26, and does not replay the tool's own rule.
 | Policy | Season | Mean total | Mean edge to line | Sd over paths | Share of paths above the line |
 |---|---|---|---|---|---|
 
-Plus one line: mean edge over seasons with a 95% interval (t, n = 3.5
-seasons), and the edge the target needs.
+Plus one line: mean edge over seasons with a 95% interval (t over the 4
+season values, the half season counted as a whole one), and the edge the
+target needs.
 
 **Checks:** with the old rules the `milp` policy still gives 6,203
 points over the 98 dev gameweeks (R, `season_sim_rules.json`); the
