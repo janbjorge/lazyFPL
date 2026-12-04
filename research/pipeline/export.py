@@ -52,6 +52,11 @@ def export() -> list[Week]:
     Forecasts (weeks.FORECASTS), as research/scratch/season_sim.py makes them:
     "base" = lab.run(BASE, lab.std(BASE)); "flags" = lab.run(AV, lab.matched(AV))
     with AV = [*BASE, "av_cop", "av_x_ts_xp", "av_x_pts_ew12", "av_x_min_ew1"].
+    "rule" = weeks.rule(the player's "base", chance) (PROTOCOL.md A9), chance
+    being the "av_cop" column of the cutoff that "flags" reads:
+    chance_of_playing_next_round / 100 in the cutoff's snapshot, else
+    reeval.STATUS_COP of his status (0 for one not in it); 1 when the
+    snapshot does not list him or he has no query at the cutoff.
 
     Per cutoff, as Sim.play reads it (season_sim.py:115-135): the players are
     those with an eval row; xp[h - 1] is the forecast of the row with horizon
@@ -81,7 +86,8 @@ def export() -> list[Week]:
     lab = reeval.Lab(harness, cuts)
     E = lab.E
     runs = lab.run(reeval.BASE, lab.std(reeval.BASE)), lab.run(AV, lab.matched(AV))
-    forecasts = dict(zip(weeks.FORECASTS, runs, strict=True))
+    forecasts = dict(zip(("base", "flags"), runs, strict=True))
+    chance = harness.X(["av_cop"], E)[:, 0]  # per query of E["q"]
     price = d.r["value"][d.start[E["p"]] + E["n"] - 1]
     wanted = {(si, gameweek) for si, gameweek, _, _ in cuts}
     played = collections.defaultdict(dict)  # (season, gameweek) -> player -> target
@@ -94,6 +100,10 @@ def export() -> list[Week]:
         rows = np.flatnonzero(E["cut"] == ci)
         ids, inv = np.unique(E["p"][rows], return_inverse=True)
         last = dict(zip(E["p"][rows].tolist(), rows.tolist(), strict=True))
+        queries = np.flatnonzero(E["q"]["cut"] == ci)
+        chances = dict(
+            zip(E["q"]["p"][queries].tolist(), chance[queries].tolist(), strict=True)
+        )
         xp = {}
         for name, pred in forecasts.items():
             xp[name] = np.zeros((len(ids), 3))  # horizons 1-3; 0 without a row
@@ -102,6 +112,8 @@ def export() -> list[Week]:
         for i, p in enumerate(ids.tolist()):
             points, minutes = d.target.get((p, si, gameweek), (0.0, 0.0))
             row, code = last[p], int(d.codes[p])
+            xps = {name: tuple(x[i].tolist()) for name, x in xp.items()}
+            xps["rule"] = weeks.rule(xps["base"], chances.get(p, 1.0))
             players.append(
                 Player.model_validate(
                     {
@@ -110,7 +122,7 @@ def export() -> list[Week]:
                         "team": int(E["team"][row]),
                         "price": float(price[row]),
                         "cost": costs.get(code),
-                        "xp": {name: tuple(x[i].tolist()) for name, x in xp.items()},
+                        "xp": xps,
                         "points": float(points),
                         "minutes": float(minutes),
                     }

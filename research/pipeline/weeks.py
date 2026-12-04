@@ -22,7 +22,8 @@ OUT = (
 DEV = ("2022-23", "2023-24", "2024-25")
 RULECHANGE = ("2025-26", 19)  # season, last gameweek: later ones are the holdout
 SQUAD = (2, 5, 5, 3)  # GKP, DEF, MID, FWD in a squad
-FORECASTS = ("base", "flags")
+FORECASTS = ("base", "flags", "rule")
+RHO = (1.0, 0.6, 0.5)  # of the missing chance that each horizon loses, see rule()
 _FIRST = 6  # the old simulator skips GW1-5 of a season
 _DEV_WEEKS = 98  # dev gameweeks from _FIRST: 2022-23 GW7 has no fixtures
 
@@ -76,6 +77,8 @@ def checks(weeks: Sequence[Week]) -> dict[str, bool]:
     players with a cost.
     "weeks in time order, players by id": (season, gameweek) rises strictly
     over the weeks, and id rises strictly inside every week.
+    "every player has every forecast": every player's xp holds each name of
+    FORECASTS.
     """
     keys = [(week.season, week.gameweek) for week in weeks]
     return {
@@ -97,7 +100,20 @@ def checks(weeks: Sequence[Week]) -> dict[str, bool]:
         and all(
             a.id < b.id for week in weeks for a, b in itertools.pairwise(week.players)
         ),
+        "every player has every forecast": all(
+            name in p.xp for week in weeks for p in week.players for name in FORECASTS
+        ),
     }
+
+
+def rule(xp: Horizons, chance: float) -> Horizons:
+    """The forecast "rule" of PROTOCOL.md A9 from a player's forecast `xp`.
+
+    Horizon h is xp[h] times 1 - (1 - chance) x RHO[h]; chance is the chance
+    that he plays in the gameweek of the deadline, from 0 to 1.
+    """
+    keep = [1 - (1 - chance) * rho for rho in RHO]
+    return xp[0] * keep[0], xp[1] * keep[1], xp[2] * keep[2]
 
 
 def _fills(squads: Iterable[Iterable[Player]]) -> bool:

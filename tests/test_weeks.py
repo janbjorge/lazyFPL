@@ -18,7 +18,11 @@ def player(number: int, position: Literal[0, 1, 2, 3]) -> Player:
         team=number % 20,
         price=45.0,
         cost=45.0,
-        xp={"base": (2.0, 1.5, 0.0), "flags": (1.0, 1.0, 1.0)},
+        xp={
+            "base": (2.0, 1.5, 0.0),
+            "flags": (1.0, 1.0, 1.0),
+            "rule": (1.0, 1.2, 0.0),
+        },
         points=float(number),
         minutes=90.0,
     )
@@ -45,7 +49,8 @@ def week(season: str, gameweek: int, *, drop: int = 0, unlisted: int = 0) -> Wee
 
 
 COSTS = "every week fills a squad at its costs"
-GOOD = "no holdout gameweek", "every week fills a squad", COSTS
+FORECASTS = "every player has every forecast"
+GOOD = "no holdout gameweek", "every week fills a squad", COSTS, FORECASTS
 ORDER = "weeks in time order, players by id"
 
 
@@ -62,7 +67,7 @@ def test_checks_pass_on_ordered_weeks_inside_the_replay_seasons() -> None:
     result = weeks.checks(
         [week("2024-25", 38), week("2025-26", 1), week("2025-26", 19)]
     )
-    assert [result[label] for label in (*GOOD, ORDER)] == [True, True, True, True]
+    assert [result[label] for label in (*GOOD, ORDER)] == [True] * 5
     assert not result["98 dev gameweeks from GW6"]
 
 
@@ -82,3 +87,7 @@ def test_checks_fail_on_a_holdout_week_a_short_squad_and_a_wrong_order() -> None
     late = week("2024-25", 1)
     swapped = late.model_copy(update={"players": late.players[::-1]})
     assert not weeks.checks([swapped])[ORDER]
+    bare = week("2024-25", 1)
+    first = bare.players[0].model_copy(update={"xp": {"base": (2.0, 1.5, 0.0)}})
+    bare = bare.model_copy(update={"players": (first, *bare.players[1:])})
+    assert not weeks.checks([bare])[FORECASTS]

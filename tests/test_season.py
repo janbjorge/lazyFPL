@@ -117,6 +117,7 @@ def week(
                 xp={
                     "base": (xp[index, 0], xp[index, 1], xp[index, 2]),
                     "flags": (1.0, 1.0, 1.0),
+                    "rule": (0.5, 0.5, 0.5),
                 },
                 points=0.0 if index in idle else (points or {}).get(index, EACH),
                 minutes=0.0 if index in idle else 90.0,
@@ -268,6 +269,7 @@ def test_play_values_the_pick_by_every_forecast() -> None:
     assert played.valued == {
         "base": pytest.approx(XP[XI, 0].sum() + XP[0, 0]),
         "flags": pytest.approx(11 * 1.0 + 1.0),
+        "rule": pytest.approx(11 * 0.5 + 0.5),
     }
 
 
