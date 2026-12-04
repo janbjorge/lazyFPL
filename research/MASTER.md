@@ -16,16 +16,25 @@ Statuses: `todo`, `doing`, `done`, `blocked` (names what blocks it),
 
 ## 1. State (rewrite this block at the end of every session)
 
-- **Updated:** 2026-12-03.
+- **Updated:** 2026-12-04.
 - **Stage:** phases 3 and 8 are done, committed and pushed. Phase 4:
   the gate passes (chips add 69.7 points per chip set, SE 17.6; LEDGER.md
   row "chips on the scoreboard"). T4.0, T4.1 and T4.3 are done and
   committed. T4.2 (the tool reads the chips in hand and prints the chip
-  to play) is not started.
-- **Next action:** T4.2. It needs one real `my-team` response to
-  confirm the field names of the chips, so it needs jb logged in.
+  to play) is not started and is blocked (D23): jb defers the work on
+  the login. Phase 4 stays open on T4.2 only. Phase 7 (D25): T7.1 is done
+  and A9 passes: the availability rule adds 0.730 points a gameweek
+  (SE 0.244) in the replay (LEDGER.md row "availability rule in the
+  replay").
+  T7.2 is built and its tests pass: `fpl update` stores FPL's chance of
+  playing and `with_xp` scales `xP_gw` by the rule. Phase 7 is done and
+  committed (2026-12-04, D27); not pushed. T7.2 has not run on real data:
+  every player reads as fully available until jb runs `fpl update`.
+- **Next action:** phase 5 (PLAN.md section 6, D27): the PROTOCOL
+  amendment for T5.1 is drafted first and jb confirms its gate before
+  any run (D6). jb runs `fpl update` once.
 - **In progress:** nothing running. No worker is active.
-- **Not committed (`git status`, 2026-12-03):** nothing.
+- **Not committed:** nothing.
 - **Outside the repo:** the manager sample,
   `.cache/model_eval/managers/history.jsonl` (not in git; it cannot be
   redrawn, see DATA.md section 7); the replay data,
@@ -34,7 +43,10 @@ Statuses: `todo`, `doing`, `done`, `blocked` (names what blocks it),
 
 ## 2. Decisions
 
-Open, waiting for jb: none.
+Open, waiting for jb: (1) build the chips for `fpl shadow` now, with the
+chips in hand taken from the season's chip list of `bootstrap-static` less
+the chips in `decisions.jsonl`, and leave `fpl team` without chips until
+the login work (this would close phase 4 but for the `my-team` part)?
 
 Decided:
 
@@ -67,6 +79,11 @@ Decided:
 | 2026-12-03 | D20: phase 3 is committed to `main` (jb). Four commits by part, not one per task: `usecases.py` and `models.py` carry changes of several tasks |
 | 2026-12-03 | D21: phase 8 is committed to `main` (jb) |
 | 2026-12-03 | D22: one public GET confirmed the standings shape (jb allowed it): `standings.results[]` has 50 rows a page with an integer `total`, in falling order, and the adapter's model reads it. `rank` repeats for tied managers, so the line is read by place on the page, not by `rank` |
+| 2026-12-03 | D23: `fpl team` keeps the private team behind `fpl login`; the login is not dropped and the public team does not come back (jb). The login flow of the command line must work without a flaw before more is built on `my-team`; that may need research first. jb defers this work, and T4.2 (chips in hand from `my-team`) waits for it |
+| 2026-12-03 | D24: no change to the forecast from the captain case (jb: note it and move on). On jb's live data the forecast put a midfielder of a team in 19th place first of all players (6.237 for the next match; he scores 4.250 a game this season, 6.184 the season before). On the dev cutoffs players whose points per appearance fell by 1.5 or more are over-rated by +0.122 (SE 0.078), and those among the top tenth of forecasts are not (−0.207, SE 0.290); the top pick of a gameweek scores 7.561 against a forecast of 7.421. Shorter half-lives change the dev MSE by −0.089% to +0.058%, far below the 0.5% of PROTOCOL.md. League place is not added as a feature: team goals for and against are in the forecast already (LEDGER.md row "fallers") |
+| 2026-12-03 | D25: on to the next phase (jb). Phase 7 starts while T4.2 waits (D23). Red-card risk is not modelled as a trait of a player (LEDGER.md row "red cards": no repeat by player or by opponent); the ban after a red card is covered by the availability rule of phase 7 |
+| 2026-12-03 | D26: the gate of PROTOCOL.md A9 stands (realised points and the yardstick "flags" decide, the yardstick "base" is reported only) and the T7.1 run is allowed (jb) |
+| 2026-12-04 | D27: commit phase 7 and start phase 5 (jb) |
 
 ## 3. Tasks
 
@@ -115,15 +132,15 @@ only when the gate of the phase before it is met or jb waives it.
 |---|---|---|---|---|---|
 | T4.0 | Chip rules per season from the snapshots and the official pages | | DATA.md section 8 | done | Opus worker |
 | T4.1 | Chip variables and reserve values in the planner. The tests (brute force over every squad and every way to play the chips) are by one worker, the program by another | T3.5 | `uv run pytest tests/test_planner.py -q`: a test per chip and the brute-force cases pass | done | Opus workers (2) |
-| T4.2 | Read the chips in hand from `my-team`; `fpl team` and `fpl shadow` pass them and print the chip played; `Decision` gets a chip field | T4.1 | Field shape confirmed on a real response | todo | |
+| T4.2 | Read the chips in hand from `my-team`; `fpl team` and `fpl shadow` pass them and print the chip played; `Decision` gets a chip field | T4.1 | Field shape confirmed on a real response | blocked: the login work, deferred by jb (D23) | |
 | T4.3 | T4.3a: the replay engine plays chips by each season's rules (PLAN.md section 5). T4.3b: the policy passes the chips in hand; reserves tuned leaving one season out; scoreboard run | T4.1 | **Gate:** 20 points or more per chip set, paired, with its SE | done: gate passes, +69.7 per chip set (SE 17.6) on 4 paths | Opus workers |
 
 ### Phase 7: injury flags (PLAN.md section 8)
 
 | ID | Task | Needs | Done when | Status | Owner |
 |---|---|---|---|---|---|
-| T7.1 | One replay with the fixed rule | T3.5, PROTOCOL amendment | **Gate:** not negative on both yardsticks; LEDGER row | todo | |
-| T7.2 | Store the flag in `populate.py`; multiply `xP_gw` | T7.1 passes | Golden tests pass | todo | |
+| T7.1 | One replay with the fixed rule | T3.5, PROTOCOL amendment | **Gate:** PROTOCOL.md A9: not negative in realised points and on the yardstick "flags"; LEDGER row | done: A9 passes, +0.730 a gameweek realised (SE 0.244), +1.611 on "flags" (SE 0.058) | Opus worker |
+| T7.2 | Store the flag in `populate.py`; multiply `xP_gw` | T7.1 passes | Golden tests pass | done; not run on real data | Opus worker |
 
 ### Phase 5: forecasts 4 to 8 weeks out (PLAN.md section 6)
 
@@ -301,6 +318,8 @@ A worker does not edit this file.
 | 2026-12-03 | Phase 3: the planner (`lazyfpl/domain/planner.py`), one program over the lookahead; xP per gameweek; `fpl squad` and `fpl team` print its plan; the old search and the public team source deleted. On the scoreboard `planner` beats `tool` by 2.339 points a gameweek and ties `milp` (+0.021, SE 0.251); it ends 284.7 points a season below the top-1% line with no chips | LEDGER.md row "scoreboard: planner (T3.5, T3.5b)" |
 | 2026-12-03 | Phase 8: the forward log. The tool carries a shadow team on paper: `fpl shadow` records its decision before each deadline, `fpl log` scores finished gameweeks by the real rules against the average manager and the gain of the top-1% line | PLAN.md section 9 |
 | 2026-12-03 | Phase 4 (but for T4.2): chips in the planner and in the replay. On 4 paths chips add 69.7 points per chip set (SE 17.6) and 88.2 per whole season; the planner's edge to the top-1% line goes from −286.6 to −198.4 | LEDGER.md row "chips on the scoreboard (T4.3, the phase 4 gate)" |
+| 2026-12-03 | Two checks of the forecast on jb's questions, no change from either: red cards (4.1 per 1,000 appearances, no repeat by player or opponent; the match after a red card is over-forecast by 1.775 points, which phase 7 covers) and players whose level fell against the season before (D24) | LEDGER.md rows "red cards" and "fallers" |
+| 2026-12-03 | T7.1: the availability rule in the replay. The shipped planner on the forecast times 1 − (1 − chance) × ρ scores 0.730 points a gameweek more than on the forecast alone (SE 0.244; 27.7 points over a season), and A9 passes | LEDGER.md row "availability rule in the replay (T7.1, PROTOCOL.md A9)", `results/availability.json` |
 
 ## 9. Session log
 
@@ -312,3 +331,4 @@ A worker does not edit this file.
 | 2026-12-03 | Phase 3 with Opus workers, one task each: T3.2, T3.2b, T3.3, T3.4a, T3.4b, T3.4c, T3.5, T3.5b; contracts and tests by the main session (T3.1). Tool tasks ran in the main checkout with file lists that did not overlap, not in worktrees | nothing; D18 to D20 answered, phase 3 committed |
 | 2026-12-03 | Phase 8 with Opus workers, one task each: T8.1a, T8.1b, T8.2a, T8.2b; PLAN.md section 9 rewritten for a shadow team (D5) before the build | nothing; D21 and D22 answered, phase 8 committed. Not run on real data yet |
 | 2026-12-03 | Phase 4 with Opus workers: T4.0, T4.1 (tests by one worker, program by another), T4.1c (timings), T4.3a (the same split), T4.3b code. The gate run is not started | T4.2. The runs are done (jb allowed them): the gate passes; phase 4 is committed |
+| 2026-12-03 | Questions from jb on the forecast: red cards, opponent strength, one captain pick (D24). D23: the private team stays, the login work is deferred, T4.2 waits. Phase 7 started: PROTOCOL.md A9, T7.1 code by one Opus worker | T4.2 (blocked); chips for `fpl shadow`; the gate of A9 and the T7.1 run wait for jb |

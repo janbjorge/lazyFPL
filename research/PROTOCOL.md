@@ -214,3 +214,28 @@ of these hold. DATA.md records each check before any rung uses the source.
    into git-ignored `.cache/`.
 
 The first candidate is fplcache (DATA.md §6).
+
+### A9 (2026-12-03, before the first run of T7.1): the availability rule in the replay
+
+- **What is tried.** A third forecast, "rule": the base forecast of a
+  player times 1 − (1 − chance) × ρ, with ρ = 1.0, 0.6, 0.5 for the
+  gameweek of the deadline, the next and the one after. chance is
+  `chance_of_playing_next_round` / 100 in the last fplcache snapshot
+  before the deadline; where it is unset, the value `scratch/reeval.py`
+  gives for the player's `status`. Nothing is fitted: ρ was picked on the
+  dev cutoffs and scored once on the rule-change cutoffs (LEDGER.md rows
+  "explore: re-evaluation" and "explore: QA of the probes", −1.94%).
+- **Data.** The replay gameweeks of the scoreboard: GW1-38 of 2022-23 to
+  2024-25 and GW1-19 of 2025-26. No holdout row or snapshot is read.
+- **Run.** The shipped planner without chips, under the scoreboard's
+  rules, on 16 paths, once on "base" and once on "rule", paired by seed.
+  One run. Its code is fixed before the run.
+- **What decides.** The mean paired difference rule − base per gameweek
+  must not be negative in realised points, and not negative on the
+  yardstick "flags". The yardstick "base" is reported and does not
+  decide: a policy that leaves the best pick by "base" loses on "base"
+  by construction, so rule 6 of MASTER.md (both yardsticks agree) cannot
+  hold for a change of the forecast itself.
+- **After a pass.** T7.2 puts the same rule in the tool. The ridge does
+  not change and no holdout score is taken; the forward log of the
+  shadow team is the check on new data.

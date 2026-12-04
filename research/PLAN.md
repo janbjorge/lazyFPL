@@ -387,8 +387,11 @@ itself was never replayed.
 `populate.py` next to `news` (`:133`); multiply `xP_gw[h]` by
 1 − (1 − chance) × ρ, ρ = 1.0, 0.6, 0.5, before the planner sees it.
 
-**Gate:** not negative on both yardsticks in the scoreboard. One replay
-run decides before any production code.
+**Gate (PROTOCOL.md A9):** the paired difference rule − base is not
+negative in realised points and not negative on the yardstick "flags".
+The yardstick "base" is reported only: a pick that leaves the best pick
+by "base" loses on it by construction. One replay run decides before any
+production code.
 
 **Size (I):** about 40 lines.
 

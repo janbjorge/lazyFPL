@@ -64,7 +64,7 @@ Two facts carry the design:
 | 5 | Features | `domain/features.py:148` | 2, 4 | 21 columns per player-fixture | built |
 | 6 | Ridge | `adapters/ridge_regressor.py:19` | 5, real points | points per player-fixture | built |
 | 7 | xP | `domain/prediction.py:85` | 5, 6, fixtures | today: one sum over 3 weeks; planned: `xP[player, week]` | built, changes |
-| 8 | Availability | planned, phase 7 | `chance_of_playing_next_round` | a multiplier on 7 | planned |
+| 8 | Availability | `prediction.available`, applied in `usecases.with_xp` | the chance of playing from `fpl update` (`chance_of_playing_next_round`, else by `status`) | `xP_gw` times 1 − (1 − chance) × ρ | built (T7.2) |
 | 9 | Manager state | `adapters/fpl_team.py:124`, `:139` | FPL API | squad, sell prices, bank, free transfers | built; chips planned |
 | 10 | Planner | `domain/planner.py` (working name) | 7, 9, weights | `Plan` | planned |
 | 11 | Solver | `scipy.optimize.milp` (HiGHS), called from `domain/planner.py` | matrices from 10 | 0/1 answer | planned |
@@ -195,7 +195,7 @@ it is false.
 | F2 | One linear model fits every position and price band | 6 | MSE 6.903; public forecasts sit at the noise limit (R, PRIOR-ART section 10) | Small loss; no known model does clearly better |
 | F3 | Goals are Poisson with rate attack x defence x venue | 3 | Template from AIrsenal (R). Ratings are not corrected for opponents faced (shortcut, `team_share.py:163`) | Early-season ratings are off |
 | F4 | A player's minutes follow his last 3 rows | 4 | Perfect knowledge of who plays is worth +1.8 to +1.9 per GW (R, ceiling) | Injured and rotated players are overrated. Phase 7 |
-| F5 | No injury news is used | 7 | `chance_of_playing` is not stored (R). Flags model: +0.52 (SE 0.79) fresh squad, -1.97 (SE 1.63) with one transfer a week (R) | Same as F4 |
+| F5 | Injury news enters only through the availability rule | 7, 8 | Built in T7.2. In the replay the rule adds 0.730 points a gameweek (SE 0.244; LEDGER.md row "availability rule in the replay"). The fitted flags model was not adopted (R) | The flag is as old as the last `fpl update` |
 | F6 | Scoring rules per season are constants in code | 4, `team_share.py:27-35` | Goalkeeper goal and defensive-contribution changes are coded (R) | A new rule needs a code change before the season |
 | F7 | Inactive players can be valued by `max(ts_xp, 0)` | 7 | Not measured (U) | Returning players are mispriced |
 | F8 | The research forecast equals the production forecast | section 6 | Equal to 1.19e-12 when ported (R, LEDGER.md Phase 4); no standing test. T2.3 compares picks with production on 20 cutoffs | Scoreboard numbers do not transfer to the tool |
