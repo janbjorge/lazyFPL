@@ -146,6 +146,7 @@ def plan(problem: Problem) -> Plan:
     Raises RuntimeError with the solver's message when there is no solution,
     for one when the bank cannot pay for a squad.
     """
+    problem = _useful(problem)
     rules, weights, players = problem.rules, problem.weights, problem.players
     n, horizon = len(players), len(players[0].xp)
     xp = np.array([one.xp for one in players]).T  # weeks x players
@@ -211,6 +212,47 @@ def plan(problem: Problem) -> Plan:
     ]
     chosen = np.stack([on[played], xi, captain], 1)
     return Plan(weeks=_weeks(problem, chosen, xp, on[player[:, 0]], chips))
+
+
+def _useful(problem: Problem) -> Problem:
+    """problem without the players that some best plan does without.
+
+    Such a player is not owned and not in problem.include, and has at least
+    min(rules.per_team, the squad quota of his position) dominators: players
+    of his team and position, not owned, whose buy price is at most his and
+    whose xP is at least his in every week; on a tie the earlier one
+    dominates. A plan that holds him in weeks where a dominator is not held
+    can hold the dominator in those weeks instead, in the squad held or a
+    free hit's: the counts per team and position stay, no buy is added, the
+    bank does not fall (an unowned player sells at his buy price), and the
+    objective does not fall. So a best plan holds him only with all his
+    dominators, more than his team or position allows.
+    """
+    players = problem.players
+    xp = np.array([one.xp for one in players])
+    buy = np.array([one.buy for one in players])
+    team = np.array([one.team for one in players])
+    position = np.array([position_order(one.position) for one in players])
+    unowned = np.array([one.sell is None for one in players])
+    # better[q, p]: q costs at most p and has at least his xP in every week
+    better = (xp[:, None] >= xp[None]).all(2) & (buy[:, None] <= buy[None])
+    order = np.arange(len(players))
+    dominates = (
+        better
+        & ~(better.T & (order[:, None] >= order[None]))
+        & (team[:, None] == team[None])
+        & (position[:, None] == position[None])
+        & unowned[:, None]
+    )
+    most = np.minimum(problem.rules.per_team, np.array(problem.rules.squad)[position])
+    useless = unowned & (dominates.sum(0) >= most)
+    useless &= ~np.isin([one.id for one in players], problem.include)
+    return dataclasses.replace(
+        problem,
+        players=tuple(
+            one for one, out in zip(players, useless, strict=True) if not out
+        ),
+    )
 
 
 def _chip_columns(

@@ -380,6 +380,26 @@ def test_plan_is_as_good_as_trying_every_squad(problem: Problem) -> None:
     assert value(problem, plan) == pytest.approx(brute(problem), rel=planner.GAP)
 
 
+def test_a_player_with_fewer_dominators_than_his_club_holds_stays_a_candidate() -> None:
+    # four defenders of one club, each costing at most and scoring more than the
+    # next: the best squad holds the first three, two of them dominated
+    problem = toy(1, free=None)
+    players = tuple(
+        dataclasses.replace(
+            one, team="TD", xp=(9.3 - 0.1 * i,), buy=Price(40 + (i - 3) // 2)
+        )
+        if i in {3, 4, 5, 6}
+        else one
+        for i, one in enumerate(problem.players)
+    )
+    problem = dataclasses.replace(problem, players=players)
+    plan = planner.plan(problem)
+    check(problem, plan)
+    (week,) = plan.weeks
+    assert {3, 4, 5} <= set(week.xi) | set(week.bench)
+    assert value(problem, plan) == pytest.approx(brute(problem), rel=planner.GAP)
+
+
 # 2 free transfers and a bank of 50: a wildcard or free hit in the first week is
 # played whether the free transfers are kept after it or reset to 1
 KEEP = dataclasses.replace(toy(2, free=2), bank=Price(50))
