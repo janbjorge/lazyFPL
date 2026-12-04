@@ -239,3 +239,63 @@ The first candidate is fplcache (DATA.md §6).
 - **After a pass.** T7.2 puts the same rule in the tool. The ridge does
   not change and no holdout score is taken; the forward log of the
   shadow team is the check on new data.
+
+### A10 (2026-12-04, before the first run of T5.1): one model per week ahead and a six-week plan
+
+- **What is tried.** A fourth forecast, "far", of six gameweeks. Week h
+  ahead comes from its own ridge with the features and λ of
+  `final_spec.json`, trained on every row as of the deadline h − 1
+  gameweeks before its match (`train_queries`, `scratch/reeval.py`),
+  times the availability rule as the tool applies it
+  (`prediction.available`: ρ = 1.0, 0.6, 0.5, then 0.5 for every later
+  week). The planner plans six gameweeks on "far", week t counting
+  decay^t (t from 0), decay from {0.75, 0.84, 0.9, 1.0}. Weeks 7 and 8
+  are not tried: the gate of PLAN.md section 6 is on six.
+- **Against.** What ships: the planner on three gameweeks of "rule"
+  with no decay.
+- **Data.** The replay gameweeks of the scoreboard: GW1-38 of 2022-23 to
+  2024-25 and GW1-19 of 2025-26. No holdout row or snapshot is read; a
+  forecast of 2025-26 has no target after GW19. The players, their
+  points and costs and the forecasts "base", "flags" and "rule" must be
+  equal to those of the export before this change.
+- **Run.** The shipped planner without chips, under the scoreboard's
+  rules, on 16 paths paired by seed: the three-week plan once, the
+  six-week plan once per decay. A probe first times one path on a few
+  gameweeks and prints only the time; if the run would take more than
+  three hours in 6 processes, the paths are cut to 8 before the run.
+  One run. Its code is fixed before the run.
+- **Tuning.** Leaving one season out: a season is scored at the decay
+  with the most realised points in the other three seasons.
+- **What decides.** Over all gameweeks, each season at its decay: the
+  mean paired difference six weeks − three weeks per gameweek must be
+  1.0 or more on the yardstick "flags", and must not be negative in
+  realised points. The yardsticks "rule" and "base" are reported and do
+  not decide: the three-week plan plans on "rule", so a plan on another
+  forecast loses on it by construction (as A9).
+- **After a pass.** A task puts the six ridges, the six-week plan and
+  the decay in the tool, where `fpl team` must still answer within
+  30 s. No holdout score is taken; the forward log of the shadow team is
+  the check on new data. **After a fail.** Step 2 of PLAN.md section 6
+  (team ratings from odds) is the only idea left for this phase.
+
+### A11 (2026-12-04, before any result of T5.1): a smaller run
+
+The run of A10 was started twice and stopped twice before it printed or
+stored anything: it needs about 2.5 hours in 6 processes (one six-week
+path took about 27 minutes), and jb does not accept a run of that length
+(MASTER.md D29). No result of it exists. A10 stands but for these changes:
+
+- **Decays.** {0.84, 1.0}, not four. 0.84 is the decay of the earlier
+  exploration (LEDGER.md row "explore: season simulator"), 1.0 is none.
+- **Paths.** 3 (seeds 0 to 2), so that the six six-week paths run at
+  once. At 16 paths the standard error of the yardstick "flags" was
+  0.058 in the run of A9; at 3 paths that is about 0.134, against a gate
+  of 1.0.
+- **A close result.** If the difference on "flags" lands from 0.7 to
+  1.3, nothing is decided: seeds 3 to 7 are run too and the 8 paths
+  decide by the rule of A10.
+- **The planner.** `plan()` first drops a player who cannot be needed
+  in a best plan (`planner._useful`: enough cheaper players of his club
+  and position with at least his xP in every week). It is exact, and
+  measured 1.22 times faster on 12 captured six-week problems. Both
+  plans of the run use it.

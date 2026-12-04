@@ -28,13 +28,21 @@ Statuses: `todo`, `doing`, `done`, `blocked` (names what blocks it),
   replay").
   T7.2 is built and its tests pass: `fpl update` stores FPL's chance of
   playing and `with_xp` scales `xP_gw` by the rule. Phase 7 is done and
-  committed (2026-12-04, D27); not pushed. T7.2 has not run on real data:
-  every player reads as fully available until jb runs `fpl update`.
-- **Next action:** phase 5 (PLAN.md section 6, D27): the PROTOCOL
-  amendment for T5.1 is drafted first and jb confirms its gate before
-  any run (D6). jb runs `fpl update` once.
+  committed (2026-12-04, D27); not pushed. T7.2 runs on jb's data after
+  `fpl update` (2026-12-04): of 676 players 199 have a chance below 1
+  and 179 have 0; a player with chance 0 has xP 0.0 for the next gameweek.
+  Phase 5 is closed and committed (2026-12-04, D30); not pushed. T5.1 is
+  done and A10 fails: the six-week plan gains 0.000 points a gameweek on
+  the yardstick "flags" (SE 0.070) against a gate of 1.0 (LEDGER.md row
+  "six-week plan in the replay"). The run took 18 minutes after
+  PROTOCOL.md A11 cut it to 3 paths and 2 decays (D29). T5.2 (betting
+  odds) is dropped. The tool keeps its three-week plan; `plan()` keeps
+  the exact speed-up `planner._useful`.
+- **Next action:** phase 6 (PLAN.md section 7), T6.1, or the open
+  question of section 2; jb says which. Size every run to under about
+  30 minutes before it starts (D29).
 - **In progress:** nothing running. No worker is active.
-- **Not committed:** nothing.
+- **Not committed:** nothing. Not pushed: the commits of phases 7 and 5.
 - **Outside the repo:** the manager sample,
   `.cache/model_eval/managers/history.jsonl` (not in git; it cannot be
   redrawn, see DATA.md section 7); the replay data,
@@ -84,6 +92,9 @@ Decided:
 | 2026-12-03 | D25: on to the next phase (jb). Phase 7 starts while T4.2 waits (D23). Red-card risk is not modelled as a trait of a player (LEDGER.md row "red cards": no repeat by player or by opponent); the ban after a red card is covered by the availability rule of phase 7 |
 | 2026-12-03 | D26: the gate of PROTOCOL.md A9 stands (realised points and the yardstick "flags" decide, the yardstick "base" is reported only) and the T7.1 run is allowed (jb) |
 | 2026-12-04 | D27: commit phase 7 and start phase 5 (jb) |
+| 2026-12-04 | D28: the gate of PROTOCOL.md A10 stands (1.0 or more per gameweek on the yardstick "flags", realised points not negative, "rule" and "base" reported only) and the T5.1 run is allowed, on 8 paths (jb) |
+| 2026-12-04 | D29: a pipeline of 2 hours per run is not acceptable; the T5.1 run is stopped and the six-week solve is made faster first (jb) |
+| 2026-12-04 | D30: phase 5 ends after the failed gate of T5.1; T5.2 (betting odds) is dropped and the phase 5 work is committed (jb) |
 
 ## 3. Tasks
 
@@ -140,14 +151,14 @@ only when the gate of the phase before it is met or jb waives it.
 | ID | Task | Needs | Done when | Status | Owner |
 |---|---|---|---|---|---|
 | T7.1 | One replay with the fixed rule | T3.5, PROTOCOL amendment | **Gate:** PROTOCOL.md A9: not negative in realised points and on the yardstick "flags"; LEDGER row | done: A9 passes, +0.730 a gameweek realised (SE 0.244), +1.611 on "flags" (SE 0.058) | Opus worker |
-| T7.2 | Store the flag in `populate.py`; multiply `xP_gw` | T7.1 passes | Golden tests pass | done; not run on real data | Opus worker |
+| T7.2 | Store the flag in `populate.py`; multiply `xP_gw` | T7.1 passes | Golden tests pass | done: runs on jb's data | Opus worker |
 
 ### Phase 5: forecasts 4 to 8 weeks out (PLAN.md section 6)
 
 | ID | Task | Needs | Done when | Status | Owner |
 |---|---|---|---|---|---|
-| T5.1 | One model per week ahead (1 to 8); decay tuned leaving one season out | T3.5, PROTOCOL amendment | **Gate:** 6 weeks beats 3 by 1.0 per GW or more on both yardsticks | todo | |
-| T5.2 | Team ratings from betting odds | T5.1 passes, then jb downloads the odds files | Same gate, plus the PROTOCOL adoption rule on weeks 1 to 3 | todo | |
+| T5.1 | One model per week ahead (1 to 8); decay tuned leaving one season out | T3.5, PROTOCOL amendment | **Gate:** PROTOCOL.md A10: 6 weeks beats 3 by 1.0 per GW or more on the yardstick "flags", not negative in realised points | done: A10 fails, +0.000 a gameweek on "flags" (SE 0.070), +1.003 realised (SE 0.950), 3 paths | Opus worker |
+| T5.2 | Team ratings from betting odds | T5.1 passes, then jb downloads the odds files | Same gate, plus the PROTOCOL adoption rule on weeks 1 to 3 | dropped: T5.1 failed its gate, so the odds files are not downloaded (D10, D30) | |
 
 ### Phase 6: play against the field (PLAN.md section 7)
 
@@ -320,6 +331,7 @@ A worker does not edit this file.
 | 2026-12-03 | Phase 4 (but for T4.2): chips in the planner and in the replay. On 4 paths chips add 69.7 points per chip set (SE 17.6) and 88.2 per whole season; the planner's edge to the top-1% line goes from −286.6 to −198.4 | LEDGER.md row "chips on the scoreboard (T4.3, the phase 4 gate)" |
 | 2026-12-03 | Two checks of the forecast on jb's questions, no change from either: red cards (4.1 per 1,000 appearances, no repeat by player or opponent; the match after a red card is over-forecast by 1.775 points, which phase 7 covers) and players whose level fell against the season before (D24) | LEDGER.md rows "red cards" and "fallers" |
 | 2026-12-03 | T7.1: the availability rule in the replay. The shipped planner on the forecast times 1 − (1 − chance) × ρ scores 0.730 points a gameweek more than on the forecast alone (SE 0.244; 27.7 points over a season), and A9 passes | LEDGER.md row "availability rule in the replay (T7.1, PROTOCOL.md A9)", `results/availability.json` |
+| 2026-12-04 | Phase 7 committed; T7.2 checked on jb's data. T5.1: planning six weeks on one ridge per week ahead gains nothing over three weeks (+0.000 a gameweek on the yardstick "flags", SE 0.070), and A10 fails. `plan()` drops needless players first: 1.22 times faster on six weeks, exact | LEDGER.md rows "six-week plan in the replay (T5.1, PROTOCOL.md A10 and A11)" and "planner solve time", `results/horizon.json` |
 
 ## 9. Session log
 
@@ -332,3 +344,4 @@ A worker does not edit this file.
 | 2026-12-03 | Phase 8 with Opus workers, one task each: T8.1a, T8.1b, T8.2a, T8.2b; PLAN.md section 9 rewritten for a shadow team (D5) before the build | nothing; D21 and D22 answered, phase 8 committed. Not run on real data yet |
 | 2026-12-03 | Phase 4 with Opus workers: T4.0, T4.1 (tests by one worker, program by another), T4.1c (timings), T4.3a (the same split), T4.3b code. The gate run is not started | T4.2. The runs are done (jb allowed them): the gate passes; phase 4 is committed |
 | 2026-12-03 | Questions from jb on the forecast: red cards, opponent strength, one captain pick (D24). D23: the private team stays, the login work is deferred, T4.2 waits. Phase 7 started: PROTOCOL.md A9, T7.1 code by one Opus worker | T4.2 (blocked); chips for `fpl shadow`; the gate of A9 and the T7.1 run wait for jb |
+| 2026-12-04 | Phase 7 committed (D27). Phase 5: PROTOCOL.md A10 and A11, T5.1 code and the planner speed-up by Opus workers, one task each. The run was stopped twice at 2.5 hours (D29), then made smaller and run once. Phase 5 closed and committed (D30) | T4.2 (blocked); chips for `fpl shadow`; nothing pushed since phase 4 |

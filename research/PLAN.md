@@ -323,7 +323,10 @@ phase changes forecasts only.
 0.9, 1.0} tuned leave-one-season-out. `TeamModel.rates` already rates
 any future fixture (`research/harness/team_share.py:159`).
 
-**Gate 1:** 6 weeks beats 3 by ≥ 1.0 per GW on both yardsticks. If it
+**Gate 1 (PROTOCOL.md A10):** 6 weeks beats 3 by ≥ 1.0 per GW on the
+yardstick "flags", and is not negative in realised points. The
+yardsticks "rule" and "base" are reported only: the three-week plan
+plans on "rule", so another plan loses on it by construction. If it
 fails, step 2 is the only remaining idea; if step 2 is blocked, the
 phase ends.
 
