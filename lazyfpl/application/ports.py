@@ -87,6 +87,9 @@ class Element(Person):
     element_type: int
     now_cost: int
     team: int
+    # FPL's availability flag: percent; null when the status alone says it
+    chance_of_playing_next_round: int | None = None
+    status: str = "a"
 
 
 class Event(pydantic.BaseModel):

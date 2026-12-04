@@ -44,6 +44,9 @@ FEATURES = (
     "ts_xp",
 )
 BASELINE = ("pts_last10",)  # the yardstick: mean points of the last 10 rows
+# Of a player's missing chance of playing, the share each gameweek ahead loses
+# (research/PROTOCOL.md A9, the next gameweek first).
+RHO = (1.0, 0.6, 0.5)
 APPEAR_WINDOW = 5  # team matches before the query time
 MIN_GROUP = 10  # players per gameweek and position for a Spearman
 
@@ -139,6 +142,16 @@ def expected_points(
         else None
         for i, p in enumerate(players)
     ]
+
+
+def available(xp: tuple[float, ...], chance: float) -> tuple[float, ...]:
+    """`xp` per gameweek, the next first, of a player with `chance` (0 to 1) to play
+    the next gameweek: gameweek h keeps 1 - (1 - chance) x RHO[h] of its points."""
+    # shortcut: gameweeks past RHO take its last value, untested there; refit RHO
+    # when a replay covers a longer lookahead.
+    return tuple(
+        x * (1 - (1 - chance) * RHO[min(h, len(RHO) - 1)]) for h, x in enumerate(xp)
+    )
 
 
 def finished_gameweeks(d: History, last: int) -> list[tuple[int, int, float]]:

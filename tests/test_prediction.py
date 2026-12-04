@@ -10,6 +10,7 @@ import pytest
 from lazyfpl.domain import prediction
 from lazyfpl.domain.features import Features
 from lazyfpl.domain.history import POSITION_NAMES, SEASONS, History
+from research.pipeline import weeks
 from tests.factories import KICKOFF, league, player, unplayed
 
 if TYPE_CHECKING:
@@ -190,3 +191,19 @@ def test_ties_share_the_mean_rank() -> None:
     x = np.array([3.0, 1.0, 3.0, 2.0])
     assert prediction.rank(x).tolist() == [2.5, 0.0, 2.5, 1.0]
     assert prediction.spearman(x, np.exp(x)) == pytest.approx(1.0)
+
+
+def test_available_scales_xp_by_the_chance_of_playing() -> None:
+    xp = (2.0, 4.0, 6.0)
+    assert prediction.available(xp, 1.0) == xp
+    assert prediction.available(xp, 0.0) == pytest.approx((0.0, 0.4 * 4.0, 0.5 * 6.0))
+    # Past RHO, every gameweek takes its last value.
+    assert prediction.available((1.0,) * 5, 0.0) == pytest.approx(
+        (0.0, 0.4, 0.5, 0.5, 0.5)
+    )
+
+
+@pytest.mark.parametrize("chance", [0.0, 0.25, 0.5, 0.75, 1.0])
+def test_available_is_the_research_rule(chance: float) -> None:
+    xp = (2.0, 4.0, 6.0)
+    assert prediction.available(xp, chance) == pytest.approx(weeks.rule(xp, chance))

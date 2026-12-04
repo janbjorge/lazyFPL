@@ -63,6 +63,7 @@ def load_players(repo: Repository, now: dt.datetime) -> tuple[list[Player], Feat
                 fixtures=fixtures,
                 name=live.player,
                 news=live.news,
+                chance=live.chance,
                 position=live.position,
                 price=prices[live.player_id],
                 selected=played[-1].selected,
@@ -84,7 +85,8 @@ def with_xp(
 ) -> list[Player]:
     """Copies of `players` (see load_players) with xP: predicted points over the next
     `lookahead` gameweeks still open (None without a model or a played game), and
-    xP_gw: those points per gameweek."""
+    xP_gw: those points per gameweek. Both are after the availability rule
+    (prediction.available): a player FPL flags loses part of his points."""
     if (model := repo.load_model()) is None:
         log.warning("%s", "No xP model; run `fpl update`.")
         return list(players)
@@ -97,7 +99,12 @@ def with_xp(
     return [
         p
         if e is None
-        else dataclasses.replace(p, xP=round(sum(e[0]), 1), xP_gw=e[0], estimated=e[1])
+        else dataclasses.replace(
+            p,
+            xP=round(sum(xp := prediction.available(e[0], p.chance)), 1),
+            xP_gw=xp,
+            estimated=e[1],
+        )
         for p, e in zip(players, expected, strict=False)
     ]
 

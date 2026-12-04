@@ -78,6 +78,23 @@ def test_trained_model_gives_xp_over_the_lookahead() -> None:
     assert {p.xP for p in rated} == {round(3 * one, 1)}
 
 
+def test_a_flagged_players_xp_drops_by_his_chance_of_playing() -> None:
+    # gw 7, a blank gw 8, a double gw 9; player 1 is 50% to play gw 7
+    games = [
+        g.model_copy(update={"chance": 0.5}) if g.upcoming and g.player_id == 1 else g
+        for g in league(6, upcoming=(1, 0, 2))
+    ]
+    repo = MemoryRepository(games)
+    repo.model = b"2.0"
+    players, features = usecases.load_players(repo, NOW)
+    rated = usecases.with_xp(players, features, repo, ConstantRegressor(), 3)
+    by_id = {p.id: p for p in rated}
+    flagged, fit = by_id[PlayerId(1)], by_id[PlayerId(2)]
+    # gw 7 keeps 1 - 0.5 x 1.0, gw 9 keeps 1 - 0.5 x 0.5
+    assert (flagged.xP_gw, flagged.xP) == ((1.0, 0.0, 3.0), 4.0)
+    assert (fit.xP_gw, fit.xP) == ((2.0, 0.0, 4.0), 6.0)
+
+
 @pytest.mark.parametrize(
     ("model", "regressor"),
     [(None, ConstantRegressor()), (b"2.0", CorruptRegressor())],

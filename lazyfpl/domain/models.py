@@ -67,6 +67,7 @@ class Game(MatchStats):
     upcoming: bool
     webname: str
     deadline: dt.datetime | None = None  # upcoming: its gameweek's deadline
+    chance: float = 1.0  # upcoming: FPL's chance he plays the next gameweek, 0 to 1
 
 
 @dataclasses.dataclass(eq=True, unsafe_hash=True)
@@ -88,6 +89,8 @@ class Player:
     estimated: bool = dataclasses.field(default=False, compare=False)
     # xP per gameweek of the lookahead, the next first; () while xP is None.
     xP_gw: tuple[float, ...] = dataclasses.field(default=(), compare=False)
+    # FPL's chance, 0 to 1, that he plays the next gameweek; with_xp scales xP by it
+    chance: float = dataclasses.field(default=1.0, compare=False)
 
     def tp(self, session: SESSIONS = CURRENT_SESSION) -> int:
         return sum(f.points or 0 for f in self.fixtures if f.session == session)

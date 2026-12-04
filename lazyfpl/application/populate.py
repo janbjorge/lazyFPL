@@ -10,7 +10,13 @@ from lazyfpl.application.ports import Track, untracked
 from lazyfpl.domain.models import CURRENT_SESSION, POSITIONS, SESSIONS, Game
 
 if TYPE_CHECKING:
-    from lazyfpl.application.ports import FplSource, Person, Repository, Team
+    from lazyfpl.application.ports import (
+        Element,
+        FplSource,
+        Person,
+        Repository,
+        Team,
+    )
 
 # Stats that start mid-history: vaastav zero-fills gameweeks before (2022-23 GW1-15).
 LATE_STATS = (
@@ -20,9 +26,20 @@ LATE_STATS = (
     "defensive_contribution",
 )
 
+# The chance of playing when FPL's percent is null, by status (as STATUS_COP in
+# research/scratch/reeval.py): available, doubtful; any other status 0.
+STATUS_CHANCE = {"a": 1.0, "d": 0.5}
+
 
 def full_name(element: Person) -> str:
     return f"{element.first_name} {element.second_name}"
+
+
+def chance(element: Element) -> float:
+    """FPL's chance, 0 to 1, that the element plays in the next gameweek."""
+    if element.chance_of_playing_next_round is None:
+        return STATUS_CHANCE.get(element.status, 0.0)
+    return element.chance_of_playing_next_round / 100
 
 
 def blank_zero_filled(played: list[Game]) -> None:
@@ -190,6 +207,7 @@ def populate(
                     CURRENT_SESSION,
                     by_id[CURRENT_SESSION, team],
                     by_id[CURRENT_SESSION, opponent],
+                    chance=chance(element),
                     deadline=deadlines.get(upcoming.gw),
                     fixture=upcoming.fixture,
                     gw=upcoming.gw,

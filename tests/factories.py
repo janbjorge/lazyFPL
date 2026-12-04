@@ -5,7 +5,7 @@ import itertools
 from typing import TYPE_CHECKING
 
 from lazyfpl.domain.ids import PlayerCode, PlayerId
-from lazyfpl.domain.models import Game, Player
+from lazyfpl.domain.models import Game, MatchStats, Player
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -53,7 +53,7 @@ def game(n: int, **overrides: object) -> Game:
 
 def unplayed(g: Game) -> Game:
     """g before kickoff: no minutes, points or match stats; the fixture id stays."""
-    stats = {k: None for k, f in Game.model_fields.items() if not f.is_required()}
+    stats = dict.fromkeys(MatchStats.model_fields)
     return g.model_copy(
         update=stats
         | {"fixture": g.fixture, "minutes": None, "points": None, "selected": -1}

@@ -355,6 +355,31 @@ class TransferSource(FakeSource):
         )
 
 
+@pytest.mark.parametrize(
+    ("flag", "chance"),
+    [
+        ({"chance_of_playing_next_round": 25, "status": "d"}, 0.25),
+        ({"chance_of_playing_next_round": None, "status": "d"}, 0.5),
+        ({"chance_of_playing_next_round": None, "status": "a"}, 1.0),
+        ({"chance_of_playing_next_round": None, "status": "i"}, 0.0),
+    ],
+)
+def test_populate_takes_the_chance_of_playing_from_the_live_flag(
+    flag: dict[str, object], chance: float
+) -> None:
+    class FlaggedSource(FakeSource):
+        @override
+        def bootstrap(self) -> Bootstrap:
+            bootstrap = super().bootstrap()
+            bootstrap.elements[0] = bootstrap.elements[0].model_copy(update=flag)
+            return bootstrap
+
+    games, _ = snapshot(FlaggedSource())
+    assert {g.chance for g in games if g.upcoming} == {chance}
+    # A player who left has no flag.
+    assert {g.chance for g in games if g.player_code == 999} == {1.0}
+
+
 def test_populate_drops_games_not_finished() -> None:
     class InProgressSource(FakeSource):
         @override
