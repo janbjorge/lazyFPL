@@ -22,6 +22,7 @@ def player(number: int, position: Literal[0, 1, 2, 3]) -> Player:
             "base": (2.0, 1.5, 0.0),
             "flags": (1.0, 1.0, 1.0),
             "rule": (1.0, 1.2, 0.0),
+            "far": (1.0, 1.2, 0.0, 0.5, 0.5, 0.5),
         },
         points=float(number),
         minutes=90.0,
@@ -49,7 +50,7 @@ def week(season: str, gameweek: int, *, drop: int = 0, unlisted: int = 0) -> Wee
 
 
 COSTS = "every week fills a squad at its costs"
-FORECASTS = "every player has every forecast"
+FORECASTS = "every player has every forecast at its length"
 GOOD = "no holdout gameweek", "every week fills a squad", COSTS, FORECASTS
 ORDER = "weeks in time order, players by id"
 
@@ -88,6 +89,10 @@ def test_checks_fail_on_a_holdout_week_a_short_squad_and_a_wrong_order() -> None
     swapped = late.model_copy(update={"players": late.players[::-1]})
     assert not weeks.checks([swapped])[ORDER]
     bare = week("2024-25", 1)
-    first = bare.players[0].model_copy(update={"xp": {"base": (2.0, 1.5, 0.0)}})
-    bare = bare.model_copy(update={"players": (first, *bare.players[1:])})
-    assert not weeks.checks([bare])[FORECASTS]
+    for xp in (
+        {"base": (2.0, 1.5, 0.0)},
+        {**bare.players[0].xp, "far": (1.0, 1.0, 1.0)},  # "far" has 6 horizons
+    ):
+        first = bare.players[0].model_copy(update={"xp": xp})
+        short = bare.model_copy(update={"players": (first, *bare.players[1:])})
+        assert not weeks.checks([short])[FORECASTS]

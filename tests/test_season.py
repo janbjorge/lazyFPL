@@ -118,6 +118,7 @@ def week(
                     "base": (xp[index, 0], xp[index, 1], xp[index, 2]),
                     "flags": (1.0, 1.0, 1.0),
                     "rule": (0.5, 0.5, 0.5),
+                    "far": (0.25,) * 6,
                 },
                 points=0.0 if index in idle else (points or {}).get(index, EACH),
                 minutes=0.0 if index in idle else 90.0,
@@ -270,6 +271,7 @@ def test_play_values_the_pick_by_every_forecast() -> None:
         "base": pytest.approx(XP[XI, 0].sum() + XP[0, 0]),
         "flags": pytest.approx(11 * 1.0 + 1.0),
         "rule": pytest.approx(11 * 0.5 + 0.5),
+        "far": pytest.approx(11 * 0.25 + 0.25),
     }
 
 
@@ -387,6 +389,7 @@ class Seen:
     owned: npt.NDArray[np.bool_]
     free: int | None
     budget: float
+    horizons: int  # of xp
 
 
 def scripted(
@@ -413,7 +416,13 @@ def scripted(
     ) -> tuple[Bools, Bools, int, Kind | None]:
         call = len(seen)
         seen.append(
-            Seen(chips=tuple(chips), owned=owned.copy(), free=free, budget=budget)
+            Seen(
+                chips=tuple(chips),
+                owned=owned.copy(),
+                free=free,
+                budget=budget,
+                horizons=xp.shape[1],
+            )
         )
         chip = plays[call] if call < len(plays) else None
         if picks is not None and call in picks:
@@ -451,6 +460,14 @@ def offered(
     kinds: Sequence[Kind], weeks: tuple[bool, ...], reserve: float
 ) -> list[Chip]:
     return [Chip(kind=kind, weeks=weeks, reserve=reserve) for kind in kinds]
+
+
+def test_play_plans_on_every_horizon_of_the_forecast() -> None:
+    seen: list[Seen] = []
+    # the bench keeper (1) has no forecast in week 2: he gets 0 in every horizon
+    weeks = [week(1), week(2, absent=(1,))]
+    season.play(weeks, rules=PLAIN, policy=scripted(seen), forecast="far")
+    assert [one.horizons for one in seen] == [6, 6]
 
 
 def test_play_offers_no_chip_without_the_rule() -> None:

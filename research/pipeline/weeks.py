@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Literal
 import pydantic
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Sequence
+    from collections.abc import Iterable, Mapping, Sequence
 
 OUT = (
     pathlib.Path(__file__).resolve().parents[2] / ".cache/model_eval/season/weeks.jsonl"
@@ -22,14 +22,13 @@ OUT = (
 DEV = ("2022-23", "2023-24", "2024-25")
 RULECHANGE = ("2025-26", 19)  # season, last gameweek: later ones are the holdout
 SQUAD = (2, 5, 5, 3)  # GKP, DEF, MID, FWD in a squad
-FORECASTS = ("base", "flags", "rule")
+# forecast name -> its horizons; "far" is PROTOCOL.md A10's
+FORECASTS: Mapping[str, int] = {"base": 3, "flags": 3, "rule": 3, "far": 6}
 RHO = (1.0, 0.6, 0.5)  # of the missing chance that each horizon loses, see rule()
 _FIRST = 6  # the old simulator skips GW1-5 of a season
 _DEV_WEEKS = 98  # dev gameweeks from _FIRST: 2022-23 GW7 has no fixtures
 
-type Horizons = tuple[
-    pydantic.FiniteFloat, pydantic.FiniteFloat, pydantic.FiniteFloat
-]  # this gameweek, the next, the one after
+type Horizons = tuple[pydantic.FiniteFloat, ...]  # this gameweek, the next, ...
 
 
 class Player(pydantic.BaseModel, frozen=True):
@@ -77,8 +76,8 @@ def checks(weeks: Sequence[Week]) -> dict[str, bool]:
     players with a cost.
     "weeks in time order, players by id": (season, gameweek) rises strictly
     over the weeks, and id rises strictly inside every week.
-    "every player has every forecast": every player's xp holds each name of
-    FORECASTS.
+    "every player has every forecast at its length": every player's xp holds
+    each name of FORECASTS, with as many horizons as FORECASTS gives it.
     """
     keys = [(week.season, week.gameweek) for week in weeks]
     return {
@@ -100,8 +99,11 @@ def checks(weeks: Sequence[Week]) -> dict[str, bool]:
         and all(
             a.id < b.id for week in weeks for a, b in itertools.pairwise(week.players)
         ),
-        "every player has every forecast": all(
-            name in p.xp for week in weeks for p in week.players for name in FORECASTS
+        "every player has every forecast at its length": all(
+            len(p.xp.get(name, ())) == horizons
+            for week in weeks
+            for p in week.players
+            for name, horizons in FORECASTS.items()
         ),
     }
 

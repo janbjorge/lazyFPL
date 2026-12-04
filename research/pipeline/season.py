@@ -85,7 +85,6 @@ CHIPS: Mapping[str, tuple[tuple[Kind, int, int], ...]] = {
 }
 TOPPED_UP = ("2025-26", 16)  # every manager's free transfers were set to 5
 _LINK = np.array([1.0, -1.0])  # member - its container in [-1, 0]: no member alone
-_NO_XP = (0.0, 0.0, 0.0)  # the forecast of an owned player without one
 
 
 @dataclasses.dataclass(frozen=True, kw_only=True)
@@ -472,8 +471,9 @@ def _play(
         else np.array([p.price for p in players])
     )
     points = np.array([p.points for p in players])
-    xp = {
-        name: np.array([p.xp.get(name, _NO_XP) for p in players]) for name in FORECASTS
+    xp = {  # an owned player without a forecast gets 0 in every horizon
+        name: np.array([p.xp.get(name, (0.0,) * horizons) for p in players])
+        for name, horizons in FORECASTS.items()
     }
     owned = np.array([held is not None and p.id in held.squad for p in players])
     budget = held.bank + price[owned].sum() if held else BUDGET

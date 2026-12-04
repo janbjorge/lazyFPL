@@ -8,6 +8,7 @@ Run from the repo root (reads .cache/model_eval/, about a minute):
 from __future__ import annotations
 
 import collections
+import importlib
 import lzma
 import statistics
 import sys
@@ -15,6 +16,7 @@ import sys
 import numpy as np
 import pydantic
 
+from lazyfpl.domain import prediction
 from research.pipeline import weeks
 from research.pipeline.weeks import Player, Week
 from research.scratch import reeval
@@ -57,15 +59,19 @@ def export() -> list[Week]:
     chance_of_playing_next_round / 100 in the cutoff's snapshot, else
     reeval.STATUS_COP of his status (0 for one not in it); 1 when the
     snapshot does not list him or he has no query at the cutoff.
+    "far" (PROTOCOL.md A10) = prediction.available(lab.run(BASE,
+    lab.matched(BASE, horizons 1 to 6)), the same chance), the eval rows
+    reaching 6 horizons (evaluate.HORIZONS = 6) as in season_sim.py:116-120.
 
     Per cutoff, as Sim.play reads it (season_sim.py:115-135): the players are
-    those with an eval row; xp[h - 1] is the forecast of the row with horizon
-    h, 0 without one; position, team and price come from the player's last
-    row of the cutoff, price being Sim.price (his last `value` before the
-    deadline); points and minutes are d.target[(player, season, gameweek)],
-    (0, 0) without one. Player.id is d.codes[player]. `others` holds every
-    other player of d.target for that gameweek whose points or minutes are
-    not 0.
+    those with an eval row at horizon 1 to 3, the players of the export
+    before "far"; xp[h - 1] is the forecast of the row with horizon h, 0
+    without one; position, team and price come from the player's last row
+    of the cutoff at horizon 1 to 3, price being Sim.price (his last
+    `value` before the deadline); points and minutes are
+    d.target[(player, season, gameweek)], (0, 0) without one. Player.id is
+    d.codes[player]. `others` holds every other player of d.target for that
+    gameweek whose points or minutes are not 0.
 
     Player.cost is now_cost of the player's code in the fplcache snapshot of
     the cutoff's gameweek (reeval.SNAP_DIR / season / gwNN.json.xz, the last
@@ -83,10 +89,19 @@ def export() -> list[Week]:
         if (si, gameweek) in d.deadline
     ]
     cuts = sorted([*dev, *reeval.cutoffs(d, "rulechange")], key=lambda cut: cut[2])
+    far = weeks.FORECASTS["far"]
+    # eval rows up to horizon 6; evaluate is the harness module that reeval loads
+    vars(importlib.import_module("evaluate"))["HORIZONS"] = far
     lab = reeval.Lab(harness, cuts)
+    for hz in range(4, far + 1):  # Lab trains horizons 1 to 3
+        lab.hq[hz] = reeval.train_queries(harness, hz)
     E = lab.E
-    runs = lab.run(reeval.BASE, lab.std(reeval.BASE)), lab.run(AV, lab.matched(AV))
-    forecasts = dict(zip(("base", "flags"), runs, strict=True))
+    runs = (
+        lab.run(reeval.BASE, lab.std(reeval.BASE)),
+        lab.run(AV, lab.matched(AV)),
+        lab.run(reeval.BASE, lab.matched(reeval.BASE, horizons=range(1, far + 1))),
+    )
+    forecasts = dict(zip(("base", "flags", "far"), runs, strict=True))
     chance = harness.X(["av_cop"], E)[:, 0]  # per query of E["q"]
     price = d.r["value"][d.start[E["p"]] + E["n"] - 1]
     wanted = {(si, gameweek) for si, gameweek, _, _ in cuts}
@@ -97,23 +112,29 @@ def export() -> list[Week]:
     out = []
     for ci, (si, gameweek, _, _) in enumerate(cuts):
         costs = _costs(reeval.SEASONS[si], gameweek)
-        rows = np.flatnonzero(E["cut"] == ci)
-        ids, inv = np.unique(E["p"][rows], return_inverse=True)
+        every = np.flatnonzero(E["cut"] == ci)
+        # the players of the export before "far": a row at horizon 1 to 3
+        rows = every[E["h"][every] <= weeks.FORECASTS["base"]]
+        ids = np.unique(E["p"][rows])
         last = dict(zip(E["p"][rows].tolist(), rows.tolist(), strict=True))
+        rows = every[np.isin(E["p"][every], ids)]  # their rows at every horizon
+        at, horizon = np.searchsorted(ids, E["p"][rows]), E["h"][rows]
         queries = np.flatnonzero(E["q"]["cut"] == ci)
         chances = dict(
             zip(E["q"]["p"][queries].tolist(), chance[queries].tolist(), strict=True)
         )
         xp = {}
         for name, pred in forecasts.items():
-            xp[name] = np.zeros((len(ids), 3))  # horizons 1-3; 0 without a row
-            xp[name][inv, E["h"][rows] - 1] = pred[rows]
+            near = horizon <= weeks.FORECASTS[name]  # base and flags: 1 to 3
+            xp[name] = np.zeros((len(ids), weeks.FORECASTS[name]))  # 0 without a row
+            xp[name][at[near], horizon[near] - 1] = pred[rows[near]]
         players = []
         for i, p in enumerate(ids.tolist()):
             points, minutes = d.target.get((p, si, gameweek), (0.0, 0.0))
             row, code = last[p], int(d.codes[p])
             xps = {name: tuple(x[i].tolist()) for name, x in xp.items()}
             xps["rule"] = weeks.rule(xps["base"], chances.get(p, 1.0))
+            xps["far"] = prediction.available(xps["far"], chances.get(p, 1.0))
             players.append(
                 Player.model_validate(
                     {

@@ -78,6 +78,29 @@ def test_pick_takes_no_hit_when_the_rules_have_none() -> None:
     assert int((squad & ~OWNED).sum()) <= 1
 
 
+def test_pick_counts_week_t_of_the_plan_by_decay_to_the_t() -> None:
+    # 9 (DEF) and 16 (MID) score only in week 2, and week 2 has one free transfer
+    xp = rising({})[:, :2]
+    xp[[9, 16]] = [0.0, 30.0]
+
+    def squad(decay: float) -> Bools:
+        return shipped.pick(
+            xp,
+            position=POSITION,
+            team=TEAM,
+            price=np.full(N, 50.0),  # the budget holds any squad
+            budget=season.BUDGET,
+            owned=NOBODY,
+            free=None,
+            rules=season.Rules(),
+            chips=(),
+            decay=decay,
+        )[0]
+
+    assert squad(1.0)[[9, 16]].any()  # one is bought now, for week 2
+    assert not squad(0.0)[[9, 16]].any()  # week 2 counts 0: the best week 1
+
+
 def test_play_runs_a_season_on_the_policy() -> None:
     played = season.play(
         [week(1), week(2, RISERS)],
