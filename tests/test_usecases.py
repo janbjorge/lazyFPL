@@ -321,10 +321,32 @@ def test_plan_needs_known_names_picks_and_xp() -> None:
 
 BY = {p.id: p for p in POOL}
 PRICES = {p.id: Price(p.price) for p in POOL}
+# the chips of 2025-26: two sets, the first to GW19
+SEASON: list[tuple[planner.Kind, int, int]] = [
+    ("wildcard", 2, 19),
+    ("wildcard", 20, 38),
+    ("freehit", 2, 19),
+    ("bboost", 1, 19),
+    ("3xc", 1, 19),
+    ("freehit", 20, 38),
+    ("bboost", 20, 38),
+    ("3xc", 20, 38),
+]
+
+
+def after(*gameweeks: int) -> list[Player]:
+    """POOL without the upcoming fixtures of `gameweeks`: those have been played."""
+    return [
+        dataclasses.replace(
+            p,
+            fixtures=[g for g in p.fixtures if not (g.upcoming and g.gw in gameweeks)],
+        )
+        for p in POOL
+    ]
 
 
 def test_shadow_builds_a_squad_and_then_carries_it() -> None:
-    first, found = usecases.shadow(POOL, [], now=NOW, line=1800)
+    first, found = usecases.shadow(POOL, [], now=NOW, line=1800, chips=[])
     week = found.weeks[0]
     assert found == plan(fresh(1000))
     assert (first.session, first.gameweek, first.deadline) == (CURRENT_SESSION, 5, None)
@@ -338,20 +360,34 @@ def test_shadow_builds_a_squad_and_then_carries_it() -> None:
     assert first.bank == 1000 - sum(PRICE[i] for i in week.buys)
     assert first.xp == {i: BY[i].xP_gw[0] for i in squad(week)}
     # decided again before the deadline: the same gameweek, from nothing again
-    assert usecases.shadow(POOL, [first], now=NOW, line=1800)[0] == first
+    assert usecases.shadow(POOL, [first], now=NOW, line=1800, chips=[])[0] == first
     # the next gameweek starts from the logged squad
-    later = [
-        dataclasses.replace(
-            p, fixtures=[g for g in p.fixtures if not (g.upcoming and g.gw == 5)]
-        )
-        for p in POOL
-    ]
-    second, onward = usecases.shadow(later, [first], now=NOW, line=1850)
+    later = after(5)
+    second, onward = usecases.shadow(later, [first], now=NOW, line=1850, chips=[])
     assert onward == plan(shadow.team(first, PRICES), players=later)
     assert (second.gameweek, second.line) == (6, 1850)
     assert squad(onward.weeks[0]) == (squad(week) - set(second.sells)) | set(
         second.buys
     )
+
+
+def test_a_new_shadow_squad_plays_no_chip() -> None:
+    first, found = usecases.shadow(POOL, [], now=NOW, line=None, chips=SEASON)
+    assert found == plan(fresh(1000))
+    assert first.chip is None
+
+
+def test_the_shadow_team_plays_a_chip_once() -> None:
+    first, _ = usecases.shadow(POOL, [], now=NOW, line=None, chips=[])
+    # GW6 plans GW6 to GW8: the window ends in the plan, so no reserve
+    season: list[tuple[planner.Kind, int, int]] = [("3xc", 1, 8)]
+    second, found = usecases.shadow(after(5), [first], now=NOW, line=None, chips=season)
+    assert (second.gameweek, second.chip, found.weeks[0].chip) == (6, "3xc", "3xc")
+    # GW7 is in the window too, but the chip is played
+    third, _ = usecases.shadow(
+        after(5, 6), [first, second], now=NOW, line=None, chips=season
+    )
+    assert (third.gameweek, third.chip) == (7, None)
 
 
 def test_shadow_refuses_after_the_deadline() -> None:
@@ -366,13 +402,14 @@ def test_shadow_refuses_after_the_deadline() -> None:
         for p in POOL
     ]
     with pytest.raises(ValueError, match="deadline"):
-        usecases.shadow(closed, [], now=NOW, line=None)
+        usecases.shadow(closed, [], now=NOW, line=None, chips=[])
     before = NOW - dt.timedelta(seconds=1)
-    assert usecases.shadow(closed, [], now=before, line=None)[0].deadline == NOW
+    shadowed = usecases.shadow(closed, [], now=before, line=None, chips=[])
+    assert shadowed[0].deadline == NOW
 
 
 def test_scores_finished_gameweeks_by_the_real_rules() -> None:
-    first, _ = usecases.shadow(POOL, [], now=NOW, line=1800)
+    first, _ = usecases.shadow(POOL, [], now=NOW, line=1800, chips=[])
     idle, twice = first.captain, first.vice  # he did not play; he played a double
     games = [
         g.model_copy(

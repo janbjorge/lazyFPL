@@ -227,6 +227,7 @@ def plan(
     *,
     include: Sequence[str],
     exclude: Sequence[str],
+    chips: Sequence[planner.Chip] = (),
 ) -> planner.Plan:
     """The planner's plan for `team`. A team without picks, whose free transfers
     are None, is a new squad: its bank is the budget.
@@ -237,7 +238,7 @@ def plan(
     transfers are the team's. A player that `exclude` matches (webnames or team
     names) is left out unless he is a pick: he is never bought. The first
     gameweek's squad holds the players that `include` matches (webnames or names,
-    one player each).
+    one player each). The chips in hand are `chips`.
 
     Raises ValueError for a name that matches no player or, in `include`, several
     (see _named, options "include" and "exclude"); for picks that are not in
@@ -277,6 +278,7 @@ def plan(
             bank=team.bank,
             free=team.free_transfers,
             include=tuple(included),
+            chips=tuple(chips),
         )
     )
 
@@ -298,6 +300,7 @@ def shadow(
     *,
     now: dt.datetime,
     line: int | None,
+    chips: Sequence[tuple[planner.Kind, int, int]],
 ) -> tuple[Decision, planner.Plan]:
     """The shadow team's decision for the next open gameweek, and the plan whose
     first week it plays. `players` have xP (see with_xp).
@@ -306,9 +309,12 @@ def shadow(
     session and deadline of that fixture. The team is shadow.team() of the last
     decision in `decisions` of that session with an earlier gameweek, at the players'
     prices: so a decision already logged for this gameweek is made again. The plan
-    is plan() for that team, with no include or exclude. The decision is
-    shadow.decide() with written = `now`, the given `line`, and each player's
-    xP of the first gameweek as xp.
+    is plan() for that team, with no include or exclude. Its chips are
+    shadow.chips() of `chips` (the season's: kind, first and last gameweek), the
+    decisions of that session with an earlier gameweek, the gameweek, and the
+    gameweeks of the players' xP_gw; a new squad, without such a decision, gets
+    none. The decision is shadow.decide() with written = `now`, the given `line`,
+    and each player's xP of the first gameweek as xp.
 
     Raises ValueError that says the deadline has passed when it is not after
     `now`, and whatever plan() and shadow.team() raise.
@@ -319,16 +325,18 @@ def shadow(
     if first.deadline is not None and first.deadline <= now:
         msg = f"The deadline of gameweek {first.gw} has passed ({first.deadline})."
         raise ValueError(msg)
-    last = next(
-        (
-            d
-            for d in reversed(decisions)
-            if d.session == first.session and d.gameweek < first.gw
-        ),
-        None,
+    before = [
+        d for d in decisions if d.session == first.session and d.gameweek < first.gw
+    ]
+    last = before[-1] if before else None
+    weeks = max(len(p.xP_gw) for p in players)  # a player without xP has none
+    hand = (
+        ()
+        if last is None
+        else paper.chips(chips, before, gameweek=first.gw, weeks=weeks)
     )
     prices = {p.id: Price(p.price) for p in players}
-    found = plan(players, paper.team(last, prices), include=(), exclude=())
+    found = plan(players, paper.team(last, prices), include=(), exclude=(), chips=hand)
     decision = paper.decide(
         last,
         found.weeks[0],

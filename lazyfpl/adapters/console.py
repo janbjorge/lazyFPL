@@ -14,10 +14,16 @@ if TYPE_CHECKING:
 
     from lazyfpl.application.usecases import Scored
     from lazyfpl.domain.ids import PlayerId
-    from lazyfpl.domain.planner import Plan, Week
+    from lazyfpl.domain.planner import Kind, Plan, Week
     from lazyfpl.domain.prediction import BackEval
 
 Row = dict[str, float | str | None]
+CHIPS: dict[Kind, str] = {
+    "wildcard": "wildcard",
+    "freehit": "free hit",
+    "bboost": "bench boost",
+    "3xc": "triple captain",
+}
 
 
 class Console:
@@ -69,7 +75,9 @@ class Console:
         The first gameweek:
         - a headline, "GW 12: 61.2 xP" with Week.expected, then ", new squad, price
           99.5" when the week buys all 15, otherwise ", no transfers" or
-          ", 2 transfers"; then ", hit -4" when transfers are paid for;
+          ", 2 transfers"; then ", hit -4" when transfers are paid for; then
+          the chip the week plays, ", wildcard", ", free hit", ", bench boost"
+          or ", triple captain" (CHIPS);
         - unless it is a new squad, one line per transfer: the sold and the bought
           player of one position, with team and xP;
         - the table of the 15: the starters by position (FWD first) and xP, then
@@ -78,7 +86,9 @@ class Console:
           gameweek), then the columns of row().
 
         A later gameweek is one line: "GW 13: 58.0 xP, no transfers", or
-        "GW 13: 58.0 xP, out: Almiron, Colwill, in: Bowen, VanDijk, hit -4".
+        "GW 13: 58.0 xP, out: Almiron, Colwill, in: Bowen, VanDijk, hit -4", with
+        its chip after them as in the headline: "GW 14: 60.1 xP, no transfers,
+        bench boost".
         """
         by_id = {p.id: p for p in players}
         first = min(g.gw for p in players for g in p.fixtures if g.upcoming)
@@ -189,7 +199,8 @@ def _logged(gw: int | str, scored: Sequence[Scored]) -> Row:
 
 def _headline(gw: int, week: Week, what: str) -> str:
     hit = f", hit -{Rules().hit * week.hits}" if week.hits else ""
-    return f"GW {gw}: {week.expected:.1f} xP, {what}{hit}"
+    chip = "" if week.chip is None else f", {CHIPS[week.chip]}"
+    return f"GW {gw}: {week.expected:.1f} xP, {what}{hit}{chip}"
 
 
 def _moves(week: Week, by_id: dict[PlayerId, Player]) -> list[tuple[Player, Player]]:

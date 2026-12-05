@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import dataclasses
 import datetime as dt
 from typing import TYPE_CHECKING
 
@@ -9,12 +10,13 @@ import pytest
 from lazyfpl.domain import shadow
 from lazyfpl.domain.ids import PlayerId, Price
 from lazyfpl.domain.models import CurrentTeam, Pick
-from lazyfpl.domain.planner import Rules, Week
+from lazyfpl.domain.planner import Chip, Rules, Week
 from lazyfpl.domain.shadow import Decision
 from research.pipeline import season
 
 if TYPE_CHECKING:
     from lazyfpl.domain.models import POSITIONS
+    from lazyfpl.domain.planner import Kind
 
 NAMES: tuple[POSITIONS, ...] = ("GKP", "DEF", "MID", "FWD")
 # 16 players: a squad of 15 (ids 0 to 14) and one more midfielder
@@ -61,6 +63,21 @@ def decide(
 
 
 FIRST = week(buys=SQUAD)
+# the chips of 2025-26: kind, first and last gameweek
+SEASON: tuple[tuple[Kind, int, int], ...] = (
+    ("wildcard", 2, 19),
+    ("freehit", 2, 19),
+    ("bboost", 1, 19),
+    ("3xc", 1, 19),
+    ("wildcard", 20, 38),
+    ("freehit", 20, 38),
+    ("bboost", 20, 38),
+    ("3xc", 20, 38),
+)
+
+
+def chipped(played: Week, chip: Kind) -> Week:
+    return dataclasses.replace(played, chip=chip)
 
 
 @pytest.mark.parametrize("bought", [40, 55, 60])
@@ -69,13 +86,14 @@ def test_sell_follows_the_rule_of_the_replay(bought: int) -> None:
         assert shadow.sell(Price(bought), Price(now)) == season.sell(bought, now)
 
 
+@pytest.mark.parametrize("chip", [None, "bboost", "3xc"])
 @pytest.mark.parametrize("seed", range(20))
-def test_score_follows_the_scoring_of_the_replay(seed: int) -> None:
+def test_score_follows_the_scoring_of_the_replay(seed: int, chip: Kind | None) -> None:
     rng = np.random.default_rng(seed)
     minutes = np.where(rng.random(15) < 0.7, 90, 0)
     points = np.where(minutes > 0, rng.integers(0, 13, 15), 0)
     hits = int(rng.integers(0, 3))
-    one = decide(None, FIRST, PRICES, 1).model_copy(update={"hits": hits})
+    one = decide(None, FIRST, PRICES, 1).model_copy(update={"hits": hits, "chip": chip})
     expected = season.score(
         list(XI),
         list(BENCH),
@@ -84,6 +102,7 @@ def test_score_follows_the_scoring_of_the_replay(seed: int) -> None:
         points=points.astype(float),
         minutes=minutes.astype(float),
         position=np.array(ORDER[:15]),
+        chip=chip,
     )
     played = np.flatnonzero(minutes)  # who did not play is left out
     assert (
@@ -145,3 +164,84 @@ def test_unused_free_transfers_are_kept_up_to_the_cap() -> None:
         held.append(last.free)
     cap = Rules().banked
     assert held == [min(n, cap) for n in range(2, 8)]
+
+
+def test_a_triple_captain_counts_the_vice_when_the_captain_did_not_play() -> None:
+    one = decide(None, chipped(FIRST, "3xc"), PRICES, 1)
+    played = [i for i in SQUAD if i != one.captain]
+    points = dict.fromkeys(played, 1) | {one.vice: 5}
+    # the first bench player comes on for the captain
+    assert (
+        shadow.score(
+            one,
+            points=points,
+            minutes=dict.fromkeys(played, 90),
+            position=POSITION,
+        )
+        == 9 + 1 + 3 * 5
+    )
+
+
+def test_the_decision_records_its_chip() -> None:
+    one = decide(None, chipped(FIRST, "3xc"), PRICES, 1)
+    assert one.chip == "3xc"
+    assert Decision.model_validate_json(one.model_dump_json()) == one
+    written_before = one.model_dump_json(exclude={"chip"})
+    assert Decision.model_validate_json(written_before).chip is None
+
+
+def test_a_wildcard_keeps_the_free_transfers() -> None:
+    one = decide(None, FIRST, PRICES, 1)
+    two = decide(one, week(), PRICES, 2)
+    wild = decide(two, chipped(week(buys=(IN,), sells=(OUT,)), "wildcard"), PRICES, 3)
+    assert (two.free, wild.free) == (2, 2)
+    assert wild.bought == {i: PRICES[i] for i in (*SQUAD, IN) if i != OUT}
+
+
+def test_a_free_hit_keeps_the_held_squad() -> None:
+    one = decide(None, FIRST, PRICES, 1)
+    risen = PRICES | {OUT: Price(PRICES[OUT] + 3), IN: Price(PRICES[IN] + 1)}
+    hit = decide(one, chipped(week(buys=(IN,), sells=(OUT,)), "freehit"), risen, 2)
+    assert (hit.buys, hit.sells, hit.chip) == ((IN,), (OUT,), "freehit")
+    assert IN in hit.bench
+    assert IN in hit.xp
+    assert (hit.bought, hit.bank, hit.free) == (one.bought, one.bank, one.free)
+    assert shadow.team(hit, risen) == CurrentTeam(
+        picks=tuple(Pick(i, shadow.sell(PRICES[i], risen[i])) for i in SQUAD),
+        bank=one.bank,
+        free_transfers=1,
+    )
+    after = Decision.model_validate_json(hit.model_dump_json())
+    assert shadow.team(after, risen) == shadow.team(hit, risen)
+
+
+def test_a_free_hit_without_a_team_keeps_its_squad() -> None:
+    one = decide(None, chipped(FIRST, "freehit"), PRICES, 1)
+    assert one.bought == {i: PRICES[i] for i in SQUAD}
+    assert one.bank == shadow.BUDGET - sum(PRICES[i] for i in SQUAD)
+
+
+def test_chips_in_hand_leave_when_played() -> None:
+    played = (
+        decide(None, chipped(FIRST, "bboost"), PRICES, 5),
+        decide(None, FIRST, PRICES, 6),
+    )
+    late = (False, False, False, True, True)
+    assert shadow.chips(SEASON, played, gameweek=17, weeks=5) == (
+        Chip(kind="wildcard", weeks=(True, False, False, False, False)),
+        Chip(kind="freehit", weeks=(True, False, False, False, False)),
+        Chip(kind="3xc", weeks=(True, True, True, False, False)),
+        Chip(kind="bboost", weeks=late, reserve=shadow.RESERVES["bboost"]),
+        Chip(kind="3xc", weeks=late, reserve=shadow.RESERVES["3xc"]),
+    )
+
+
+def test_chips_wildcard_and_free_hit_only_in_their_window_in_the_first_week() -> None:
+    assert shadow.chips(SEASON, (), gameweek=1, weeks=2) == (
+        Chip(kind="bboost", weeks=(True, True), reserve=shadow.RESERVES["bboost"]),
+        Chip(kind="3xc", weeks=(True, True), reserve=shadow.RESERVES["3xc"]),
+    )
+    assert shadow.chips(SEASON, (), gameweek=20, weeks=1)[:2] == (
+        Chip(kind="wildcard", weeks=(True,), reserve=shadow.RESERVES["wildcard"]),
+        Chip(kind="freehit", weeks=(True,), reserve=shadow.RESERVES["freehit"]),
+    )

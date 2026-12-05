@@ -141,12 +141,18 @@ def team(
 @app.command()
 def shadow() -> None:
     """Plan the shadow team's next gameweek and record it in the forward log.
-    The shadow team is the tool's own team on paper: it needs no login."""
+    The shadow team is the tool's own team on paper: it needs no login. From its
+    second gameweek on it also plays the season's chips."""
     store = DecisionLog(conf.data)
     everyone = _players()
+    api = FplApi()
     try:
         decision, found = usecases.shadow(
-            everyone, store.read(), now=dt.datetime.now(dt.UTC), line=FplApi().line()
+            everyone,
+            store.read(),
+            now=dt.datetime.now(dt.UTC),
+            line=api.line(),
+            chips=api.chips(),
         )
     except (ValueError, RuntimeError) as e:
         raise typer.BadParameter(str(e)) from e

@@ -219,6 +219,23 @@ def test_averages_reads_the_finished_gameweeks(monkeypatch: pytest.MonkeyPatch) 
     assert fpl_api.FplApi().averages() == {1: 57, 2: 64}
 
 
+def test_chips_reads_the_names_and_windows(monkeypatch: pytest.MonkeyPatch) -> None:
+    chips = [
+        {"id": 1, "name": "wildcard", "start_event": 2, "stop_event": 19},
+        {"id": 2, "name": "3xc", "start_event": 1, "stop_event": 19},
+        {"id": 6, "name": "manager", "start_event": 24, "stop_event": 38},
+        {"id": 8, "name": "3xc", "start_event": 20, "stop_event": 38},
+    ]
+    fake_get(monkeypatch, json_reply({"chips": chips, "total_players": 10_000}))
+    assert fpl_api.FplApi().chips() == [
+        ("wildcard", 2, 19),
+        ("3xc", 1, 19),
+        ("3xc", 20, 38),
+    ]
+    fake_get(monkeypatch, json_reply({"events": [], "total_players": 10_000}))
+    assert fpl_api.FplApi().chips() == []
+
+
 def standings(page: int, rows: int = 50) -> Reply:
     """A page of the overall league: rank r has 3000 - r points."""
     first = 50 * (page - 1) + 1

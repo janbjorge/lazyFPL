@@ -14,6 +14,7 @@ from lazyfpl.adapters.files import FileRepository
 from lazyfpl.application.usecases import Scored
 from lazyfpl.domain.ids import PlayerCode, PlayerId, Price
 from lazyfpl.domain.models import CURRENT_SESSION, POSITIONS, CurrentTeam, Pick
+from lazyfpl.domain.planner import Kind, Plan, Week
 from tests.factories import game, player
 
 GOLDEN = pathlib.Path(__file__).parent / "golden"
@@ -146,6 +147,9 @@ class FakeApi:
     def averages(self) -> dict[int, int]:
         return {}
 
+    def chips(self) -> list[tuple[Kind, int, int]]:
+        return [("bboost", 1, 19), ("3xc", 1, 19)]  # a new squad plays neither
+
 
 def test_shadow_logs_the_plan_of_a_new_squad(
     monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
@@ -163,6 +167,29 @@ def test_shadow_logs_the_plan_of_a_new_squad(
     result = CliRunner().invoke(cli.app, ["log"])
     assert result.exit_code == 0, result.output
     assert result.stdout == "No finished gameweek in the log.\n"
+
+
+def test_plan_names_the_chip_a_week_plays() -> None:
+    squad = [pick.player for pick in TEAM.picks]
+    week = Week(
+        xi=tuple(squad[:11]),
+        bench=tuple(squad[11:]),
+        captain=squad[0],
+        vice=squad[1],
+        buys=(),
+        sells=(),
+        hits=0,
+        expected=60.0,
+        chip="bboost",
+    )
+    weeks = (week, dataclasses.replace(week, hits=1, chip="3xc"))
+    plan = Plan(weeks=(*weeks, dataclasses.replace(week, chip=None)))
+    lines = Console("tsv", 3).plan(plan, POOL).splitlines()
+    assert lines[0] == "GW 5: 60.0 xP, no transfers, bench boost"
+    assert lines[-2:] == [
+        "GW 6: 60.0 xP, no transfers, hit -4, triple captain",
+        "GW 7: 60.0 xP, no transfers",
+    ]
 
 
 def test_log_table_golden() -> None:

@@ -49,14 +49,15 @@ Statuses: `todo`, `doing`, `done`, `blocked` (names what blocks it),
   failed on 2026-12-05: the field term (T6.1), following the crowd's
   ownership (T6.1, T9.4), an early-season lever (T9.4), a higher price
   for a paid transfer (T9.5, D33).
-- **Next action:** T4.4: chips in `fpl shadow` (D34), built by Opus
-  workers; then jb runs `fpl shadow` once on real data. After that T9.6,
-  once jb has put the odds files in place: measure how much forecast
-  error the betting odds remove, and build on them only if that is
-  large. Size every run to under about 30 minutes before it starts (D29).
-- **In progress:** T4.4, with an Opus worker.
-- **Not committed:** the work on T4.4. The commits of 2026-12-05 are not
-  pushed.
+- **Next action:** jb runs `fpl update` and `fpl shadow` on real data,
+  which closes T4.4 (D34). A new squad plays no chip, so the first chip
+  can come in the shadow team's second gameweek. Then T9.6, once jb has
+  put the odds files in `.cache/model_eval/odds/<season>/E0.csv`
+  (2020-21 to 2025-26): first a PROTOCOL.md amendment with the gate,
+  then a run that measures how much forecast error the betting odds
+  remove. Size every run to under about 30 minutes before it starts (D29).
+- **In progress:** nothing running. No worker is active.
+- **Not committed:** nothing. The commits of 2026-12-05 are not pushed.
 - **Outside the repo:** the manager sample,
   `.cache/model_eval/managers/history.jsonl` (not in git; it cannot be
   redrawn, see DATA.md section 7); the replay data,
@@ -160,7 +161,7 @@ only when the gate of the phase before it is met or jb waives it.
 | T4.1 | Chip variables and reserve values in the planner. The tests (brute force over every squad and every way to play the chips) are by one worker, the program by another | T3.5 | `uv run pytest tests/test_planner.py -q`: a test per chip and the brute-force cases pass | done | Opus workers (2) |
 | T4.2 | Read the chips in hand from `my-team`; `fpl team` and `fpl shadow` pass them and print the chip played; `Decision` gets a chip field | T4.1 | Field shape confirmed on a real response | blocked: the login work, deferred by jb (D23) | |
 | T4.3 | T4.3a: the replay engine plays chips by each season's rules (PLAN.md section 5). T4.3b: the policy passes the chips in hand; reserves tuned leaving one season out; scoreboard run | T4.1 | **Gate:** 20 points or more per chip set, paired, with its SE | done: gate passes, +69.7 per chip set (SE 17.6) on 4 paths | Opus workers |
-| T4.4 | Chips in `fpl shadow` (D34): `Decision` gets a chip field; the shadow team plays, carries and scores a chip by the game's rules; the chips in hand are the season's chips of `bootstrap-static` less those in the log; the plan prints the chip | T4.1, T4.3 | The scoped tests pass and jb runs `fpl shadow` once on real data | doing | Opus workers |
+| T4.4 | Chips in `fpl shadow` (D34): `Decision` gets a chip field; the shadow team plays, carries and scores a chip by the game's rules; the chips in hand are the season's chips of `bootstrap-static` less those in the log; the plan prints the chip | T4.1, T4.3 | The scoped tests pass and jb runs `fpl shadow` once on real data | doing: built, the scoped tests pass (136); with the chips of 2025-26 in hand the plan of GW15 on the local data solves in 9.50 s against 0.39 s without (`.cache/model_eval/t44b_timing.py`); waits for the run by jb | Opus workers (2) |
 
 ### Phase 7: injury flags (PLAN.md section 8)
 

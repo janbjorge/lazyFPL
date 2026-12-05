@@ -22,6 +22,7 @@ from lazyfpl.application.ports import (
     UpcomingGame,
 )
 from lazyfpl.domain.models import POSITIONS
+from lazyfpl.domain.planner import Kind
 
 API = "https://fantasy.premierleague.com/api"
 HISTORY = "https://raw.githubusercontent.com/vaastav/Fantasy-Premier-League/master/data"
@@ -85,6 +86,27 @@ class _Game(pydantic.BaseModel):
 
     events: list[_Event]
     total_players: int
+
+
+class _Chip(pydantic.BaseModel):
+    """A chip of bootstrap-static that the planner plays."""
+
+    name: Kind
+    start_event: int  # the first gameweek it can be played in
+    stop_event: int  # the last
+
+
+class _OtherChip(pydantic.BaseModel):
+    """A chip of bootstrap-static that the planner does not play: "manager"."""
+
+    name: str
+
+
+class _Season(pydantic.BaseModel):
+    """The chips of bootstrap-static: no list before 2024-25 GW16."""
+
+    # the smart union takes _Chip for a name of Kind, _OtherChip for another
+    chips: list[_Chip | _OtherChip] = []
 
 
 class _Row(pydantic.BaseModel):
@@ -186,6 +208,18 @@ class FplApi:
         average_entry_score of the events of bootstrap-static with finished set."""
         game = _Game.model_validate_json(get(f"{API}/bootstrap-static/").content)
         return {e.id: e.average_entry_score for e in game.events if e.finished}
+
+    def chips(self) -> list[tuple[Kind, int, int]]:
+        """The season's chips the planner plays, in the order of the `chips`
+        list of bootstrap-static: name, start_event and stop_event, the first
+        and the last gameweek each can be played in. A chip of another name is
+        left out; a response without the list gives none."""
+        season = _Season.model_validate_json(get(f"{API}/bootstrap-static/").content)
+        return [
+            (c.name, c.start_event, c.stop_event)
+            for c in season.chips
+            if isinstance(c, _Chip)
+        ]
 
     def line(self, share: float = 0.01) -> int:
         """The total points of the manager on the overall rank
