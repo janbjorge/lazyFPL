@@ -39,6 +39,7 @@ def problem(
     rules: Rules,
     chips: tuple[planner.Chip, ...],
     decay: float = 1.0,
+    hit: int = int(HIT),
 ) -> planner.Problem:
     """The planner.Problem of a season.Policy call, with `chips` in hand.
 
@@ -47,12 +48,13 @@ def problem(
     for an owned player, what selling him raises. The bank is
     budget - price[owned].sum(); `free` goes in as it is.
 
-    planner.Rules: banked is rules.banked; a hit costs season.HIT under
-    rules.hits, and otherwise more than any plan gains, so none is taken.
+    planner.Rules: banked is rules.banked; a hit costs `hit` under rules.hits
+    (the game charges season.HIT whatever the plan counts), and otherwise
+    more than any plan gains, so none is taken.
     planner.Weights: bench is rules.bench_weight, and `decay` (1.0: no decay).
     """
     # no hits: one costs more than two plans can differ, each within 2 x sum |xP|
-    hit = int(HIT) if rules.hits else 4 * math.ceil(np.abs(xp).sum()) + 1
+    counted = hit if rules.hits else 4 * math.ceil(np.abs(xp).sum()) + 1
     return planner.Problem(
         players=tuple(
             planner.Candidate(
@@ -68,7 +70,7 @@ def problem(
         bank=Price(round(budget - price[owned].sum())),
         free=free,
         chips=chips,
-        rules=planner.Rules(banked=rules.banked, hit=hit),
+        rules=planner.Rules(banked=rules.banked, hit=counted),
         weights=planner.Weights(decay=decay, bench=rules.bench_weight),
     )
 
@@ -99,10 +101,11 @@ def pick(
     rules: Rules,
     chips: Sequence[planner.Chip],
     decay: float = 1.0,
+    hit: int = int(HIT),
 ) -> tuple[Bools, Bools, int, None]:
     """A season.Policy: the first week of planner.plan() of problem() with no
-    chip, week t of the plan counting decay ** t. `chips` is not read: no
-    chip is played.
+    chip, week t of the plan counting decay ** t and a paid transfer `hit`
+    points under rules.hits. `chips` is not read: no chip is played.
 
     Returns the squad mask, the XI mask and the captain's index of the first
     week, and None for the chip.
@@ -121,6 +124,7 @@ def pick(
                 rules=rules,
                 chips=(),
                 decay=decay,
+                hit=hit,
             )
         ),
         len(xp),

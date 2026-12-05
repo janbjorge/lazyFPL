@@ -231,14 +231,14 @@ def run(
     for index, policy in enumerate(POLICIES):
         played = replays[index * paths : (index + 1) * paths]
         for name in names:
-            share = _share(name)
+            part = share(name)
             rows.append(
                 row(
                     policy,
                     name,
                     [[one for one in path if one.season == name] for path in played],
-                    line=lines[name] * share,
-                    share=share,
+                    line=lines[name] * part,
+                    share=part,
                     average=averages[name],
                 )
             )
@@ -256,8 +256,9 @@ def _replay(weeks: Sequence[Week], policy: Policy, seed: int) -> list[Played]:
     return season.play(weeks, rules=RULES, policy=policy, noise=NOISE, seed=seed)
 
 
-def _share(name: str) -> float:
-    """The part of season `name` that is replayed, see run()."""
+def share(name: str) -> float:
+    """The part of season `name` that the scoreboard replays: the last gameweek
+    of weeks.RULECHANGE / SEASON for that season, 1.0 for any other."""
     last, gameweek = weeks.RULECHANGE
     return gameweek / SEASON if name == last else 1.0
 

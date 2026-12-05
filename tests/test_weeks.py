@@ -18,6 +18,7 @@ def player(number: int, position: Literal[0, 1, 2, 3]) -> Player:
         team=number % 20,
         price=45.0,
         cost=45.0,
+        owned=0.375,
         xp={
             "base": (2.0, 1.5, 0.0),
             "flags": (1.0, 1.0, 1.0),
@@ -53,6 +54,7 @@ COSTS = "every week fills a squad at its costs"
 FORECASTS = "every player has every forecast at its length"
 GOOD = "no holdout gameweek", "every week fills a squad", COSTS, FORECASTS
 ORDER = "weeks in time order, players by id"
+OWNED = "every player with a cost has his ownership"
 
 
 def test_load_returns_what_store_wrote(tmp_path: pathlib.Path) -> None:
@@ -96,3 +98,14 @@ def test_checks_fail_on_a_holdout_week_a_short_squad_and_a_wrong_order() -> None
         first = bare.players[0].model_copy(update={"xp": xp})
         short = bare.model_copy(update={"players": (first, *bare.players[1:])})
         assert not weeks.checks([short])[FORECASTS]
+
+
+def test_checks_want_the_ownership_of_every_player_with_a_cost() -> None:
+    listed = week("2024-25", 1, unlisted=1)  # players[0] has no cost
+    assert weeks.checks([listed])[OWNED]
+    for owned in (None, 1.5):
+        first = listed.players[1].model_copy(update={"owned": owned})
+        bad = listed.model_copy(
+            update={"players": (listed.players[0], first, *listed.players[2:])}
+        )
+        assert not weeks.checks([bad])[OWNED]

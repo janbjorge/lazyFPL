@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import functools
 from typing import TYPE_CHECKING
 
 import numpy as np
@@ -48,6 +49,27 @@ def play(policy: Policy, xp: Floats, owned: Bools, free: int | None) -> float:
     paid = 0 if free is None else max(int((squad & ~owned).sum()) - free, 0)
     bench = HITS.bench_weight * xp[squad & ~xi, 0].sum()
     return float(xp[xi, 0].sum() + xp[captain, 0] + bench - season.HIT * paid)
+
+
+def test_problem_counts_hit_for_a_paid_transfer_under_rules_hits() -> None:
+    xp = rising(RISERS)
+    problem = functools.partial(
+        shipped.problem,
+        xp,
+        position=POSITION,
+        team=TEAM,
+        price=PRICE,
+        budget=float(PRICE[OWNED].sum()) + 1.0,
+        owned=OWNED,
+        free=1,
+        chips=(),
+    )
+    assert problem(rules=HITS).rules.hit == season.HIT
+    assert problem(rules=HITS, hit=8).rules.hit == 8
+    # no hits: one costs more than two plans can differ, each within 2 x sum |xP|
+    plain = season.Rules()
+    assert problem(rules=plain, hit=8).rules.hit == problem(rules=plain).rules.hit
+    assert problem(rules=plain).rules.hit > 4 * np.abs(xp).sum()
 
 
 @pytest.mark.parametrize(

@@ -28,6 +28,7 @@ LAST = 38  # last target gameweek of a dev season, as CUTOFF_KINDS["dev"]
 class _Element(pydantic.BaseModel, frozen=True):
     code: int  # the FPL player code, as d.codes
     now_cost: int  # tenths of a million
+    selected_by_percent: float  # the game sends text such as "37.5"
 
 
 class _Snapshot(pydantic.BaseModel, frozen=True):
@@ -36,11 +37,11 @@ class _Snapshot(pydantic.BaseModel, frozen=True):
     elements: tuple[_Element, ...]
 
 
-def _costs(season: str, gameweek: int) -> dict[int, float]:
-    """Player code -> now_cost in the snapshot of the gameweek, see export()."""
+def _elements(season: str, gameweek: int) -> dict[int, _Element]:
+    """Player code -> his element in the snapshot of the gameweek, see export()."""
     path = reeval.SNAP_DIR / season / f"gw{gameweek:02d}.json.xz"
     snapshot = _Snapshot.model_validate_json(lzma.decompress(path.read_bytes()))
-    return {element.code: float(element.now_cost) for element in snapshot.elements}
+    return {element.code: element for element in snapshot.elements}
 
 
 def export() -> list[Week]:
@@ -73,9 +74,10 @@ def export() -> list[Week]:
     d.codes[player]. `others` holds every other player of d.target for that
     gameweek whose points or minutes are not 0.
 
-    Player.cost is now_cost of the player's code in the fplcache snapshot of
-    the cutoff's gameweek (reeval.SNAP_DIR / season / gwNN.json.xz, the last
-    one before the deadline), None when that snapshot does not list his code.
+    Player.cost is now_cost and Player.owned is selected_by_percent / 100 of
+    the player's code in the fplcache snapshot of the cutoff's gameweek
+    (reeval.SNAP_DIR / season / gwNN.json.xz, the last one before the
+    deadline), both None when that snapshot does not list his code.
     Only the snapshots of the exported cutoffs are opened, each validated by
     a private pydantic model.
     """
@@ -111,7 +113,7 @@ def export() -> list[Week]:
             played[si, gameweek][player] = float(points), float(minutes)
     out = []
     for ci, (si, gameweek, _, _) in enumerate(cuts):
-        costs = _costs(reeval.SEASONS[si], gameweek)
+        elements = _elements(reeval.SEASONS[si], gameweek)
         every = np.flatnonzero(E["cut"] == ci)
         # the players of the export before "far": a row at horizon 1 to 3
         rows = every[E["h"][every] <= weeks.FORECASTS["base"]]
@@ -132,6 +134,7 @@ def export() -> list[Week]:
         for i, p in enumerate(ids.tolist()):
             points, minutes = d.target.get((p, si, gameweek), (0.0, 0.0))
             row, code = last[p], int(d.codes[p])
+            element = elements.get(code)
             xps = {name: tuple(x[i].tolist()) for name, x in xp.items()}
             xps["rule"] = weeks.rule(xps["base"], chances.get(p, 1.0))
             xps["far"] = prediction.available(xps["far"], chances.get(p, 1.0))
@@ -142,7 +145,10 @@ def export() -> list[Week]:
                         "position": int(E["pos"][row]),
                         "team": int(E["team"][row]),
                         "price": float(price[row]),
-                        "cost": costs.get(code),
+                        "cost": None if element is None else element.now_cost,
+                        "owned": None
+                        if element is None
+                        else element.selected_by_percent / 100,
                         "xp": xps,
                         "points": float(points),
                         "minutes": float(minutes),

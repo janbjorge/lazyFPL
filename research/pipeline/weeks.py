@@ -39,6 +39,9 @@ class Player(pydantic.BaseModel, frozen=True):
     # his price in the game at the deadline, in tenths of a million; None: the
     # game does not list him then
     cost: pydantic.FiniteFloat | None
+    # the share of all managers who own him in the game at the deadline, from 0
+    # to 1; None: the game does not list him then
+    owned: pydantic.FiniteFloat | None = None
     xp: dict[str, Horizons]  # forecast name (FORECASTS) -> expected points
     points: pydantic.FiniteFloat  # scored in this gameweek; 0 without a row
     minutes: pydantic.FiniteFloat
@@ -74,6 +77,8 @@ def checks(weeks: Sequence[Week]) -> dict[str, bool]:
     each position.
     "every week fills a squad at its costs": the same, counting only the
     players with a cost.
+    "every player with a cost has his ownership": every player whose cost is
+    not None has an owned that is not None and lies in [0, 1].
     "weeks in time order, players by id": (season, gameweek) rises strictly
     over the weeks, and id rises strictly inside every week.
     "every player has every forecast at its length": every player's xp holds
@@ -92,6 +97,12 @@ def checks(weeks: Sequence[Week]) -> dict[str, bool]:
         "every week fills a squad": _fills(week.players for week in weeks),
         "every week fills a squad at its costs": _fills(
             [p for p in week.players if p.cost is not None] for week in weeks
+        ),
+        "every player with a cost has his ownership": all(
+            p.owned is not None and 0 <= p.owned <= 1
+            for week in weeks
+            for p in week.players
+            if p.cost is not None
         ),
         "weeks in time order, players by id": all(
             a < b for a, b in itertools.pairwise(keys)
