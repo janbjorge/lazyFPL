@@ -16,7 +16,7 @@ Statuses: `todo`, `doing`, `done`, `blocked` (names what blocks it),
 
 ## 1. State (rewrite this block at the end of every session)
 
-- **Updated:** 2026-12-04.
+- **Updated:** 2026-12-05.
 - **Stage:** phases 3 and 8 are done, committed and pushed. Phase 4:
   the gate passes (chips add 69.7 points per chip set, SE 17.6; LEDGER.md
   row "chips on the scoreboard"). T4.0, T4.1 and T4.3 are done and
@@ -28,21 +28,35 @@ Statuses: `todo`, `doing`, `done`, `blocked` (names what blocks it),
   replay").
   T7.2 is built and its tests pass: `fpl update` stores FPL's chance of
   playing and `with_xp` scales `xP_gw` by the rule. Phase 7 is done and
-  committed (2026-12-04, D27); not pushed. T7.2 runs on jb's data after
+  committed (2026-12-04, D27). T7.2 runs on jb's data after
   `fpl update` (2026-12-04): of 676 players 199 have a chance below 1
   and 179 have 0; a player with chance 0 has xP 0.0 for the next gameweek.
-  Phase 5 is closed and committed (2026-12-04, D30); not pushed. T5.1 is
+  Phase 5 is closed and committed (2026-12-04, D30). T5.1 is
   done and A10 fails: the six-week plan gains 0.000 points a gameweek on
   the yardstick "flags" (SE 0.070) against a gate of 1.0 (LEDGER.md row
   "six-week plan in the replay"). The run took 18 minutes after
   PROTOCOL.md A11 cut it to 3 paths and 2 decays (D29). T5.2 (betting
   odds) is dropped. The tool keeps its three-week plan; `plan()` keeps
   the exact speed-up `planner._useful`.
-- **Next action:** phase 6 (PLAN.md section 7), T6.1, or the open
-  question of section 2; jb says which. Size every run to under about
-  30 minutes before it starts (D29).
-- **In progress:** nothing running. No worker is active.
-- **Not committed:** nothing. Not pushed: the commits of phases 7 and 5.
+  Phase 6 is closed (2026-12-05, D31): T6.1 fails its gate, and the
+  term for the field's ownership is not built into the tool. Phase 9
+  (D32) measured where the gap to the line is; its five LEDGER.md rows
+  are of 2026-12-05. The hindsight curve (T9.2): the forecast is the
+  lever with reach, and the edge to the line is zero at 7.4% less MSE
+  (5.0% with chips) when the gain is as useful as the real points; at
+  the rate measured for the availability rule it is 13.9%. With chips
+  the planner's season totals are near the top-5% line. Tested and
+  failed on 2026-12-05: the field term (T6.1), following the crowd's
+  ownership (T6.1, T9.4), an early-season lever (T9.4), a higher price
+  for a paid transfer (T9.5, D33).
+- **Next action:** T4.4: chips in `fpl shadow` (D34), built by Opus
+  workers; then jb runs `fpl shadow` once on real data. After that T9.6,
+  once jb has put the odds files in place: measure how much forecast
+  error the betting odds remove, and build on them only if that is
+  large. Size every run to under about 30 minutes before it starts (D29).
+- **In progress:** T4.4, with an Opus worker.
+- **Not committed:** the work on T4.4. The commits of 2026-12-05 are not
+  pushed.
 - **Outside the repo:** the manager sample,
   `.cache/model_eval/managers/history.jsonl` (not in git; it cannot be
   redrawn, see DATA.md section 7); the replay data,
@@ -51,10 +65,7 @@ Statuses: `todo`, `doing`, `done`, `blocked` (names what blocks it),
 
 ## 2. Decisions
 
-Open, waiting for jb: (1) build the chips for `fpl shadow` now, with the
-chips in hand taken from the season's chip list of `bootstrap-static` less
-the chips in `decisions.jsonl`, and leave `fpl team` without chips until
-the login work (this would close phase 4 but for the `my-team` part)?
+Open, waiting for jb: the odds files for T9.6 (D34).
 
 Decided:
 
@@ -95,6 +106,10 @@ Decided:
 | 2026-12-04 | D28: the gate of PROTOCOL.md A10 stands (1.0 or more per gameweek on the yardstick "flags", realised points not negative, "rule" and "base" reported only) and the T5.1 run is allowed, on 8 paths (jb) |
 | 2026-12-04 | D29: a pipeline of 2 hours per run is not acceptable; the T5.1 run is stopped and the six-week solve is made faster first (jb) |
 | 2026-12-04 | D30: phase 5 ends after the failed gate of T5.1; T5.2 (betting odds) is dropped and the phase 5 work is committed (jb) |
+| 2026-12-05 | D31: T6.1 is built and run once although its entry check fails (jb: "go"). The planner's mean edge to the line is −286.6 a season and −198.4 with chips, and no path is above the line: 0 of 64 without chips, 0 of 48 with (results/scoreboard.json, results/chips.json). Fixed before the run: forecast "rule", no chips, the scoreboard's rules and noise, 6 paths; kappa from {−0.05, −0.02, 0, 0.02, 0.05}, below zero seeking spread as PLAN.md section 7 step 4 has it for a bot behind the line; a season plays the kappa with the largest share of paths above the line in the other seasons, then the most points there, kappa 0 on a tie |
+| 2026-12-05 | D32: jb: do what is needed to reach the goal. With chips the planner's season totals are near the top-5% line of results/ranklines.json, not the top-1% line. Phase 9 first measures where the gap comes from; a lever is built only on that evidence |
+| 2026-12-05 | D33: the price of a paid transfer in the planner is tested once (T9.5), under D32. The planner takes about 0.4 paid transfers a gameweek (LEDGER.md rows of T7.1 and T5.1) and no run has measured whether they pay back; a plan picks the transfers with the largest forecast gain, and such a gain is too high on average (I). Fixed before the run: the planner counts 4, 6, 8 or 12 points for a paid transfer while the game charges 4; forecast "rule", no chips, the scoreboard's rules and noise, 6 paths; a season plays the price with the most realised points in the other seasons, 4 on a tie. Gate: at those prices the paired gain over price 4 in realised points is 2 standard errors or more above zero, and it is above zero in 3 of the 4 seasons. The yardsticks cannot judge this change, because they share the forecast's error and do not take the paid transfers off; "flags" minus 4 points per paid transfer is reported only |
+| 2026-12-05 | D34 (jb): the work of 2026-12-05 is committed. The chips are built for `fpl shadow` now (T4.4): the chips in hand are the season's chip list of `bootstrap-static` less the chips in `decisions.jsonl`, and `fpl team` stays without chips until the login work (D23). Then the betting odds are measured (T9.6): jb downloads the files, the first run measures how much forecast error they remove, and a build follows only if that is large; this lifts D10 and D30 for the odds. The reserves of the tool's chips are `research.pipeline.chips.reserves()` over all four replayed seasons at quantile 0.6, the quantile that every left-out season chose (results/chips.json): bench boost 7.84, triple captain 6.78, wildcard 10.57, free hit 3.43 points |
 
 ## 3. Tasks
 
@@ -145,6 +160,7 @@ only when the gate of the phase before it is met or jb waives it.
 | T4.1 | Chip variables and reserve values in the planner. The tests (brute force over every squad and every way to play the chips) are by one worker, the program by another | T3.5 | `uv run pytest tests/test_planner.py -q`: a test per chip and the brute-force cases pass | done | Opus workers (2) |
 | T4.2 | Read the chips in hand from `my-team`; `fpl team` and `fpl shadow` pass them and print the chip played; `Decision` gets a chip field | T4.1 | Field shape confirmed on a real response | blocked: the login work, deferred by jb (D23) | |
 | T4.3 | T4.3a: the replay engine plays chips by each season's rules (PLAN.md section 5). T4.3b: the policy passes the chips in hand; reserves tuned leaving one season out; scoreboard run | T4.1 | **Gate:** 20 points or more per chip set, paired, with its SE | done: gate passes, +69.7 per chip set (SE 17.6) on 4 paths | Opus workers |
+| T4.4 | Chips in `fpl shadow` (D34): `Decision` gets a chip field; the shadow team plays, carries and scores a chip by the game's rules; the chips in hand are the season's chips of `bootstrap-static` less those in the log; the plan prints the chip | T4.1, T4.3 | The scoped tests pass and jb runs `fpl shadow` once on real data | doing | Opus workers |
 
 ### Phase 7: injury flags (PLAN.md section 8)
 
@@ -164,7 +180,18 @@ only when the gate of the phase before it is met or jb waives it.
 
 | ID | Task | Needs | Done when | Status | Owner |
 |---|---|---|---|---|---|
-| T6.1 | Variance term in the objective; kappa tuned leaving one season out | Mean edge to the line above zero | **Gate:** share of paths above the line rises in the left-out seasons | todo | |
+| T6.1 | Variance term in the objective; kappa tuned leaving one season out | T9.1; the entry check (mean edge to the line above zero) fails and jb overrode it (D31) | **Gate:** share of paths above the line rises in the left-out seasons | done: gate fails, the share is 0.000 with the term and 0.000 without; −0.256 a gameweek at the chosen kappas (SE 0.692), 6 paths | Opus worker |
+
+### Phase 9: where the gap to the line is (D32; no PLAN.md section)
+
+| ID | Task | Needs | Done when | Status | Owner |
+|---|---|---|---|---|---|
+| T9.1 | Each player's ownership in the replay export (`weeks.Player.owned`) | T2.1 | The export passes its checks and no other field changes | done: 0 of 54,643 rows differ in another field | Opus worker |
+| T9.2 | Hindsight curve: the shipped planner on the forecast "rule" mixed with the real points, at shares 0 to 0.4 | T3.5 | LEDGER.md row: the edge to the line per share, and the forecast correlation at which the edge is zero | done: zero at correlation 0.549 against 0.495 now, 7.4% less MSE; 5.0% with chips; 4 paths | Opus worker |
+| T9.3 | Gap profile: the planner against the average manager by part of the season | T3.5 | LEDGER.md row | done: +7.43 to +8.84 a gameweek over the average in the full seasons, the line asks +11.59 to +13.08; one path | Opus worker |
+| T9.4 | Early season: the forecast against the crowd's ownership, by part of the season | T9.1 | LEDGER.md row | done: no early-season lever, the forecast beats the crowd in every part | Opus worker |
+| T9.5 | The price of a paid transfer in the plan: 4, 6, 8 or 12 points (D33) | T3.5 | **Gate:** D33: the paired realised gain over price 4 is 2 standard errors or more above zero and above zero in 3 of 4 seasons | done: gate fails, −0.309 a gameweek at the chosen prices (SE 0.353), 0 of 4 seasons above zero | Opus worker |
+| T9.6 | Betting odds as team ratings: how much forecast error they remove in weeks 1 to 3 (D34) | The odds files; a PROTOCOL.md amendment with the gate, before the run | LEDGER.md row | blocked: the odds files, jb downloads them | |
 
 ## 4. Rules for every worker
 
